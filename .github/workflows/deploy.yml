@@ -1,20 +1,29 @@
-name: Deploy to Shared Hosting
+name: Deploy web (legacy static export)
 
+# Stage A of the deployment plan (docs/deployment): the marketing site is still a
+# static export uploaded to Apache shared hosting. Replaced when the production API
+# and Node hosting exist (ADR-0009). Only web changes trigger it.
 on:
   push:
     branches:
       - main
       - master
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 jobs:
-  # Gates the deploy job: a broken build (type errors, lint errors) never
-  # reaches the deploy step. npm audit runs too, but continue-on-error — a
+  # Gates the deploy job: a broken build (type errors, lint errors, failing tests)
+  # never reaches the deploy step. npm audit runs too, but continue-on-error — a
   # newly-disclosed advisory in a transitive dependency isn't something this
   # push caused, and often has no fix version yet, so it's surfaced without
   # blocking a deploy that would otherwise ship correct code.
   quality-checks:
-    name: 🔍 Lint & Typecheck
+    name: 🔍 Lint, Typecheck & Test
     runs-on: ubuntu-latest
     steps:
       - name: 🚚 Get latest code
@@ -30,15 +39,16 @@ jobs:
         run: npm ci
 
       # PageProps / LayoutProps / RouteContext and next-env.d.ts are generated
-      # (and gitignored), so a fresh checkout needs them before tsc can pass.
-      - name: 🧬 Generate Next.js types
-        run: npx next typegen
-
+      # (and gitignored), so a fresh checkout needs `next typegen` before tsc can
+      # pass. The workspace `typecheck` script runs both.
       - name: 🔎 TypeScript check
-        run: npx tsc --noEmit
+        run: npm run typecheck -w @ceylon/web
 
       - name: 🧹 Lint
-        run: npm run lint
+        run: npm run lint -w @ceylon/web
+
+      - name: 🧪 Unit tests
+        run: npm test -w @ceylon/web
 
       - name: 🛡️ npm audit
         continue-on-error: true
@@ -62,23 +72,23 @@ jobs:
         run: npm ci
 
       # Next route handlers can't be statically exported. On the host the
-      # selfie API is public/api/selfie-session.php (wired up in .htaccess),
-      # so drop the Node versions from the export build only.
+      # selfie API is apps/web/public/api/selfie-session.php (wired up in
+      # .htaccess), so drop the Node versions from the export build only.
       - name: 🧹 Remove server-only API routes
-        run: rm -rf src/app/api
+        run: rm -rf apps/web/src/app/api
 
       # STATIC_EXPORT=1 makes next.config.ts set output: "export", so this
-      # writes the static site to out/.
+      # writes the static site to apps/web/out/.
       - name: 🏗️ Build
         env:
           STATIC_EXPORT: "1"
-        run: npm run build
+        run: npm run build -w @ceylon/web
 
       # .htaccess lives in public/ and Next copies it into out/. Without it
       # clean URLs and the custom 404 don't work on the Apache host, so
       # never upload a build that's missing it.
       - name: ✅ Verify .htaccess is in the build
-        run: test -f out/.htaccess
+        run: test -f apps/web/out/.htaccess
 
       - name: Install lftp
         run: sudo apt-get update && sudo apt-get install -y lftp
@@ -87,7 +97,7 @@ jobs:
       # common name doesn't match the FTP_SERVER hostname on this shared
       # host — real verification hard-fails every deploy. Only revisit if
       # the FTPS hostname the cert was actually issued for is found and
-      # FTP_SERVER is pointed at that instead.
+      # FTP_SERVER is pointed at that instead. (Tracked in SECURITY-ARCHITECTURE §9.)
       - name: 📂 Deploy via lftp (parallel, resumable)
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -110,6 +120,6 @@ jobs:
             set ftp:passive-mode true;
             set mirror:parallel-transfer-count 8;
             open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
-            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.git*' --exclude-glob '.env*' ./out/ \"$FTP_DIR\";
+            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.git*' --exclude-glob '.env*' ./apps/web/out/ \"$FTP_DIR\";
             bye;
           "

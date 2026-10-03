@@ -1,0 +1,75 @@
+name: Frontend
+
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "apps/admin/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".prettierrc.json"
+      - ".github/workflows/frontend.yml"
+  push:
+    branches: [main, master]
+    paths:
+      - "apps/admin/**"
+      - "packages/**"
+      - ".github/workflows/frontend.yml"
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # One matrix job per app: lint, typecheck, test and build run in parallel for
+  # web and admin, with a shared npm cache.
+  check:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, admin]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+
+      # Generates route types (gitignored) and then runs tsc.
+      - name: Typecheck
+        run: npm run typecheck -w @ceylon/${{ matrix.app }}
+
+      - name: Lint
+        run: npm run lint -w @ceylon/${{ matrix.app }}
+
+      - name: Unit tests
+        run: npm test -w @ceylon/${{ matrix.app }}
+
+      - name: Build
+        run: npm run build -w @ceylon/${{ matrix.app }}
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+  format:
+    name: prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run format:check

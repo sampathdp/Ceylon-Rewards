@@ -1,0 +1,150 @@
+import {
+  BadgeCheck,
+  BarChart3,
+  Building2,
+  CreditCard,
+  FileText,
+  Gauge,
+  History,
+  Image as ImageIcon,
+  Megaphone,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  Tags,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import type { Permission } from "@/lib/auth/permissions";
+
+export type NavItem = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Permission required to *see* the item. The API still enforces access. */
+  permission: Permission;
+  /** Flip to true when the route exists. Planned modules stay hidden until then. */
+  enabled: boolean;
+};
+
+export type NavSection = { title: string; items: NavItem[] };
+
+/**
+ * Single source of truth for the sidebar. Adding an admin feature means adding
+ * its route and flipping `enabled`; no layout code changes (ARCHITECTURE §4).
+ */
+export const navigation: NavSection[] = [
+  {
+    title: "Overview",
+    items: [
+      { label: "Dashboard", href: "/", icon: Gauge, permission: "dashboard.view", enabled: true },
+      {
+        label: "Reports",
+        href: "/reports",
+        icon: BarChart3,
+        permission: "reports.view",
+        enabled: false,
+      },
+    ],
+  },
+  {
+    title: "Members",
+    items: [
+      {
+        label: "Customers",
+        href: "/customers",
+        icon: Users,
+        permission: "customers.view",
+        enabled: false,
+      },
+      {
+        label: "Memberships",
+        href: "/memberships",
+        icon: BadgeCheck,
+        permission: "memberships.view",
+        enabled: false,
+      },
+      {
+        label: "Cards",
+        href: "/cards",
+        icon: CreditCard,
+        permission: "cards.view",
+        enabled: false,
+      },
+    ],
+  },
+  {
+    title: "Network",
+    items: [
+      {
+        label: "Partners",
+        href: "/partners",
+        icon: Building2,
+        permission: "partners.view",
+        enabled: false,
+      },
+      { label: "Offers", href: "/offers", icon: Tags, permission: "offers.view", enabled: false },
+      {
+        label: "Agreements",
+        href: "/agreements",
+        icon: FileText,
+        permission: "agreements.view",
+        enabled: false,
+      },
+    ],
+  },
+  {
+    title: "Content",
+    items: [
+      {
+        label: "Banners",
+        href: "/banners",
+        icon: Megaphone,
+        permission: "banners.manage",
+        enabled: false,
+      },
+      { label: "Pages", href: "/cms", icon: ScrollText, permission: "cms.manage", enabled: false },
+      {
+        label: "Media",
+        href: "/media",
+        icon: ImageIcon,
+        permission: "media.manage",
+        enabled: false,
+      },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      {
+        label: "Verification logs",
+        href: "/verification-logs",
+        icon: ShieldCheck,
+        permission: "verification-logs.view",
+        enabled: false,
+      },
+      {
+        label: "Audit logs",
+        href: "/audit-logs",
+        icon: History,
+        permission: "audit-logs.view",
+        enabled: false,
+      },
+      {
+        label: "Admin users",
+        href: "/admin-users",
+        icon: UserCog,
+        permission: "admin-users.manage",
+        enabled: false,
+      },
+      {
+        label: "Settings",
+        href: "/settings",
+        icon: Settings,
+        permission: "settings.manage",
+        enabled: false,
+      },
+    ],
+  },
+];

@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+build
+coverage
+vendor
+apps/api/storage
+apps/api/bootstrap/cache
+apps/web/public
+package-lock.json
+composer.lock
+*.php
+*.md
+docs
+Logo
