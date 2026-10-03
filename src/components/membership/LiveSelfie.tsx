@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, RotateCcw, ScanFace, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { checkSelfie, preloadFaceCheck } from "@/lib/face-check";
 
 type Props = {
   value: string | null;
@@ -26,6 +27,7 @@ export function LiveSelfie({ value, onChange, error, onNoCamera }: Props) {
   const [active, setActive] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -37,6 +39,7 @@ export function LiveSelfie({ value, onChange, error, onNoCamera }: Props) {
 
   async function start() {
     setCamError(null);
+    preloadFaceCheck();
     if (!navigator.mediaDevices?.getUserMedia) {
       if (onNoCamera) onNoCamera();
       else setCamError("Camera is not supported in this browser.");
@@ -68,20 +71,6 @@ export function LiveSelfie({ value, onChange, error, onNoCamera }: Props) {
   async function capture() {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
-    // Best-effort face check where the browser supports it (Chromium). Not a substitute for server-side review.
-    const FD = (window as unknown as { FaceDetector?: new () => { detect: (v: HTMLVideoElement) => Promise<unknown[]> } }).FaceDetector;
-    if (FD) {
-      try {
-        const faces = await new FD().detect(video);
-        if (faces.length !== 1) {
-          setCamError(faces.length ? "Only one face should be in the photo." : "No face found. Face the camera in good light.");
-          return;
-        }
-      } catch {
-        /* detector unavailable — fall through */
-      }
-    }
-    setCamError(null);
     const size = Math.min(video.videoWidth, video.videoHeight);
     const canvas = document.createElement("canvas");
     canvas.width = 640;
@@ -102,6 +91,14 @@ export function LiveSelfie({ value, onChange, error, onNoCamera }: Props) {
       640,
       640,
     );
+    setChecking(true);
+    const result = await checkSelfie(canvas);
+    setChecking(false);
+    if (!result.ok) {
+      setCamError(result.reason);
+      return; // keep the camera running so they can retry
+    }
+    setCamError(null);
     onChange(canvas.toDataURL("image/jpeg", 0.85));
     stop();
   }
@@ -162,8 +159,8 @@ export function LiveSelfie({ value, onChange, error, onNoCamera }: Props) {
             <RotateCcw aria-hidden className="mr-2 size-4" /> Retake
           </Button>
         ) : active ? (
-          <Button type="button" onClick={capture}>
-            <Camera aria-hidden className="mr-2 size-4" /> Capture
+          <Button type="button" onClick={capture} disabled={checking}>
+            <Camera aria-hidden className="mr-2 size-4" /> {checking ? "Checking…" : "Capture"}
           </Button>
         ) : (
           <Button type="button" onClick={start} disabled={!confirmed}>

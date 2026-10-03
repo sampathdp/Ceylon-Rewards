@@ -4,6 +4,10 @@ Options -Indexes
 DirectoryIndex index.html
 ErrorDocument 404 /404.html
 
+# MediaPipe face check assets
+AddType application/wasm .wasm
+AddType application/octet-stream .task
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
