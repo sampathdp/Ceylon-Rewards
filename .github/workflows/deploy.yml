@@ -1,0 +1,104 @@
+name: Deploy to Shared Hosting
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  # Gates the deploy job: a broken build (type errors, lint errors) never
+  # reaches the deploy step. npm audit runs too, but continue-on-error — a
+  # newly-disclosed advisory in a transitive dependency isn't something this
+  # push caused, and often has no fix version yet, so it's surfaced without
+  # blocking a deploy that would otherwise ship correct code.
+  quality-checks:
+    name: 🔍 Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚚 Get latest code
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: 🔎 TypeScript check
+        run: npx tsc --noEmit
+
+      - name: 🧹 Lint
+        run: npm run lint
+
+      - name: 🛡️ npm audit
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+  deploy:
+    name: 🎉 Build & Deploy
+    runs-on: ubuntu-latest
+    needs: quality-checks
+    steps:
+      - name: 🚚 Get latest code
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      # STATIC_EXPORT=1 makes next.config.ts set output: "export", so this
+      # writes the static site to out/.
+      - name: 🏗️ Build
+        env:
+          STATIC_EXPORT: "1"
+        run: npm run build
+
+      # .htaccess lives in public/ and Next copies it into out/. Without it
+      # clean URLs and the custom 404 don't work on the Apache host, so
+      # never upload a build that's missing it.
+      - name: ✅ Verify .htaccess is in the build
+        run: test -f out/.htaccess
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      # ssl:verify-certificate is off because the FTPS host's certificate
+      # common name doesn't match the FTP_SERVER hostname on this shared
+      # host — real verification hard-fails every deploy. Only revisit if
+      # the FTPS hostname the cert was actually issued for is found and
+      # FTP_SERVER is pointed at that instead.
+      - name: 📂 Deploy via lftp (parallel, resumable)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          # Remote folder to upload into, relative to the FTP login folder.
+          # Leave the FTP_DIR secret unset when the FTP account already
+          # opens inside public_html; set it to public_html when it opens
+          # one level above.
+          FTP_DIR: ${{ secrets.FTP_DIR || '.' }}
+        run: |
+          lftp -c "
+            set ftp:ssl-allow yes;
+            set ftp:ssl-protect-data yes;
+            set ssl:verify-certificate no;
+            set net:max-retries 5;
+            set net:reconnect-interval-base 5;
+            set net:reconnect-interval-multiplier 1;
+            set net:timeout 60;
+            set ftp:passive-mode true;
+            set mirror:parallel-transfer-count 8;
+            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.git*' --exclude-glob '.env*' ./out/ \"$FTP_DIR\";
+            bye;
+          "

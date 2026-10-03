@@ -9,22 +9,37 @@ import { LiveSelfie } from "@/components/membership/LiveSelfie";
 type Props = { value: string | null; onChange: (dataUrl: string | null) => void; error?: string };
 
 /**
- * Phones capture the selfie directly. Laptops/desktops must hand off to a phone via QR,
- * so the photo always comes from a front camera held by the person.
+ * Devices with a camera capture the selfie directly. Devices without one (or where the
+ * camera is unavailable) hand off to a phone via QR, so the photo always comes from a
+ * live camera held by the person.
  */
+async function detectCamera(): Promise<boolean> {
+  if (!window.isSecureContext || !navigator.mediaDevices?.enumerateDevices) return false;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices.some((d) => d.kind === "videoinput");
+  } catch {
+    return false;
+  }
+}
+
 export function SelfieVerification({ value, onChange, error }: Props) {
-  const [mobile, setMobile] = useState<boolean | null>(null);
+  const [hasCamera, setHasCamera] = useState<boolean | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "waiting" | "expired" | "failed">("idle");
 
   useEffect(() => {
-    setMobile(window.matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0);
+    let cancelled = false;
+    void detectCamera().then((ok) => {
+      if (!cancelled) setHasCamera(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const begin = useCallback(async () => {
-    setState("idle");
-    setQr(null);
     try {
       const res = await fetch("/api/selfie-session", { method: "POST" });
       const { token: t } = (await res.json()) as { token: string };
@@ -38,8 +53,11 @@ export function SelfieVerification({ value, onChange, error }: Props) {
   }, []);
 
   useEffect(() => {
-    if (mobile === false && !value && !token) void begin();
-  }, [mobile, value, token, begin]);
+    if (hasCamera === false && !value && !token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- kicks off the async QR handoff
+      void begin();
+    }
+  }, [hasCamera, value, token, begin]);
 
   // Poll until the phone uploads the selfie
   useEffect(() => {
@@ -60,8 +78,10 @@ export function SelfieVerification({ value, onChange, error }: Props) {
     return () => clearInterval(id);
   }, [token, value, state, onChange]);
 
-  if (mobile === null) return <div className="h-64" aria-hidden />;
-  if (mobile) return <LiveSelfie value={value} onChange={onChange} error={error} />;
+  if (hasCamera === null) return <div className="h-64" aria-hidden />;
+  if (hasCamera) {
+    return <LiveSelfie value={value} onChange={onChange} error={error} onNoCamera={() => setHasCamera(false)} />;
+  }
 
   if (value) {
     return (
@@ -124,7 +144,12 @@ export function SelfieVerification({ value, onChange, error }: Props) {
             <p className="text-sm text-red-300">
               {state === "expired" ? "This code expired." : "Could not create a code."}
             </p>
-            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => { setToken(null); void begin(); }}>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => {
+                setState("idle");
+                setQr(null);
+                setToken(null);
+                void begin();
+              }}>
               New code
             </Button>
           </div>

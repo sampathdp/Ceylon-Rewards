@@ -4,7 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, RotateCcw, ScanFace, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
-type Props = { value: string | null; onChange: (dataUrl: string | null) => void; error?: string };
+type Props = {
+  value: string | null;
+  onChange: (dataUrl: string | null) => void;
+  error?: string;
+  /** Called when no usable camera exists, so the parent can offer another route. */
+  onNoCamera?: () => void;
+};
 
 const rules = [
   "Remove mask, helmet, cap and sunglasses",
@@ -14,7 +20,7 @@ const rules = [
 ];
 
 /** Live camera capture only — no file upload, so the photo is always a fresh selfie. */
-export function LiveSelfie({ value, onChange, error }: Props) {
+export function LiveSelfie({ value, onChange, error, onNoCamera }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [active, setActive] = useState(false);
@@ -32,7 +38,8 @@ export function LiveSelfie({ value, onChange, error }: Props) {
   async function start() {
     setCamError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCamError("Camera is not supported in this browser.");
+      if (onNoCamera) onNoCamera();
+      else setCamError("Camera is not supported in this browser.");
       return;
     }
     try {
@@ -48,7 +55,12 @@ export function LiveSelfie({ value, onChange, error }: Props) {
           void videoRef.current.play();
         }
       });
-    } catch {
+    } catch (e) {
+      const name = e instanceof DOMException ? e.name : "";
+      if (onNoCamera && (name === "NotFoundError" || name === "OverconstrainedError" || name === "NotReadableError")) {
+        onNoCamera();
+        return;
+      }
       setCamError("Camera access was blocked. Allow camera permission and try again.");
     }
   }
