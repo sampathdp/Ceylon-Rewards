@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Camera, Globe, Play, Link2, Sparkles, ArrowRight } from "lucide-react";
+import { Camera, Globe, Play, Link2, Sparkles } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Logo } from "./Logo";
 import { site } from "@/lib/data/site";

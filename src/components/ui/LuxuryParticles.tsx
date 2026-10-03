@@ -52,7 +52,7 @@ export function LuxuryParticles({
     let animationFrameId: number;
     let width = 0;
     let height = 0;
-    let mouse = { x: -1000, y: -1000, active: false };
+    const mouse = { x: -1000, y: -1000, active: false };
 
     const resize = () => {
       if (!canvas) return;

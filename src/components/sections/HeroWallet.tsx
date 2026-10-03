@@ -7,14 +7,12 @@ import {
   Coffee,
   Scissors,
   UtensilsCrossed,
-  ShieldCheck,
   Sparkles,
   Wifi,
   Battery,
   QrCode,
   CreditCard,
   Radio,
-  MapPin,
   CheckCircle2,
   RotateCw,
   Award,
@@ -57,14 +55,11 @@ const qr = qrCells();
 
 function useCountUp(target: number, duration = 2200) {
   const reduce = useReducedMotion();
-  const [value, setValue] = useState(reduce ? target : 0);
+  const [value, setValue] = useState(0);
   const raf = useRef(0);
 
   useEffect(() => {
-    if (reduce) {
-      setValue(target);
-      return;
-    }
+    if (reduce) return;
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min((now - start) / duration, 1);
@@ -75,7 +70,7 @@ function useCountUp(target: number, duration = 2200) {
     return () => cancelAnimationFrame(raf.current);
   }, [target, duration, reduce]);
 
-  return value;
+  return reduce ? target : value;
 }
 
 export function HeroWallet() {

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
+import { Serif } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { images } from "@/lib/images";
 import { Sparkles, Building2 } from "lucide-react";
