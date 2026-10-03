@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { LiveSelfie } from "@/components/membership/LiveSelfie";
 
 /** Phone side of the QR hand-off: capture live, then send to the waiting laptop session. */
-export function SelfieUpload({ token }: { token: string }) {
+export function SelfieUpload() {
+  const token = useSearchParams().get("token") ?? "";
   const [image, setImage] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");

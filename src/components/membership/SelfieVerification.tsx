@@ -43,7 +43,7 @@ export function SelfieVerification({ value, onChange, error }: Props) {
     try {
       const res = await fetch("/api/selfie-session", { method: "POST" });
       const { token: t } = (await res.json()) as { token: string };
-      const url = `${window.location.origin}/register/selfie/${t}`;
+      const url = `${window.location.origin}/register/selfie?token=${t}`;
       setQr(await QRCode.toDataURL(url, { margin: 1, width: 240, color: { dark: "#0a0a0a", light: "#f5f5f5" } }));
       setToken(t);
       setState("waiting");

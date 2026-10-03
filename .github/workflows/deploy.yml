@@ -61,6 +61,12 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
+      # Next route handlers can't be statically exported. On the host the
+      # selfie API is public/api/selfie-session.php (wired up in .htaccess),
+      # so drop the Node versions from the export build only.
+      - name: 🧹 Remove server-only API routes
+        run: rm -rf src/app/api
+
       # STATIC_EXPORT=1 makes next.config.ts set output: "export", so this
       # writes the static site to out/.
       - name: 🏗️ Build

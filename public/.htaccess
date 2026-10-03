@@ -6,6 +6,11 @@ ErrorDocument 404 /404.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # Selfie hand-off API (PHP twin of the Next route handlers)
+  RewriteRule ^api/selfie-session/?$ api/selfie-session.php [L,QSA]
+  RewriteRule ^api/selfie-session/([a-f0-9]{32})/?$ api/selfie-session.php?token=$1 [L,QSA]
+
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_FILENAME}.html -f

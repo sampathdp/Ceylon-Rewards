@@ -1,6 +1,6 @@
 export const site = {
   name: "Ceylon Rewards",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ceylonrewards.lk",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ceylonrewards.com",
   tagline: "Discover. Belong. Enjoy.",
   description:
     "One membership. Exclusive privileges across Sri Lanka's finest restaurants, hotels, spas, salons and more.",
