@@ -249,6 +249,15 @@ jobs:
       - name: Remove server-only API routes
         run: rm -rf apps/web/src/app/api
 
+      - name: Require SITE_URL
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Set the repository variable SITE_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://yourdomain.com"
+            exit 1
+          fi
+
       # STATIC_EXPORT=1 makes next.config.ts set output: "export" -> apps/web/out/.
       - name: Build static export
         env:
