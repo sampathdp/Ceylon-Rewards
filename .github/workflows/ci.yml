@@ -172,9 +172,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 8.4: composer.lock pins Symfony 8.x, which needs PHP >= 8.4.1 (the host must run it too).
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"
+          php-version: "8.4"
           extensions: mbstring, intl, pdo_mysql, bcmath
           tools: composer
           coverage: none
