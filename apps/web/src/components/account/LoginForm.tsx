@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Smartphone, KeyRound, Mail, Lock, ShieldCheck, ArrowRight, RotateCw } from "lucide-react";
+import { Smartphone, KeyRound, Mail, Lock, ShieldCheck, RotateCw } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
@@ -234,7 +234,8 @@ export function LoginForm() {
                 <span>Passcode Dispatched</span>
               </div>
               <p className="mt-1 text-neutral-300">
-                A 6-digit access code is on its way to <strong className="text-white">{phone}</strong>. Code valid for 5 minutes.
+                A 6-digit access code is on its way to{" "}
+                <strong className="text-white">{phone}</strong>. Code valid for 5 minutes.
               </p>
             </div>
 

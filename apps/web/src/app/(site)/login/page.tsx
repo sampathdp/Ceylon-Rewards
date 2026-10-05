@@ -11,7 +11,8 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = {
   ...pageMetadata({
     title: "Member Sign In",
-    description: "Sign in to your Ceylon Rewards account to access your digital card and private island privileges.",
+    description:
+      "Sign in to your Ceylon Rewards account to access your digital card and private island privileges.",
     path: "/login",
   }),
   // Account pages are private: keep them out of search results.
@@ -44,7 +45,8 @@ export default function LoginPage() {
                 Welcome <Serif>back.</Serif>
               </h1>
               <p className="mt-4 text-base leading-relaxed text-neutral-300">
-                Your key to Sri Lanka&apos;s most guarded sanctuaries. Access your digital card pass, unlock tier privileges across 500+ private villas and fine dining tables.
+                Your key to Sri Lanka&apos;s most guarded sanctuaries. Access your digital card
+                pass, unlock tier privileges across 500+ private villas and fine dining tables.
               </p>
 
               {/* 3D Interactive Signature Card */}

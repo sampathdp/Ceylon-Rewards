@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useId } from "react";
-import { MailCheck, User, Mail, Phone, Lock, Sparkles, CheckCircle2, ShieldAlert } from "lucide-react";
+import { MailCheck, User, Mail, Lock, Sparkles, CheckCircle2, ShieldAlert } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
@@ -61,7 +61,8 @@ export function SignUpForm({ onNameChange }: Props) {
   };
 
   const strength = getPasswordStrength(password);
-  const passwordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
+  const passwordsMatch =
+    password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -141,18 +142,24 @@ export function SignUpForm({ onNameChange }: Props) {
 
         <p className="mx-auto mt-4 max-w-md text-sm sm:text-base leading-relaxed text-neutral-300">
           We have dispatched a confidential verification link to{" "}
-          <strong className="text-gold-light font-medium">{sentTo}</strong>.
-          Confirm your email to activate your digital card pass and begin enjoying island privileges.
+          <strong className="text-gold-light font-medium">{sentTo}</strong>. Confirm your email to
+          activate your digital card pass and begin enjoying island privileges.
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Button href="/login" size="lg" arrow className="w-full sm:w-auto shadow-[0_8px_30px_-8px_rgba(212,175,55,0.6)]">
+          <Button
+            href="/login"
+            size="lg"
+            arrow
+            className="w-full sm:w-auto shadow-[0_8px_30px_-8px_rgba(212,175,55,0.6)]"
+          >
             Proceed to Member Sign In
           </Button>
         </div>
 
         <p className="mt-6 text-xs text-neutral-500">
-          Did not receive the dispatch? Check your spam folder or contact concierge@ceylonrewards.com
+          Did not receive the dispatch? Check your spam folder or contact
+          concierge@ceylonrewards.com
         </p>
       </motion.div>
     );
@@ -310,7 +317,10 @@ export function SignUpForm({ onNameChange }: Props) {
 
         {/* Step 4: Terms & Consents */}
         <div className="space-y-3 rounded-2xl border border-gold/15 bg-black/40 p-4">
-          <label htmlFor={termsId} className="flex items-start gap-3 cursor-pointer text-xs text-neutral-300">
+          <label
+            htmlFor={termsId}
+            className="flex items-start gap-3 cursor-pointer text-xs text-neutral-300"
+          >
             <input
               id={termsId}
               type="checkbox"
@@ -320,11 +330,17 @@ export function SignUpForm({ onNameChange }: Props) {
             />
             <span className="leading-relaxed">
               I agree to the{" "}
-              <Link href="/terms" className="text-gold-light underline underline-offset-4 hover:text-white">
+              <Link
+                href="/terms"
+                className="text-gold-light underline underline-offset-4 hover:text-white"
+              >
                 Terms of Membership
               </Link>{" "}
               and acknowledge the{" "}
-              <Link href="/privacy" className="text-gold-light underline underline-offset-4 hover:text-white">
+              <Link
+                href="/privacy"
+                className="text-gold-light underline underline-offset-4 hover:text-white"
+              >
                 Privacy Policy
               </Link>
               .
@@ -338,7 +354,10 @@ export function SignUpForm({ onNameChange }: Props) {
             </p>
           )}
 
-          <label htmlFor={marketingId} className="flex items-start gap-3 cursor-pointer text-xs text-neutral-400">
+          <label
+            htmlFor={marketingId}
+            className="flex items-start gap-3 cursor-pointer text-xs text-neutral-400"
+          >
             <input
               id={marketingId}
               type="checkbox"
@@ -346,7 +365,8 @@ export function SignUpForm({ onNameChange }: Props) {
               className="mt-0.5 size-4 rounded accent-[#d4af37] cursor-pointer"
             />
             <span className="leading-relaxed">
-              Receive confidential member previews for new partner villa openings and seasonal privileges.
+              Receive confidential member previews for new partner villa openings and seasonal
+              privileges.
             </span>
           </label>
         </div>

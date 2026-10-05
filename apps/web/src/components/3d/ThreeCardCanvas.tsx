@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
-import { RotateCw, Sparkles, ShieldCheck } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { images } from "@/lib/images";
 
 type Props = {
@@ -48,7 +48,10 @@ export function ThreeCardCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const [flipped, setFlipped] = useState(false);
   const flippedRef = useRef(flipped);
-  flippedRef.current = flipped;
+
+  useEffect(() => {
+    flippedRef.current = flipped;
+  }, [flipped]);
 
   const displayName = holderName?.trim()
     ? holderName.trim().toUpperCase()

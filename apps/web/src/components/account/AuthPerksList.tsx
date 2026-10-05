@@ -56,12 +56,8 @@ export function AuthPerksList({ mode = "register" }: Props) {
                 <Icon className="size-4" strokeWidth={1.8} />
               </span>
               <div>
-                <h4 className="text-xs font-semibold tracking-wide text-neutral-200">
-                  {p.title}
-                </h4>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-400">
-                  {p.desc}
-                </p>
+                <h4 className="text-xs font-semibold tracking-wide text-neutral-200">{p.title}</h4>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-400">{p.desc}</p>
               </div>
             </div>
           );

@@ -95,7 +95,10 @@ export async function PartnerDirectory({ params, basePath, lockedCategory }: Pro
         />
       </Suspense>
 
-      <p className="mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-muted" aria-live="polite">
+      <p
+        className="mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-muted"
+        aria-live="polite"
+      >
         {total} {total === 1 ? "place" : "places"}
       </p>
 

@@ -13,11 +13,7 @@ type Props = {
 /**
  * Ultra-luxury Ceylon Rewards Membership Card rendered in genuine Three.js WebGL 3D.
  */
-export function MembershipCard({
-  className = "",
-  flippable = true,
-  showFlipHint = true,
-}: Props) {
+export function MembershipCard({ className = "", flippable = true, showFlipHint = true }: Props) {
   return (
     <div className={`relative ${className}`}>
       <ThreeCardCanvas

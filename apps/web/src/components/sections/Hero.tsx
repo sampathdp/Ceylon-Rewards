@@ -31,15 +31,14 @@ export function Hero() {
               <h1 className="mt-6 font-serif text-5xl font-light leading-[0.92] tracking-tight text-white sm:text-7xl lg:text-[84px] drop-shadow-[0_4px_30px_rgba(0,0,0,0.8)]">
                 Ceylon,
                 <br />
-                <span className="font-serif italic text-gold-gradient font-normal">
-                  rewarded.
-                </span>
+                <span className="font-serif italic text-gold-gradient font-normal">rewarded.</span>
               </h1>
             </Reveal>
 
             <Reveal delay={0.16}>
               <p className="mt-6 max-w-lg text-base leading-relaxed text-white/90 sm:text-lg drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                One membership card for Sri Lanka&apos;s finest restaurants, hotels, spas, and salons. Present it, enjoy exclusive privileges, repeat.
+                One membership card for Sri Lanka&apos;s finest restaurants, hotels, spas, and
+                salons. Present it, enjoy exclusive privileges, repeat.
               </p>
             </Reveal>
 

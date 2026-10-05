@@ -4,7 +4,8 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Membership Application — Join Ceylon Rewards",
-  description: "Create your complimentary Ceylon Rewards account to receive your digital pass and enjoy exclusive island privileges.",
+  description:
+    "Create your complimentary Ceylon Rewards account to receive your digital pass and enjoy exclusive island privileges.",
   path: "/register",
 });
 

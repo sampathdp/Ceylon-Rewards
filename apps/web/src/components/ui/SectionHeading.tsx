@@ -14,7 +14,9 @@ type Props = {
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="mb-4 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.32em] text-gold">
-      <span aria-hidden className="text-gold text-xs">✦</span>
+      <span aria-hidden className="text-gold text-xs">
+        ✦
+      </span>
       {children}
     </p>
   );

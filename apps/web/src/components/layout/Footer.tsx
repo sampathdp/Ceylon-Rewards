@@ -90,7 +90,8 @@ export function Footer() {
                 Elevate Your Lifestyle Experience
               </h2>
               <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted">
-                Subscribe to receive private invitations, seasonal partner reveals, and bespoke member privileges directly to your inbox.
+                Subscribe to receive private invitations, seasonal partner reveals, and bespoke
+                member privileges directly to your inbox.
               </p>
             </div>
 
@@ -100,7 +101,9 @@ export function Footer() {
                   <CheckCircle2 className="size-6 text-gold shrink-0" />
                   <div>
                     <p className="font-semibold text-white text-sm">Welcome to the Inner Circle</p>
-                    <p className="text-xs text-muted">You will receive exclusive member updates shortly.</p>
+                    <p className="text-xs text-muted">
+                      You will receive exclusive member updates shortly.
+                    </p>
                   </div>
                 </div>
               ) : (
@@ -143,7 +146,8 @@ export function Footer() {
             </p>
 
             <p className="max-w-sm text-xs leading-relaxed text-muted">
-              The premier private lifestyle membership club connecting discerning individuals with Sri Lanka&apos;s finest dining, hospitality, wellness, and luxury institutions.
+              The premier private lifestyle membership club connecting discerning individuals with
+              Sri Lanka&apos;s finest dining, hospitality, wellness, and luxury institutions.
             </p>
 
             <div className="space-y-2 pt-2 text-xs text-muted">
@@ -160,9 +164,7 @@ export function Footer() {
 
           {/* Column 2: Explore */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-[0.25em] text-gold">
-              Explore
-            </h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.25em] text-gold">Explore</h3>
             <ul className="mt-6 space-y-3.5 text-sm">
               {exploreLinks.map((link) => (
                 <li key={link.href}>
@@ -266,8 +268,12 @@ export function Footer() {
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-muted">
-            <Link href="/privacy" className="hover:text-gold transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="hover:text-gold transition-colors">Terms of Service</Link>
+            <Link href="/privacy" className="hover:text-gold transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-gold transition-colors">
+              Terms of Service
+            </Link>
             <p>© 2026 Ceylon Rewards. All rights reserved.</p>
           </div>
         </div>

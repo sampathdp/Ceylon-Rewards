@@ -6,6 +6,7 @@ namespace Tests\Feature\Security;
 
 use App\Modules\Identity\Models\User;
 use App\Shared\Sms\SmsSender;
+use App\Shared\Sms\TextLkSmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\InteractsWithSecurity;
@@ -147,7 +148,7 @@ class PhoneOtpLoginTest extends TestCase
     {
         Http::fake(['app.text.lk/*' => Http::response(['status' => 'success'])]);
 
-        (new \App\Shared\Sms\TextLkSmsSender('https://app.text.lk/api/v3', 'tok', 'CeylonRwds'))
+        (new TextLkSmsSender('https://app.text.lk/api/v3', 'tok', 'CeylonRwds'))
             ->send('+94771234567', 'hello');
 
         Http::assertSent(fn ($r) => $r->url() === 'https://app.text.lk/api/v3/sms/send'

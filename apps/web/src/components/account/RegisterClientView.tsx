@@ -37,7 +37,9 @@ export function RegisterClientView() {
                 Craft your <Serif>private pass.</Serif>
               </h1>
               <p className="mt-4 text-base leading-relaxed text-neutral-300">
-                Join an exclusive circle of island travelers and connoisseurs. Experience preferential rates, private table holds, and bespoke perks at 500+ handpicked sanctuaries.
+                Join an exclusive circle of island travelers and connoisseurs. Experience
+                preferential rates, private table holds, and bespoke perks at 500+ handpicked
+                sanctuaries.
               </p>
 
               {/* Dynamic Live-Embossed Card Showcase */}

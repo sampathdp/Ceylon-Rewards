@@ -113,7 +113,10 @@ export function AuthField({
         </p>
       )}
       {error && (
-        <p id={`${id}-err`} className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-300">
+        <p
+          id={`${id}-err`}
+          className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-300"
+        >
           <span className="inline-block size-1 rounded-full bg-red-400" />
           {error}
         </p>

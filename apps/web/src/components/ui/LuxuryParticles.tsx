@@ -134,7 +134,6 @@ export function LuxuryParticles({
 
         // Pure ambient upward drift without mouse displacement
 
-
         // Boundary wrapping
         if (p.y < -10) {
           p.y = height + 10;
