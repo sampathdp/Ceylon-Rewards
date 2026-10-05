@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Field, FormMessage } from "@/components/ui/Field";
 import { ApiError } from "@/lib/api/errors";
 import { updateProfile } from "@/lib/auth/customer-client";
+import { accountChanged } from "@/lib/auth/use-account";
 import { firstFieldError } from "@/lib/account/format";
 import type { MyProfile } from "@/lib/account/types";
 
 /** Name and mobile only. Email, membership and card details are not editable here (or anywhere by the member). */
 export function ProfileForm({ profile }: { profile: MyProfile }) {
-  const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +28,7 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
         phone: String(f.get("phone") ?? "").replace(/[\s-]/g, "") || null,
       });
       setMessage({ tone: "success", text: "Your details were saved." });
-      router.refresh();
+      accountChanged();
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
         setErrors(error.errors);

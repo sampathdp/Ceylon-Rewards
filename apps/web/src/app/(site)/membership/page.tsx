@@ -1,4 +1,3 @@
-import { Check, Sparkles, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
@@ -9,8 +8,7 @@ import { MembershipSection } from "@/components/sections/MembershipSection";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LuxuryParticles } from "@/components/ui/LuxuryParticles";
-import { connection } from "next/server";
-import { getPlans, orFallback, type ApiPlan } from "@/lib/api/public";
+import { MembershipPlans } from "@/components/membership/MembershipPlans";
 import { site } from "@/lib/data/site";
 import { pageMetadata } from "@/lib/seo";
 
@@ -21,17 +19,7 @@ export const metadata = pageMetadata({
   path: "/membership",
 });
 
-/** "LKR 5,000" from minor units. */
-function formatPrice(plan: ApiPlan): string {
-  const value = plan.price.amount / 100;
-  return `${plan.price.currency} ${value.toLocaleString("en-LK", { maximumFractionDigits: 2 })}`;
-}
-
-export default async function MembershipPage() {
-  await connection();
-  // Every plan on sale, in the order set in the admin: durations and prices are data, not code.
-  const plans = await orFallback(getPlans(), [], "membership plans");
-
+export default function MembershipPage() {
   const faqLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -75,80 +63,7 @@ export default async function MembershipPage() {
         </Container>
       </section>
 
-      {/* Bespoke Private Club Pricing Presentation */}
-      <section className="py-20 bg-[#090807]">
-        <Container className="space-y-8">
-          {(plans.length ? plans : [undefined]).map((plan) => {
-            const benefits = plan?.benefits ?? [];
-            return (
-              <div
-                key={plan?.id ?? "none"}
-                className="mx-auto max-w-4xl overflow-hidden rounded-[32px] border border-gold/40 bg-gradient-to-b from-[#14110e] to-[#0a0908] p-1 shadow-[0_35px_80px_-20px_rgba(0,0,0,0.95),0_0_50px_-15px_rgba(212,175,55,0.15)]"
-              >
-                <div className="grid rounded-[30px] bg-[#0c0a08]/90 md:grid-cols-[1.1fr_1.3fr]">
-                  {/* Left Column: Price & Action */}
-                  <div className="flex flex-col justify-between border-b border-line/60 p-10 md:border-b-0 md:border-r">
-                    <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1">
-                        <Sparkles className="size-3 text-gold" />
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-light">
-                          {plan?.name ?? "Membership"}
-                        </span>
-                      </div>
-
-                      <p className="mt-7 font-serif text-5xl font-normal text-gold-gradient sm:text-6xl">
-                        {plan ? formatPrice(plan) : "Price on request"}
-                      </p>
-                      <p className="mt-2 text-sm text-muted">
-                        {plan
-                          ? `${plan.duration_months} months of membership`
-                          : "Contact us for current pricing"}
-                      </p>
-                    </div>
-
-                    <div className="mt-10">
-                      <Button
-                        href="/contact?topic=membership"
-                        size="lg"
-                        arrow
-                        className="w-full shadow-[0_0_30px_-5px_rgba(212,175,55,0.4)]"
-                      >
-                        Get your membership
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Right Column: Privilege Breakdown */}
-                  <div className="p-10">
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gold">
-                      Included Privileges
-                    </p>
-                    <ul className="mt-6 space-y-4">
-                      {benefits.map((b) => (
-                        <li key={b} className="flex items-start gap-4">
-                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-gold/60 bg-gold/10 text-gold">
-                            <Check aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
-                          </span>
-                          <span className="text-sm leading-relaxed text-foreground/85 sm:text-base">
-                            {b}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-8 flex items-center gap-2 rounded-2xl border border-line bg-black/40 p-4 text-xs text-muted">
-                      <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-gold" />
-                      <span>
-                        Each card carries a personal QR code that partners verify instantly.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </Container>
-      </section>
+      <MembershipPlans />
 
       <HowItWorks />
 

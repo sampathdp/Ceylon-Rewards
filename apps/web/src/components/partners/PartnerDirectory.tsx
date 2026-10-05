@@ -1,4 +1,7 @@
+"use client";
+
 import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { PartnerCard } from "@/components/cards/PartnerCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
@@ -7,8 +10,10 @@ import { Pagination } from "@/components/partners/Pagination";
 import { getCategories, getDistricts, getPartners, orFallback } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { mapPartner } from "@/lib/data/partners";
+import { useApi } from "@/lib/api/use-api";
+import { PartnerGridSkeleton } from "@/components/ui/Skeleton";
 
-export type DirectoryParams = {
+type DirectoryParams = {
   q?: string;
   category?: string;
   district?: string;
@@ -17,7 +22,6 @@ export type DirectoryParams = {
 };
 
 type Props = {
-  params: DirectoryParams;
   basePath: string;
   /** Pin a category (category pages). */
   lockedCategory?: string;
@@ -38,44 +42,48 @@ function clean(params: DirectoryParams) {
   };
 }
 
+type Result = { page: Awaited<ReturnType<typeof getPartners>> | null; outage: boolean };
+
 /**
- * The partner list with its filters, rendered on the server from the URL's
- * query string. A failed API call shows a retryable message, not a crashed page.
+ * The partner list with its filters, loaded in the browser from the URL's query string.
+ * A failed API call shows a retryable message, not a crashed page.
  */
-export async function PartnerDirectory({ params, basePath, lockedCategory }: Props) {
-  const f = clean(params);
+export function PartnerDirectory({ basePath, lockedCategory }: Props) {
+  const search = useSearchParams();
+  const f = clean(Object.fromEntries(search.entries()));
   const category = lockedCategory ?? f.category;
+  const key = `directory|${category ?? ""}|${f.q ?? ""}|${f.district ?? ""}|${f.featured}|${f.page}`;
 
-  const [categories, districts] = await Promise.all([
-    orFallback(getCategories(), [], "categories"),
-    orFallback(getDistricts(), [], "districts"),
-  ]);
+  const { data: lists } = useApi(
+    () =>
+      Promise.all([
+        orFallback(getCategories(), [], "categories"),
+        orFallback(getDistricts(), [], "districts"),
+      ]),
+    "directory-filters",
+  );
 
-  let page;
-  try {
-    page = await getPartners({
-      q: f.q,
-      category,
-      district: f.district,
-      featured: f.featured,
-      page: f.page,
-      perPage: 12,
-    });
-  } catch (error) {
-    // An out-of-range filter is a 422 from the API; treat it as "no results", not an outage.
-    if (!(error instanceof ApiError && error.status === 422)) {
+  const { data: result, loading } = useApi<Result>(async () => {
+    try {
+      const page = await getPartners({
+        q: f.q,
+        category,
+        district: f.district,
+        featured: f.featured,
+        page: f.page,
+        perPage: 12,
+      });
+      return { page, outage: false };
+    } catch (error) {
+      // An out-of-range filter is a 422 from the API; treat it as "no results", not an outage.
+      if (error instanceof ApiError && error.status === 422) return { page: null, outage: false };
       console.error(`[api] partner directory unavailable: ${(error as Error).message}`);
-      return (
-        <EmptyState
-          title="We couldn't load our partners."
-          description="This is on our side. Please try again in a moment."
-          action={<Button href={basePath}>Try again</Button>}
-        />
-      );
+      return { page: null, outage: true };
     }
-    page = null;
-  }
+  }, key);
 
+  const [categories, districts] = lists ?? [[], []];
+  const page = result?.page ?? null;
   const items = page?.items.map(mapPartner) ?? [];
   const total = page?.meta.total ?? 0;
   const keep = {
@@ -95,32 +103,48 @@ export async function PartnerDirectory({ params, basePath, lockedCategory }: Pro
         />
       </Suspense>
 
-      <p
-        className="mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-muted"
-        aria-live="polite"
-      >
-        {total} {total === 1 ? "place" : "places"}
-      </p>
-
-      <div className="mt-4">
-        {items.length === 0 ? (
+      {loading || !result ? (
+        <div className="mt-8" aria-busy="true">
+          <PartnerGridSkeleton />
+        </div>
+      ) : result.outage ? (
+        <div className="mt-8">
           <EmptyState
-            title="No places matched your search."
-            description="Try another category or location."
-            action={<Button href={basePath}>Clear Filters</Button>}
+            title="We couldn't load our partners."
+            description="This is on our side. Please try again in a moment."
+            action={<Button href={basePath}>Try again</Button>}
           />
-        ) : (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((p, i) => (
-              <li key={p.id}>
-                <PartnerCard partner={p} priority={i < 3} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          <p
+            className="mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-muted"
+            aria-live="polite"
+          >
+            {total} {total === 1 ? "place" : "places"}
+          </p>
 
-      {page && <Pagination meta={page.meta} basePath={basePath} params={keep} />}
+          <div className="mt-4">
+            {items.length === 0 ? (
+              <EmptyState
+                title="No places matched your search."
+                description="Try another category or location."
+                action={<Button href={basePath}>Clear Filters</Button>}
+              />
+            ) : (
+              <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((p, i) => (
+                  <li key={p.id}>
+                    <PartnerCard partner={p} priority={i < 3} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {page && <Pagination meta={page.meta} basePath={basePath} params={keep} />}
+        </>
+      )}
     </div>
   );
 }

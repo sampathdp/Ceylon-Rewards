@@ -19,7 +19,6 @@ export function SignOutButton() {
           await signOut();
         } finally {
           router.push("/");
-          router.refresh();
         }
       }}
     >

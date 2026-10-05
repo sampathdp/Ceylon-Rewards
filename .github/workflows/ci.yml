@@ -4,7 +4,8 @@ name: CI & Deploy
 #   api       Laravel: Pint, Larastan, fresh migrate on MySQL 8, PHPUnit
 #   frontend  web + admin (matrix): typecheck, lint, tests, build
 #   format    Prettier
-#   deploy    DISABLED: web static export -> FTPS (see the job for why)
+#   deploy-backend   Laravel API -> FTPS backend/ folder (push to main/master)
+#   deploy-frontend  web static export -> FTPS public_html (after deploy-backend)
 #
 # The static-export deploy is temporary (ADR-0009): it goes away when the web app
 # moves to Node hosting.
@@ -159,14 +160,77 @@ jobs:
       - run: npm ci
       - run: npm run format:check
 
-  deploy:
-    name: Deploy web (static export over FTPS)
-    # Disabled: the web app now has server-rendered pages (account, partners/[slug],
-    # categories/[slug], verify/[token], searchParams) that `output: "export"` cannot
-    # build. Re-enable only if those become exportable; otherwise replaced by Node
-    # hosting (ADR-0009).
-    if: ${{ false }}
+  # Laravel API -> <FTP root>/backend (public_html/backend on the shared host).
+  # The site's root .htaccess routes /api/v1/* to backend/public/index.php.
+  # The server's own backend/.env is never uploaded or overwritten; run migrations
+  # on the host (no SSH in this pipeline).
+  deploy-backend:
+    name: Deploy API (backend folder over FTPS)
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     needs: [api, frontend, format]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, intl, pdo_mysql, bcmath
+          tools: composer
+          coverage: none
+
+      - name: Install production dependencies
+        working-directory: apps/api
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Strip files that must not reach the server
+        working-directory: apps/api
+        run: |
+          rm -rf tests
+          rm -f .env .env.* storage/logs/*.log
+
+      # Deny direct web access to everything in backend/ except public/ (source, .env, storage).
+      - name: Add backend access rules
+        working-directory: apps/api
+        run: |
+          echo 'Require all denied' > .htaccess
+          echo 'Require all granted' > public/.htaccess
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      # ssl:verify-certificate is off because the FTPS host's certificate common
+      # name doesn't match the FTP_SERVER hostname on this shared host.
+      - name: Deploy backend via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR || '.' }}
+        run: |
+          lftp -c "
+            set ftp:ssl-allow yes;
+            set ftp:ssl-protect-data yes;
+            set ssl:verify-certificate no;
+            set net:max-retries 5;
+            set net:reconnect-interval-base 5;
+            set net:reconnect-interval-multiplier 1;
+            set net:timeout 60;
+            set ftp:passive-mode true;
+            set mirror:parallel-transfer-count 8;
+            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.git*' --exclude-glob '.env*' --exclude-glob 'storage/logs/*' --exclude-glob 'storage/framework/cache/data/*' --exclude-glob 'storage/framework/sessions/*' --exclude-glob 'storage/framework/views/*' --exclude-glob 'storage/app/*/*' ./apps/api \"$FTP_DIR/backend\";
+            bye;
+          "
+
+  deploy-frontend:
+    name: Deploy web (static export over FTPS)
+    # Static export. Pages load their data in the browser from /api/v1 (the Laravel backend
+    # deployed by deploy-backend, routed by public/.htaccess), so nothing here needs a Node server.
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    # After the backend: the build lists partner/category slugs from the live API, and the two
+    # jobs must not hold FTP sessions on the same account at once.
+    needs: [deploy-backend]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -180,17 +244,18 @@ jobs:
 
       # Next route handlers can't be statically exported. On the host the selfie
       # API is apps/web/public/api/selfie-session.php (wired up in .htaccess), so
-      # drop the Node versions from the export build only. The account photo
-      # proxy is a route handler too, so it goes as well.
+      # drop the Node versions from the export build only.
       - name: Remove server-only API routes
-        run: |
-          rm -rf apps/web/src/app/api
-          rm -f "apps/web/src/app/(site)/account/photo/route.ts"
+        run: rm -rf apps/web/src/app/api
 
       # STATIC_EXPORT=1 makes next.config.ts set output: "export" -> apps/web/out/.
       - name: Build static export
         env:
           STATIC_EXPORT: "1"
+          # Repository variable SITE_URL, e.g. https://ceylonrewards.lk (no trailing slash). The API
+          # lives on the same origin, so the browser needs no CORS and the session cookie just works.
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+          NEXT_PUBLIC_API_URL: ${{ vars.SITE_URL }}/api/v1
         run: npm run build -w @ceylon/web
 
       # Without .htaccess clean URLs and the custom 404 break on the Apache host,

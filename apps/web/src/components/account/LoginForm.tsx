@@ -51,7 +51,6 @@ export function LoginForm() {
 
   function done() {
     router.push("/account");
-    router.refresh();
   }
 
   function switchMode(next: Mode) {

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
-import { Button } from "@/components/ui/Button";
 import { PageHero } from "@/components/sections/PageHero";
 import { Serif } from "@/components/ui/SectionHeading";
-import { ResetPasswordForm } from "@/components/account/ResetPasswordForm";
+import { ResetPasswordPanel } from "@/components/account/ResetPasswordPanel";
 
 export const metadata: Metadata = {
   title: "Choose a new password",
@@ -12,11 +12,7 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-export default async function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
-  const params = await searchParams;
-  const token = typeof params.token === "string" ? params.token : "";
-  const email = typeof params.email === "string" ? params.email : "";
-
+export default function ResetPasswordPage() {
   return (
     <>
       <PageHero
@@ -29,17 +25,9 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
         crumbs={[{ name: "Reset password", path: "/reset-password" }]}
       />
       <Container className="max-w-xl py-16">
-        {token && email ? (
-          <ResetPasswordForm token={token} email={email} />
-        ) : (
-          <div className="rounded-3xl border border-dashed border-line-strong p-10 text-center">
-            <h2 className="font-serif text-3xl">This link is not valid.</h2>
-            <p className="mt-2 text-muted">Reset links work once and expire after an hour.</p>
-            <div className="mt-6">
-              <Button href="/forgot-password">Request a new link</Button>
-            </div>
-          </div>
-        )}
+        <Suspense fallback={null}>
+          <ResetPasswordPanel />
+        </Suspense>
       </Container>
     </>
   );

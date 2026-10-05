@@ -1,3 +1,5 @@
+"use client";
+
 import { Check, Sparkles } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
@@ -6,13 +8,13 @@ import { Reveal } from "@/components/ui/Reveal";
 import { MembershipCard } from "@/components/membership/MembershipCard";
 import { LuxuryParticles } from "@/components/ui/LuxuryParticles";
 import { getPlans, orFallback } from "@/lib/api/public";
+import { useApi } from "@/lib/api/use-api";
 
-export async function MembershipSection({ showCta = true }: { showCta?: boolean }) {
+export function MembershipSection({ showCta = true }: { showCta?: boolean }) {
+  const { data: plans } = useApi(() => orFallback(getPlans(), [], "membership plans"), "plans");
   // The benefits are the plan's own, managed in the admin; none are typed in here.
   // The promo shows the longest plan; every plan is listed on /membership.
-  const plan = (await orFallback(getPlans(), [], "membership plans")).sort(
-    (a, b) => b.duration_months - a.duration_months,
-  )[0];
+  const plan = [...(plans ?? [])].sort((a, b) => b.duration_months - a.duration_months)[0];
   const benefits = plan?.benefits ?? [];
 
   return (

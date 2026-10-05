@@ -1,6 +1,9 @@
+"use client";
+
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { getDistricts, getOffers, getPartners, getPlans, orFallback } from "@/lib/api/public";
+import { useApi } from "@/lib/api/use-api";
 
 type Stat = { value: string; unit?: string; label: string };
 
@@ -9,13 +12,19 @@ type Stat = { value: string; unit?: string; label: string };
  * a number that is wrong on a luxury brand's homepage costs more trust than no number.
  * A figure that cannot be loaded (or is zero) is simply left out.
  */
-export async function Stats() {
-  const [partners, offers, districts, plans] = await Promise.all([
-    orFallback(getPartners({ perPage: 1 }), null, "partner count"),
-    orFallback(getOffers({ perPage: 1 }), null, "offer count"),
-    orFallback(getDistricts(), [], "districts"),
-    orFallback(getPlans(), [], "plans"),
-  ]);
+export function Stats() {
+  const { data } = useApi(
+    () =>
+      Promise.all([
+        orFallback(getPartners({ perPage: 1 }), null, "partner count"),
+        orFallback(getOffers({ perPage: 1 }), null, "offer count"),
+        orFallback(getDistricts(), [], "districts"),
+        orFallback(getPlans(), [], "plans"),
+      ]),
+    "home-stats",
+  );
+  if (!data) return null;
+  const [partners, offers, districts, plans] = data;
 
   const stats: Stat[] = [];
   if (partners && partners.meta.total > 0)

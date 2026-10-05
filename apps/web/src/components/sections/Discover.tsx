@@ -1,9 +1,13 @@
+"use client";
+
 import { Container } from "@/components/ui/Container";
 import { SectionHeading, Serif } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { CategoryTile } from "@/components/cards/CategoryTile";
 import { getCategories, orFallback } from "@/lib/api/public";
 import { toCategory } from "@/lib/data/categories";
+import { useApi } from "@/lib/api/use-api";
+import { SectionSkeleton } from "@/components/sections/SectionSkeleton";
 
 /** Desktop placement (12-col grid, 260px rows). Mobile: 2-col mosaic. */
 const layout: Record<string, string> = {
@@ -18,8 +22,10 @@ const layout: Record<string, string> = {
 };
 const fallbackLayout = "col-span-1 h-64 lg:col-span-4 lg:h-auto";
 
-export async function Discover() {
-  const categories = (await orFallback(getCategories(), [], "categories")).map(toCategory);
+export function Discover() {
+  const { data } = useApi(() => orFallback(getCategories(), [], "categories"), "categories");
+  if (!data) return <SectionSkeleton />;
+  const categories = data.map(toCategory);
   if (categories.length === 0) return null;
 
   return (

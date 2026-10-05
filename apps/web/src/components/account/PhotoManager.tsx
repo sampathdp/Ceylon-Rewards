@@ -1,12 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Camera, User } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
 import { ApiError } from "@/lib/api/errors";
 import { removePhoto, uploadPhoto } from "@/lib/auth/customer-client";
+import { accountChanged, myPhotoUrl } from "@/lib/auth/use-account";
 import { firstFieldError } from "@/lib/account/format";
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -17,7 +17,6 @@ const TYPES = ["image/jpeg", "image/png", "image/webp"];
  * for obvious mistakes; the API sniffs the real file, re-encodes it and enforces the limits.
  */
 export function PhotoManager({ hasPhoto }: { hasPhoto: boolean }) {
-  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +39,7 @@ export function PhotoManager({ hasPhoto }: { hasPhoto: boolean }) {
       await uploadPhoto(file);
       setVersion((v) => v + 1);
       setMessage({ tone: "success", text: "Your photo was updated." });
-      router.refresh();
+      accountChanged();
     } catch (error) {
       setMessage({
         tone: "error",
@@ -60,7 +59,7 @@ export function PhotoManager({ hasPhoto }: { hasPhoto: boolean }) {
     try {
       await removePhoto();
       setMessage({ tone: "success", text: "Your photo was removed." });
-      router.refresh();
+      accountChanged();
     } catch {
       setMessage({ tone: "error", text: "We could not remove your photo. Please try again." });
     } finally {
@@ -72,10 +71,10 @@ export function PhotoManager({ hasPhoto }: { hasPhoto: boolean }) {
     <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
       <div className="relative size-28 shrink-0 overflow-hidden rounded-full border border-gold/40 bg-surface">
         {hasPhoto ? (
-          // A same-origin proxy streams the private photo; `version` busts the cache after a change.
+          // The API streams the private photo to its owner (same origin, session cookie); `version` busts the cache after a change.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`/account/photo?v=${version}`}
+            src={myPhotoUrl(version)}
             alt="Your profile photo"
             className="size-full object-cover"
           />

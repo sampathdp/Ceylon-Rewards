@@ -1,8 +1,9 @@
-import { connection } from "next/server";
+import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { PageHero } from "@/components/sections/PageHero";
 import { Serif } from "@/components/ui/SectionHeading";
-import { PartnerDirectory, type DirectoryParams } from "@/components/partners/PartnerDirectory";
+import { PartnerDirectory } from "@/components/partners/PartnerDirectory";
+import { PartnerGridSkeleton } from "@/components/ui/Skeleton";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -12,10 +13,7 @@ export const metadata = pageMetadata({
   path: "/partners",
 });
 
-export default async function PartnersPage({ searchParams }: PageProps<"/partners">) {
-  await connection();
-  const params = (await searchParams) as DirectoryParams;
-
+export default function PartnersPage() {
   return (
     <>
       <PageHero
@@ -29,7 +27,9 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
         crumbs={[{ name: "Partners", path: "/partners" }]}
       />
       <Container className="py-6 sm:py-10">
-        <PartnerDirectory params={params} basePath="/partners" />
+        <Suspense fallback={<PartnerGridSkeleton />}>
+          <PartnerDirectory basePath="/partners" />
+        </Suspense>
       </Container>
     </>
   );

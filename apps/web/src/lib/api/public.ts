@@ -1,11 +1,10 @@
-import "server-only";
 import { apiFetch } from "./client";
 import { ApiError } from "./errors";
 
 /**
- * Server-side readers for the public API (`/public/*`). The only place the website
- * fetches catalogue data. Responses are cached by the Next data cache for a minute
- * and tagged, so the API can revalidate precisely on content changes (ADR-0009).
+ * Readers for the public API (`/public/*`), called from the browser (and at build time for slugs). The only place the website
+ * fetches catalogue data. The site is a static export, so pages load this data after they open;
+ * the `next` cache hints only matter if the site is later served by a Node server (ADR-0009).
  *
  * Shapes are hand-written until `packages/types` is generated from the OpenAPI spec
  * (ADR-0011); they mirror the API's public resources and docs/api/ENDPOINTS.md.

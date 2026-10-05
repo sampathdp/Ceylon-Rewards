@@ -19,7 +19,7 @@ export function AccountNav() {
       className="no-scrollbar -mx-5 mb-12 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0"
     >
       {links.map((l) => {
-        const active = pathname === l.href;
+        const active = pathname.replace(/\/$/, "") === l.href;
         return (
           <Link
             key={l.href}

@@ -1,3 +1,5 @@
+"use client";
+
 import { Container } from "@/components/ui/Container";
 import { SectionHeading, Serif } from "@/components/ui/SectionHeading";
 import { Button } from "@/components/ui/Button";
@@ -5,18 +7,22 @@ import { Reveal } from "@/components/ui/Reveal";
 import { PartnerCard } from "@/components/cards/PartnerCard";
 import { getPartners, orFallback } from "@/lib/api/public";
 import { mapPartner } from "@/lib/data/partners";
+import { useApi } from "@/lib/api/use-api";
+import { SectionSkeleton } from "@/components/sections/SectionSkeleton";
 
 /** Featured partners from the API; if none are flagged yet, the first of the directory. */
-export async function FeaturedPartners() {
-  const featured = await orFallback(
-    getPartners({ featured: true, perPage: 6 }),
-    null,
-    "featured partners",
-  );
-  const page =
-    featured && featured.items.length > 0
+export function FeaturedPartners() {
+  const { data: page, loading } = useApi(async () => {
+    const featured = await orFallback(
+      getPartners({ featured: true, perPage: 6 }),
+      null,
+      "featured partners",
+    );
+    return featured && featured.items.length > 0
       ? featured
       : await orFallback(getPartners({ perPage: 6 }), null, "partners");
+  }, "featured-partners");
+  if (loading) return <SectionSkeleton grid />;
 
   // Nothing to show (empty directory or API down): omit the section rather than show an empty shell.
   if (!page || page.items.length === 0) return null;

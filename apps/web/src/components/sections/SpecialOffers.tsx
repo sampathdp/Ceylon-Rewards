@@ -1,3 +1,5 @@
+"use client";
+
 import { Container } from "@/components/ui/Container";
 import { SectionHeading, Serif } from "@/components/ui/SectionHeading";
 import { Button } from "@/components/ui/Button";
@@ -5,10 +7,16 @@ import { Reveal } from "@/components/ui/Reveal";
 import { OfferCard } from "@/components/cards/OfferCard";
 import { getOffers, orFallback } from "@/lib/api/public";
 import { mapOffer } from "@/lib/data/partners";
+import { useApi } from "@/lib/api/use-api";
+import { SectionSkeleton } from "@/components/sections/SectionSkeleton";
 
 /** The offers running right now (featured first), straight from the API. */
-export async function SpecialOffers() {
-  const page = await orFallback(getOffers({ perPage: 4 }), null, "offers");
+export function SpecialOffers() {
+  const { data: page, loading } = useApi(
+    () => orFallback(getOffers({ perPage: 4 }), null, "offers"),
+    "home-offers",
+  );
+  if (loading) return <SectionSkeleton />;
   if (!page || page.items.length === 0) return null;
 
   return (

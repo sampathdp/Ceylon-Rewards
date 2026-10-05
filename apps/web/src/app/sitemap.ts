@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 import { site } from "@/lib/data/site";
 import { getCategories, getPartners, orFallback } from "@/lib/api/public";
 
-// Rebuilt hourly: new partners reach the sitemap without a deploy. If the API is
+// Built with the site (static export), so it lists the partners that exist at deploy time. If the API is
 // unreachable the sitemap still lists the fixed pages.
-export const revalidate = 3600;
+export const dynamic = "force-static";
 
 const MAX_PAGES = 20; // 20 x 50 partners: far beyond the real directory, but bounded.
 
