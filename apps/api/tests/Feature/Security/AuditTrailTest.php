@@ -8,6 +8,7 @@ use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Identity\Models\User;
 use App\Modules\Security\Models\AuthenticationEvent;
+use App\Shared\Security\IpHasher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -52,7 +53,7 @@ class AuditTrailTest extends TestCase
 
         $this->assertSame($user->id, $events[0]->user_id, 'a failed attempt on a real account is linked to it');
         $this->assertNull($events[1]->user_id, 'an attempt on an unknown account is not');
-        $this->assertSame(hash_hmac('sha256', 'id|ghost@example.test', (string) config('security.hash_key')), $events[1]->identifier_hash);
+        $this->assertSame(IpHasher::identifier('ghost@example.test'), $events[1]->identifier_hash);
         $this->assertSame($user->id, $events[2]->user_id);
 
         foreach ($events as $event) {

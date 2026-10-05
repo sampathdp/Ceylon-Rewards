@@ -7,6 +7,7 @@ namespace Tests\Feature\Security;
 use App\Modules\Communication\Models\ContactMessage;
 use App\Modules\Identity\Models\CustomerProfile;
 use App\Modules\Identity\Models\User;
+use App\Shared\Security\IpHasher;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -136,7 +137,7 @@ class InputHandlingTest extends TestCase
         $this->assertNull($message->handled_by_user_id);
         $this->assertNotSame('FORGED', $message->public_id);
         $this->assertNotSame('forged', $message->ip_hash);
-        $this->assertSame(hash_hmac('sha256', 'ip|127.0.0.1', (string) config('security.hash_key')), $message->ip_hash);
+        $this->assertSame(IpHasher::ip('127.0.0.1'), $message->ip_hash);
         $this->assertStringNotContainsString('127.0.0.1', (string) json_encode($message->toArray()));
     }
 
