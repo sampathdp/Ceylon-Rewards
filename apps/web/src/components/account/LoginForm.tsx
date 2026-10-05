@@ -8,19 +8,21 @@ import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
 import { AuthField } from "./AuthField";
+import { PhoneField } from "./PhoneField";
+import { DEFAULT_COUNTRY, toE164 } from "@/lib/phone";
 import { ApiError } from "@/lib/api/errors";
 import { requestLoginCode, signIn, verifyLoginCode } from "@/lib/auth/customer-client";
 
 type Mode = "phone" | "email";
 
 /** Sri Lankan mobile as typed -> what the API accepts (it normalises again). */
-const cleanPhone = (v: string) => v.replace(/[\s-]/g, "");
-const PHONE_OK = /^(\+94|94|0)\d{9}$/;
 
 export function LoginForm() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("phone");
   const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  const e164 = toE164(country, phone);
   const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,14 +63,14 @@ export function LoginForm() {
 
   async function sendCode(e?: React.FormEvent<HTMLFormElement>) {
     e?.preventDefault();
-    if (!PHONE_OK.test(cleanPhone(phone))) {
-      setError("Please enter a valid mobile number, for example 077 123 4567.");
+    if (!e164) {
+      setError("Please enter a valid mobile number for the selected country.");
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await requestLoginCode(cleanPhone(phone));
+      await requestLoginCode(e164 ?? "");
       setCodeSent(true);
       setResendCooldown(45);
       setBusy(false);
@@ -87,7 +89,7 @@ export function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      await verifyLoginCode(cleanPhone(phone), code);
+      await verifyLoginCode(e164 ?? "", code);
       done();
     } catch (err) {
       fail(err, "We could not sign you in. Please verify your passcode and try again.");
@@ -190,17 +192,14 @@ export function LoginForm() {
             noValidate
             className="grid gap-5"
           >
-            <AuthField
-              name="phone"
+            <PhoneField
               label="Registered Mobile Number"
-              type="tel"
-              autoComplete="tel"
-              placeholder="077 123 4567"
               hint="We will text a secure 6-digit one-time passcode."
               required
-              prefixBadge="LK +94"
+              country={country}
+              onCountryChange={setCountry}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={setPhone}
             />
 
             {error && <FormMessage tone="error">{error}</FormMessage>}
@@ -234,7 +233,7 @@ export function LoginForm() {
               </div>
               <p className="mt-1 text-neutral-300">
                 A 6-digit access code is on its way to{" "}
-                <strong className="text-white">{phone}</strong>. Code valid for 5 minutes.
+                <strong className="text-white">{e164}</strong>. Code valid for 5 minutes.
               </p>
             </div>
 

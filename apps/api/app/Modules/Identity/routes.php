@@ -9,6 +9,7 @@ use App\Modules\Identity\Http\Controllers\LogoutController;
 use App\Modules\Identity\Http\Controllers\Me\EmailChangeController;
 use App\Modules\Identity\Http\Controllers\Me\ProfilePhotoController;
 use App\Modules\Identity\Http\Controllers\OtpController;
+use App\Modules\Identity\Http\Controllers\PhoneVerificationController;
 use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use App\Modules\Identity\Http\Controllers\ResendVerificationController;
@@ -31,6 +32,9 @@ Route::prefix('auth')->group(function (): void {
         Route::post('login', LoginController::class)->middleware('throttle:auth-login')->name('customer.login');
         Route::post('otp/request', [OtpController::class, 'request'])->middleware('throttle:auth-otp-request')->name('customer.otp.request');
         Route::post('otp/verify', [OtpController::class, 'verify'])->middleware('throttle:auth-otp-verify')->name('customer.otp.verify');
+        // Confirm a number before registering (the account does not exist yet).
+        Route::post('phone/request', [PhoneVerificationController::class, 'request'])->middleware('throttle:auth-otp-request')->name('customer.phone.request');
+        Route::post('phone/verify', [PhoneVerificationController::class, 'verify'])->middleware('throttle:auth-otp-verify')->name('customer.phone.verify');
         Route::post('forgot-password', ForgotPasswordController::class)->middleware('throttle:auth-password')->name('customer.password.forgot');
         Route::post('reset-password', ResetPasswordController::class)->middleware('throttle:auth-password')->name('customer.password.reset');
 

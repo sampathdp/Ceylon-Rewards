@@ -7,6 +7,8 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
 import { AuthField } from "./AuthField";
+import { PhoneVerification } from "./PhoneVerification";
+import { DEFAULT_COUNTRY, toE164 } from "@/lib/phone";
 import { ApiError } from "@/lib/api/errors";
 import { register } from "@/lib/auth/customer-client";
 import { firstFieldError } from "@/lib/account/format";
@@ -42,11 +44,15 @@ export function SignUpForm({ onNameChange }: Props) {
   const [lastName, setLastName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
 
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState("");
+  // Proof from the SMS check; registration is refused without it.
+  const [phoneProof, setPhoneProof] = useState<{ phone: string; token: string } | null>(null);
 
   const handleFirstNameChange = (val: string) => {
     setFirstName(val);
@@ -76,8 +82,15 @@ export function SignUpForm({ onNameChange }: Props) {
     if (String(f.get("password") ?? "").length < 8) {
       next.password = ["Use at least 8 characters."];
     }
-    if (!/^(\+94|94|0)\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) {
-      next.phone = ["Enter a valid mobile number, for example 077 123 4567."];
+    const phone = toE164(country, phoneNumber);
+    if (!phone) {
+      next.phone = [
+        country === "LK"
+          ? "Enter a valid mobile number, for example 077 123 4567."
+          : "Enter a valid mobile number for the selected country.",
+      ];
+    } else if (phoneProof?.phone !== phone) {
+      next.phone = ["Verify your mobile number with the SMS code first."];
     }
     if (!f.get("terms_accepted")) {
       next.terms_accepted = ["Please accept the terms of membership to continue."];
@@ -93,7 +106,8 @@ export function SignUpForm({ onNameChange }: Props) {
         first_name: get("first_name"),
         last_name: get("last_name"),
         email: get("email"),
-        phone: get("phone").replace(/[\s-]/g, ""),
+        phone: phone as string,
+        phone_verification_token: phoneProof?.token ?? "",
         password: String(f.get("password") ?? ""),
         password_confirmation: String(f.get("password_confirmation") ?? ""),
         terms_accepted: true,
@@ -225,15 +239,13 @@ export function SignUpForm({ onNameChange }: Props) {
           error={firstFieldError(errors, "email")}
         />
 
-        <AuthField
-          name="phone"
-          label="Sri Lankan Mobile Number"
-          type="tel"
-          autoComplete="tel"
-          placeholder="077 123 4567"
-          prefixBadge="LK +94"
-          hint="Enables friction-free 1-tap SMS passcode sign-in."
-          required
+        <PhoneVerification
+          country={country}
+          onCountryChange={setCountry}
+          value={phoneNumber}
+          onChange={setPhoneNumber}
+          verified={phoneProof !== null}
+          onVerified={setPhoneProof}
           error={firstFieldError(errors, "phone")}
         />
 
@@ -377,7 +389,7 @@ export function SignUpForm({ onNameChange }: Props) {
           type="submit"
           size="lg"
           arrow
-          disabled={busy}
+          disabled={busy || phoneProof === null}
           className="w-full shadow-[0_8px_30px_-8px_rgba(212,175,55,0.5)]"
         >
           {busy ? "Forging Your Membership Pass…" : "Issue Membership Pass"}

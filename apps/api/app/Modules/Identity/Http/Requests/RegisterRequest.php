@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Requests;
 
+use App\Modules\Identity\Support\PhoneProof;
 use App\Shared\Http\Requests\ApiFormRequest;
 use App\Shared\Rules\PasswordPolicy;
 
@@ -34,6 +35,12 @@ class RegisterRequest extends ApiFormRequest
             // Uniqueness is deliberately NOT validated here: that would reveal registered emails.
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'phone' => self::requiredPhoneRules(),
+            // Proof from POST /auth/phone/verify that this number received and entered its SMS code.
+            'phone_verification_token' => ['required', 'string', 'max:300', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! is_string($value) || ! PhoneProof::valid($value, (string) $this->input('phone'))) {
+                    $fail('Verify your mobile number first.');
+                }
+            }],
             'password' => PasswordPolicy::rules(),
             'district' => ['nullable', 'string', 'max:60', 'exists:districts,slug'],
             'marketing_opt_in' => ['sometimes', 'boolean'],

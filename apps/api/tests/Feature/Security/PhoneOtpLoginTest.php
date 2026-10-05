@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Security;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Support\PhoneProof;
 use App\Shared\Sms\SmsSender;
 use App\Shared\Sms\TextLkSmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -142,6 +143,63 @@ class PhoneOtpLoginTest extends TestCase
         $this->postJson('/api/v1/auth/register', $this->registrationPayload(['phone' => '077 123 4568']))->assertStatus(202);
 
         $this->assertSame('+94771234568', User::query()->where('email', 'nimal@example.test')->value('phone'));
+    }
+
+    public function test_a_number_is_confirmed_by_sms_before_registering(): void
+    {
+        $this->postJson('/api/v1/auth/phone/request', ['phone' => '077 123 4569'])
+            ->assertStatus(202)
+            ->assertJsonPath('data.status', 'otp_sent');
+        $this->assertSame('+94771234569', $this->sent[0][0]);
+
+        $token = $this->postJson('/api/v1/auth/phone/verify', ['phone' => '+94771234569', 'code' => $this->lastCode()])
+            ->assertOk()
+            ->json('data.phone_verification_token');
+
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['phone' => '+94771234569', 'phone_verification_token' => $token]))
+            ->assertStatus(202);
+
+        $user = User::query()->where('email', 'nimal@example.test')->firstOrFail();
+        $this->assertSame('+94771234569', $user->phone);
+        $this->assertNotNull($user->phone_verified_at, 'a number confirmed by SMS is stored as verified');
+    }
+
+    public function test_a_wrong_code_gives_no_proof(): void
+    {
+        $this->postJson('/api/v1/auth/phone/request', ['phone' => '+94771234569'])->assertStatus(202);
+        $wrong = $this->lastCode() === '000000' ? '111111' : '000000';
+
+        $this->postJson('/api/v1/auth/phone/verify', ['phone' => '+94771234569', 'code' => $wrong])
+            ->assertStatus(401)
+            ->assertJsonMissingPath('data.phone_verification_token');
+    }
+
+    public function test_registration_needs_a_proof_for_that_exact_number(): void
+    {
+        $payload = $this->registrationPayload(['phone' => '+94771234569']);
+
+        $none = $payload;
+        unset($none['phone_verification_token']);
+        $this->postJson('/api/v1/auth/register', $none)->assertStatus(422)->assertJsonValidationErrors('phone_verification_token');
+
+        $forged = $this->registrationPayload(['phone' => '+94771234569', 'phone_verification_token' => 'abc.def']);
+        $this->postJson('/api/v1/auth/register', $forged)->assertStatus(422)->assertJsonValidationErrors('phone_verification_token');
+
+        // A real proof for a different number does not carry over.
+        $other = $this->registrationPayload(['phone' => '+94771234569', 'phone_verification_token' => PhoneProof::issue('+94771230000')]);
+        $this->postJson('/api/v1/auth/register', $other)->assertStatus(422)->assertJsonValidationErrors('phone_verification_token');
+
+        $this->assertSame(0, User::query()->where('email', 'nimal@example.test')->count());
+    }
+
+    public function test_an_expired_proof_is_refused(): void
+    {
+        $token = PhoneProof::issue('+94771234569');
+
+        $this->travel(20)->minutes();
+
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['phone' => '+94771234569', 'phone_verification_token' => $token]))
+            ->assertStatus(422)->assertJsonValidationErrors('phone_verification_token');
     }
 
     public function test_textlk_sender_posts_the_documented_request(): void

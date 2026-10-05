@@ -49,6 +49,8 @@ final class RegisterCustomer
             $user = (new User)->forceFill([
                 'type' => UserType::Customer,
                 'status' => UserStatus::Active,
+                // Registration only accepts a number whose SMS code was entered (see PhoneProof).
+                'phone_verified_at' => now(),
             ])->fill([
                 'email' => $data['email'],
                 'phone' => $data['phone'],

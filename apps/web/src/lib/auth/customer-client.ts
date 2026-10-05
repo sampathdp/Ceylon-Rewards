@@ -62,9 +62,24 @@ export type RegistrationInput = {
   phone: string;
   password: string;
   password_confirmation: string;
+  /** From `verifyPhoneCode`: proof that this number received and entered its SMS code. */
+  phone_verification_token: string;
   terms_accepted: boolean;
   marketing_opt_in: boolean;
 };
+
+/** Texts a code to a number that is about to register. Always answers the same, whoever owns the number. */
+export const requestPhoneCode = (phone: string) => send("POST", "/auth/phone/request", { phone });
+
+/** Checks the code and returns the proof registration needs for that number. */
+export async function verifyPhoneCode(phone: string, code: string): Promise<string> {
+  return (
+    await send<{ data: { phone_verification_token: string } }>("POST", "/auth/phone/verify", {
+      phone,
+      code,
+    })
+  ).data.phone_verification_token;
+}
 
 /** The API answers identically whether or not the email was already registered. */
 export const register = (input: RegistrationInput) => send("POST", "/auth/register", input);

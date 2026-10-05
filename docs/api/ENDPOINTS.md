@@ -25,7 +25,9 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | GET | `/api/v1/verify/photo/{media}` | public (signed, 2 min) | The member photo shown with an ACTIVE verdict; only the current profile photo is reachable. |
 | GET | `/api/v1/public/membership-plans` | public | Plans on sale (not paginated: a handful of rows). |
 | GET | `/api/v1/auth/csrf` | public | Start the customer session and set the XSRF cookie. |
-| POST | `/api/v1/auth/register` | public | Register a customer. |
+| POST | `/api/v1/auth/phone/request` | public | Send a code by SMS to a mobile number that is about to register (always 202). |
+| POST | `/api/v1/auth/phone/verify` | public | Exchange mobile number + code for a short-lived `phone_verification_token`. |
+| POST | `/api/v1/auth/register` | public | Register a customer; needs the `phone_verification_token` for the same number. |
 | POST | `/api/v1/auth/login` | public | Customer login. |
 | POST | `/api/v1/auth/otp/request` | public | Send a login code by SMS to a registered mobile number (always 202). |
 | POST | `/api/v1/auth/otp/verify` | public | Exchange mobile number + code for a customer session. |

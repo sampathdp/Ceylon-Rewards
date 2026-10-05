@@ -6,7 +6,9 @@ namespace Tests\Concerns;
 
 use App\Modules\Access\Models\Role;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Support\PhoneProof;
 use App\Shared\Http\Middleware\EnforceAdminSessionLifetime;
+use App\Shared\Support\PhoneNumber;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
@@ -111,7 +113,7 @@ trait InteractsWithSecurity
     /** @param array<string, mixed> $overrides @return array<string, mixed> */
     protected function registrationPayload(array $overrides = []): array
     {
-        return $overrides + [
+        $payload = $overrides + [
             'first_name' => 'Nimal',
             'last_name' => 'Perera',
             'email' => 'nimal@example.test',
@@ -120,5 +122,12 @@ trait InteractsWithSecurity
             'password_confirmation' => self::PASSWORD,
             'terms_accepted' => true,
         ];
+
+        // A valid proof that the number was confirmed by SMS, unless the test sets its own (or none).
+        if (! array_key_exists('phone_verification_token', $payload) && isset($payload['phone'])) {
+            $payload['phone_verification_token'] = PhoneProof::issue(PhoneNumber::normalize((string) $payload['phone']));
+        }
+
+        return $payload;
     }
 }
