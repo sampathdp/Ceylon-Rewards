@@ -4,7 +4,7 @@ name: CI & Deploy
 #   api       Laravel: Pint, Larastan, fresh migrate on MySQL 8, PHPUnit
 #   frontend  web + admin (matrix): typecheck, lint, tests, build
 #   format    Prettier
-#   deploy    web static export -> FTPS (push to main/master only, after all checks pass)
+#   deploy    DISABLED: web static export -> FTPS (see the job for why)
 #
 # The static-export deploy is temporary (ADR-0009): it goes away when the web app
 # moves to Node hosting.
@@ -161,7 +161,11 @@ jobs:
 
   deploy:
     name: Deploy web (static export over FTPS)
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    # Disabled: the web app now has server-rendered pages (account, partners/[slug],
+    # categories/[slug], verify/[token], searchParams) that `output: "export"` cannot
+    # build. Re-enable only if those become exportable; otherwise replaced by Node
+    # hosting (ADR-0009).
+    if: ${{ false }}
     needs: [api, frontend, format]
     runs-on: ubuntu-latest
     steps:
