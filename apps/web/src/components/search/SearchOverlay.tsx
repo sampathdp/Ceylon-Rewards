@@ -182,6 +182,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                     >
                       <Link
                         href={`/partners/${p.slug}`}
+                        prefetch={false}
                         onClick={onClose}
                         className="group flex items-center gap-5 rounded-2xl border border-line bg-surface/60 p-3 transition-colors hover:border-line-strong hover:bg-elevated"
                       >

@@ -27,6 +27,7 @@ export function CategoryTile({
   return (
     <Link
       href={`/categories/${c.slug}`}
+      prefetch={false}
       className={`group relative block overflow-hidden rounded-[24px] sm:rounded-[28px] border border-line bg-surface transition-all duration-700 ease-[var(--ease-luxe)] hover:border-gold/50 hover:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95),0_0_35px_-10px_rgba(212,175,55,0.25)] ${className}`}
     >
       {/* High-Res Photography */}

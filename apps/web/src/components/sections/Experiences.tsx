@@ -120,6 +120,7 @@ export function Experiences() {
           >
             <Link
               href={e.href}
+              prefetch={false}
               className={`group relative block overflow-hidden rounded-[28px] border border-line bg-surface transition-all duration-700 ease-[var(--ease-luxe)] hover:border-gold/50 hover:shadow-[0_30px_70px_-20px_rgba(0,0,0,0.95),0_0_40px_-10px_rgba(212,175,55,0.22)] ${
                 i % 2 === 1 ? "aspect-[3/4] lg:mt-10" : "aspect-[3/4]"
               }`}

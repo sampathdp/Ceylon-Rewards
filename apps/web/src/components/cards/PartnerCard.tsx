@@ -70,6 +70,7 @@ export function PartnerCard({
         <h3 className="mt-2.5 font-serif text-2xl font-medium tracking-tight text-foreground transition-colors group-hover:text-white">
           <Link
             href={`/partners/${p.slug}`}
+            prefetch={false}
             className="after:absolute after:inset-0 after:content-['']"
           >
             {p.name}

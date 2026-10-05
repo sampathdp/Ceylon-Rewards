@@ -35,6 +35,7 @@ export function OfferCard({
         )}
         <Link
           href={`/partners/${o.partnerSlug}`}
+          prefetch={false}
           className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-gold-light after:absolute after:inset-0 after:content-['']"
         >
           View Offer
