@@ -17,7 +17,7 @@ type Props = {
 
 /**
  * Calculates password strength on a 0-4 scale:
- * - Length >= 12
+ * - Length >= 8
  * - Has both uppercase & lowercase
  * - Has digit
  * - Has special character
@@ -25,7 +25,7 @@ type Props = {
 function getPasswordStrength(pwd: string): { score: number; label: string } {
   if (!pwd) return { score: 0, label: "Enter password" };
   let s = 0;
-  if (pwd.length >= 12) s++;
+  if (pwd.length >= 8) s++;
   if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) s++;
   if (/\d/.test(pwd)) s++;
   if (/[^A-Za-z0-9]/.test(pwd)) s++;
@@ -73,8 +73,8 @@ export function SignUpForm({ onNameChange }: Props) {
     if (get("password") !== String(f.get("password_confirmation") ?? "")) {
       next.password_confirmation = ["The passwords do not match."];
     }
-    if (String(f.get("password") ?? "").length < 12) {
-      next.password = ["Use at least 12 characters. A few random words or phrase work best."];
+    if (String(f.get("password") ?? "").length < 8) {
+      next.password = ["Use at least 8 characters."];
     }
     if (!/^(\+94|94|0)\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) {
       next.phone = ["Enter a valid mobile number, for example 077 123 4567."];

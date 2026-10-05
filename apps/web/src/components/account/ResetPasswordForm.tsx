@@ -24,7 +24,7 @@ export function ResetPasswordForm({ token, email }: Props) {
     const confirmation = String(f.get("password_confirmation") ?? "");
 
     const next: Record<string, string[]> = {};
-    if (password.length < 12) next.password = ["Use at least 12 characters."];
+    if (password.length < 8) next.password = ["Use at least 8 characters."];
     if (password !== confirmation) next.password_confirmation = ["The passwords do not match."];
     setErrors(next);
     setFailure(null);
@@ -71,7 +71,7 @@ export function ResetPasswordForm({ token, email }: Props) {
         type="password"
         autoComplete="new-password"
         required
-        hint="At least 12 characters."
+        hint="At least 8 characters."
         error={firstFieldError(errors, "password")}
       />
       <Field

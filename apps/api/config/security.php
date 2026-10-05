@@ -56,7 +56,7 @@ return [
     ],
 
     'password' => [
-        'min_length' => 12,
+        'min_length' => 8,
         // Have I Been Pwned k-anonymity lookup (sends only a 5-char hash prefix). On in production.
         'check_breached' => (bool) env('PASSWORD_CHECK_BREACHED', env('APP_ENV') === 'production'),
     ],

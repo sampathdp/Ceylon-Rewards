@@ -9,7 +9,7 @@ Customers and staff have different risk profiles. A shared `users` table with ro
 - Tables/guards: `customers` (`customer`), `admin_users` (`admin`), later `partner_users` (`partner`). Different models, providers, cookies, session lifetimes, login routes.
 - Browser clients use Laravel Sanctum stateful cookie authentication with CSRF protection; `web`, `admin`, `api` share one registrable domain.
 - Admin: mandatory TOTP MFA + recovery codes, 30 min idle / 12 h absolute, no remember-me, step-up re-auth for privilege changes.
-- Passwords: argon2id, ≥12 chars, breached-password check, throttled login with generic errors.
+- Passwords: argon2id, ≥8 chars, breached-password check, throttled login with generic errors.
 - Sanctum personal access tokens reserved for future non-browser clients (scoped abilities, expiry).
 
 ## Alternatives

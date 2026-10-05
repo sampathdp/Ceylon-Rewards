@@ -118,7 +118,7 @@ class CustomerAuthenticationTest extends TestCase
         return [
             'terms not accepted' => [['terms_accepted' => false], 'terms_accepted'],
             'terms missing' => [['terms_accepted' => null], 'terms_accepted'],
-            'password too short' => [['password' => 'short-pass1', 'password_confirmation' => 'short-pass1'], 'password'],
+            'password too short' => [['password' => 'sh0rt-1', 'password_confirmation' => 'sh0rt-1'], 'password'],
             'password mismatch' => [['password_confirmation' => 'something else entirely 1'], 'password'],
             'password too long (hash DoS)' => [['password' => str_repeat('a', 129), 'password_confirmation' => str_repeat('a', 129)], 'password'],
             'password is an array' => [['password' => ['x']], 'password'],
