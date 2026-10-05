@@ -23,5 +23,9 @@
   },
   "devDependencies": {
     "prettier": "^3.3.0"
+  },
+  "optionalDependencies": {
+    "lightningcss": "^1.29.0",
+    "lightningcss-linux-x64-gnu": "^1.33.0"
   }
 }
