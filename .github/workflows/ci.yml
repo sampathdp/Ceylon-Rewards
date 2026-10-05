@@ -176,9 +176,12 @@ jobs:
 
       # Next route handlers can't be statically exported. On the host the selfie
       # API is apps/web/public/api/selfie-session.php (wired up in .htaccess), so
-      # drop the Node versions from the export build only.
+      # drop the Node versions from the export build only. The account photo
+      # proxy is a route handler too, so it goes as well.
       - name: Remove server-only API routes
-        run: rm -rf apps/web/src/app/api
+        run: |
+          rm -rf apps/web/src/app/api
+          rm -f "apps/web/src/app/(site)/account/photo/route.ts"
 
       # STATIC_EXPORT=1 makes next.config.ts set output: "export" -> apps/web/out/.
       - name: Build static export
