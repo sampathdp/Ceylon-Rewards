@@ -177,7 +177,7 @@ export function PhoneVerification({
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                 autoFocus
-                className="text-center font-mono text-xl tracking-[0.5em]"
+                inputClassName="text-center font-mono text-xl tracking-[0.5em]"
               />
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="button" disabled={busy || code.length !== 6} onClick={verify}>

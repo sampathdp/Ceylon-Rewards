@@ -1,13 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useId } from "react";
-import { MailCheck, User, Mail, Lock, Sparkles, CheckCircle2, ShieldAlert } from "lucide-react";
-import { motion } from "motion/react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Lock,
+  Mail,
+  MailCheck,
+  ScanFace,
+  ShieldAlert,
+  Smartphone,
+  Sparkles,
+  User,
+  type LucideIcon,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
 import { AuthField } from "./AuthField";
 import { PhoneVerification } from "./PhoneVerification";
+import { SelfieVerification } from "@/components/membership/SelfieVerification";
+import { dataUrlToBlob } from "@/lib/data-url";
 import { DEFAULT_COUNTRY, toE164 } from "@/lib/phone";
 import { ApiError } from "@/lib/api/errors";
 import { register } from "@/lib/auth/customer-client";
@@ -16,6 +31,55 @@ import { firstFieldError } from "@/lib/account/format";
 type Props = {
   onNameChange?: (name: string) => void;
 };
+
+type Errors = Record<string, string[]>;
+
+type Step = {
+  id: "details" | "mobile" | "face" | "security";
+  label: string;
+  title: string;
+  hint: string;
+  icon: LucideIcon;
+  /** API field names that belong on this step, to send the member back to the right tab. */
+  fields: string[];
+};
+
+const STEPS: readonly Step[] = [
+  {
+    id: "details",
+    label: "Details",
+    title: "Tell us who you are",
+    hint: "Your name is embossed onto your digital card.",
+    icon: User,
+    fields: ["first_name", "last_name", "email"],
+  },
+  {
+    id: "mobile",
+    label: "Mobile",
+    title: "Verify your mobile number",
+    hint: "We text a 6-digit code to confirm the number is yours.",
+    icon: Smartphone,
+    fields: ["phone", "phone_verification_token"],
+  },
+  {
+    id: "face",
+    label: "Face ID",
+    title: "Take a live selfie",
+    hint: "Confirms the card belongs to you. Taken live, never uploaded from a file.",
+    icon: ScanFace,
+    fields: ["photo"],
+  },
+  {
+    id: "security",
+    label: "Secure",
+    title: "Secure your account",
+    hint: "Choose a password and review the terms.",
+    icon: Lock,
+    fields: ["password", "password_confirmation", "terms_accepted"],
+  },
+];
+
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Calculates password strength on a 0-4 scale:
@@ -36,88 +100,131 @@ function getPasswordStrength(pwd: string): { score: number; label: string } {
   return { score: s, label: labels[s] };
 }
 
+const phoneProblem = (country: string) =>
+  country === "LK"
+    ? "Enter a valid mobile number, for example 077 123 4567."
+    : "Enter a valid mobile number for the selected country.";
+
 export function SignUpForm({ onNameChange }: Props) {
   const termsId = useId();
   const marketingId = useId();
+  const tabsId = useId();
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const [step, setStep] = useState(0);
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [email, setEmail] = useState("");
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
-
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const [phoneNumber, setPhoneNumber] = useState("");
   // Proof from the SMS check; registration is refused without it.
   const [phoneProof, setPhoneProof] = useState<{ phone: string; token: string } | null>(null);
+  // The live selfie (a JPEG data URL), taken on this device or handed off from a phone by QR.
+  const [selfie, setSelfie] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [terms, setTerms] = useState(false);
+  const [marketing, setMarketing] = useState(false);
 
-  const handleFirstNameChange = (val: string) => {
-    setFirstName(val);
-    const full = `${val} ${lastName}`.trim();
-    onNameChange?.(full);
-  };
+  const [errors, setErrors] = useState<Errors>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
-  const handleLastNameChange = (val: string) => {
-    setLastName(val);
-    const full = `${firstName} ${val}`.trim();
-    onNameChange?.(full);
-  };
-
+  const e164 = toE164(country, phoneNumber);
   const strength = getPasswordStrength(password);
   const passwordsMatch =
     password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const get = (k: string) => String(f.get(k) ?? "").trim();
+  /** What is wrong on a step; an empty object means the member may move on. */
+  function problems(id: Step["id"]): Errors {
+    const out: Errors = {};
+    if (id === "details") {
+      if (!firstName.trim()) out.first_name = ["Enter your first name."];
+      if (!lastName.trim()) out.last_name = ["Enter your last name."];
+      if (!EMAIL_OK.test(email.trim())) out.email = ["Enter a valid email address."];
+    } else if (id === "mobile") {
+      if (!e164) out.phone = [phoneProblem(country)];
+      else if (phoneProof?.phone !== e164) {
+        out.phone = ["Verify your mobile number with the SMS code first."];
+      }
+    } else if (id === "face") {
+      if (!selfie) out.photo = ["Take your live selfie to continue."];
+    } else {
+      if (password.length < 8) out.password = ["Use at least 8 characters."];
+      if (password !== confirmPassword) {
+        out.password_confirmation = ["The passwords do not match."];
+      }
+      if (!terms) out.terms_accepted = ["Please accept the terms of membership to continue."];
+    }
+    return out;
+  }
 
-    const next: Record<string, string[]> = {};
-    if (get("password") !== String(f.get("password_confirmation") ?? "")) {
-      next.password_confirmation = ["The passwords do not match."];
-    }
-    if (String(f.get("password") ?? "").length < 8) {
-      next.password = ["Use at least 8 characters."];
-    }
-    const phone = toE164(country, phoneNumber);
-    if (!phone) {
-      next.phone = [
-        country === "LK"
-          ? "Enter a valid mobile number, for example 077 123 4567."
-          : "Enter a valid mobile number for the selected country.",
-      ];
-    } else if (phoneProof?.phone !== phone) {
-      next.phone = ["Verify your mobile number with the SMS code first."];
-    }
-    if (!f.get("terms_accepted")) {
-      next.terms_accepted = ["Please accept the terms of membership to continue."];
-    }
+  const done = STEPS.map((s) => Object.keys(problems(s.id)).length === 0);
+  // The furthest tab the member may open: everything before it is complete.
+  const reach = done.findIndex((d) => !d) === -1 ? STEPS.length - 1 : done.findIndex((d) => !d);
+  const last = step === STEPS.length - 1;
 
-    setErrors(next);
+  function go(to: number) {
     setFailure(null);
-    if (Object.keys(next).length > 0) return;
+    setStep(to);
+    requestAnimationFrame(() => tabRefs.current[to]?.focus({ preventScroll: true }));
+  }
+
+  function next() {
+    const found = problems(STEPS[step].id);
+    setErrors((prev) => ({ ...prev, ...found }));
+    if (Object.keys(found).length === 0) go(step + 1);
+  }
+
+  function onTabKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const delta = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    const target = Math.min(Math.max(index + delta, 0), reach);
+    go(target);
+  }
+
+  async function submit() {
+    // Re-check every step, and open the first one with a problem.
+    const all: Errors = {};
+    let firstBad = -1;
+    STEPS.forEach((s, i) => {
+      const found = problems(s.id);
+      if (Object.keys(found).length > 0 && firstBad === -1) firstBad = i;
+      Object.assign(all, found);
+    });
+    setErrors(all);
+    setFailure(null);
+    if (firstBad !== -1) {
+      go(firstBad);
+      return;
+    }
 
     setBusy(true);
     try {
-      await register({
-        first_name: get("first_name"),
-        last_name: get("last_name"),
-        email: get("email"),
-        phone: phone as string,
-        phone_verification_token: phoneProof?.token ?? "",
-        password: String(f.get("password") ?? ""),
-        password_confirmation: String(f.get("password_confirmation") ?? ""),
-        terms_accepted: true,
-        marketing_opt_in: Boolean(f.get("marketing_opt_in")),
-      });
-      setSentTo(get("email"));
+      await register(
+        {
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          email: email.trim(),
+          phone: e164 as string,
+          phone_verification_token: phoneProof?.token ?? "",
+          password,
+          password_confirmation: confirmPassword,
+          terms_accepted: true,
+          marketing_opt_in: marketing,
+        },
+        selfie ? dataUrlToBlob(selfie) : null,
+      );
+      setSentTo(email.trim());
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
         setErrors(error.errors);
-        setFailure("Please review the highlighted details below.");
+        const bad = STEPS.findIndex((s) => s.fields.some((f) => error.errors[f]));
+        if (bad !== -1) setStep(bad);
+        setFailure("Please review the highlighted details.");
       } else if (error instanceof ApiError && error.status === 429) {
         setFailure("Too many requests. Please wait a few minutes and try again.");
       } else {
@@ -128,13 +235,19 @@ export function SignUpForm({ onNameChange }: Props) {
     }
   }
 
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (last) void submit();
+    else next();
+  }
+
   if (sentTo) {
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         role="status"
-        className="relative isolate overflow-hidden rounded-[28px] border border-gold/40 bg-gradient-to-b from-[#14120e] via-[#0c0a08] to-[#070707] p-8 sm:p-12 text-center shadow-[0_30px_90px_-20px_rgba(0,0,0,0.98),0_0_60px_-15px_rgba(212,175,55,0.3)]"
+        className="relative isolate overflow-hidden rounded-[28px] border border-gold/40 bg-gradient-to-b from-[#14120e] via-[#0c0a08] to-[#070707] p-6 text-center shadow-[0_30px_90px_-20px_rgba(0,0,0,0.98),0_0_60px_-15px_rgba(212,175,55,0.3)] sm:p-12"
       >
         <div
           aria-hidden
@@ -150,22 +263,22 @@ export function SignUpForm({ onNameChange }: Props) {
           <span>Application Received</span>
         </div>
 
-        <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-medium tracking-tight text-white">
+        <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-white sm:text-4xl">
           Check Your Inbox.
         </h2>
 
-        <p className="mx-auto mt-4 max-w-md text-sm sm:text-base leading-relaxed text-neutral-300">
+        <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-neutral-300 sm:text-base">
           We have dispatched a confidential verification link to{" "}
-          <strong className="text-gold-light font-medium">{sentTo}</strong>. Confirm your email to
-          activate your digital card pass and begin enjoying island privileges.
+          <strong className="break-all font-medium text-gold-light">{sentTo}</strong>. Confirm your
+          email to activate your digital card pass and begin enjoying island privileges.
         </p>
 
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Button
             href="/login"
             size="lg"
             arrow
-            className="w-full sm:w-auto shadow-[0_8px_30px_-8px_rgba(212,175,55,0.6)]"
+            className="w-full shadow-[0_8px_30px_-8px_rgba(212,175,55,0.6)] sm:w-auto"
           >
             Proceed to Member Sign In
           </Button>
@@ -179,233 +292,345 @@ export function SignUpForm({ onNameChange }: Props) {
     );
   }
 
+  const current = STEPS[step];
+
   return (
-    <div className="relative isolate overflow-hidden rounded-[28px] border border-white/10 bg-[#08080a]/95 p-6 sm:p-9 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.99)] backdrop-blur-2xl">
-      <div className="mb-7">
-        <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-full border border-gold/30 bg-gold/5 text-gold-light">
-            <Sparkles className="size-3.5" />
-          </span>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-gold-light">
+    <div className="relative isolate overflow-hidden rounded-[24px] border border-white/10 bg-[#08080a]/95 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.99)] backdrop-blur-2xl sm:rounded-[28px]">
+      {/* Header */}
+      <div className="border-b border-white/[0.07] px-5 pb-5 pt-6 sm:px-9 sm:pt-8">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-gold-light">
+            <span className="flex size-7 items-center justify-center rounded-full border border-gold/30 bg-gold/5">
+              <Sparkles className="size-3.5" />
+            </span>
             Membership Application
           </span>
+          <span className="text-[11px] tabular-nums text-neutral-400">
+            Step {step + 1} of {STEPS.length}
+          </span>
         </div>
-        <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium tracking-tight text-white">
+        <h2 className="mt-3 font-serif text-2xl font-medium tracking-tight text-white sm:text-3xl">
           Create Your Member Pass
         </h2>
-        <p className="mt-1.5 text-xs sm:text-sm text-neutral-400">
-          Complimentary activation. Your name will be embossed onto your digital black card.
-        </p>
+
+        {/* Tabs */}
+        <div
+          role="tablist"
+          aria-label="Registration steps"
+          className="mt-5 grid grid-cols-4 gap-1 rounded-2xl border border-white/10 bg-black/50 p-1"
+        >
+          {STEPS.map((s, i) => {
+            const active = i === step;
+            const complete = done[i] && i < step;
+            const locked = i > reach;
+            const Icon = s.icon;
+            return (
+              <button
+                key={s.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${tabsId}-tab-${s.id}`}
+                aria-selected={active}
+                aria-controls={`${tabsId}-panel-${s.id}`}
+                tabIndex={active ? 0 : -1}
+                disabled={locked}
+                onClick={() => go(i)}
+                onKeyDown={(e) => onTabKey(e, i)}
+                className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors sm:flex-row sm:justify-center sm:gap-2 sm:px-3 sm:text-[11px] sm:tracking-[0.18em] ${
+                  active
+                    ? "bg-gold-gradient text-[#14110c] shadow-[0_6px_20px_-8px_rgba(212,175,55,0.7)]"
+                    : complete
+                      ? "text-gold-light hover:bg-gold/10"
+                      : locked
+                        ? "cursor-not-allowed text-neutral-600"
+                        : "text-neutral-300 hover:bg-white/5"
+                }`}
+              >
+                {complete ? (
+                  <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
+                ) : (
+                  <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+                )}
+                <span className="max-w-full truncate">{s.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <form onSubmit={onSubmit} noValidate className="grid gap-5">
-        {/* Step 1: Member Identity */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AuthField
-            name="first_name"
-            label="First Name"
-            autoComplete="given-name"
-            placeholder="Amara"
-            icon={<User className="size-4.5" />}
-            required
-            value={firstName}
-            onChange={(e) => handleFirstNameChange(e.target.value)}
-            error={firstFieldError(errors, "first_name")}
-          />
+      <form onSubmit={onSubmit} noValidate>
+        <div className="px-5 py-6 sm:px-9 sm:py-8">
+          <div className="mb-6">
+            <h3 className="font-serif text-xl font-medium text-white sm:text-2xl">
+              {current.title}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-400 sm:text-sm">
+              {current.hint}
+            </p>
+          </div>
 
-          <AuthField
-            name="last_name"
-            label="Last Name"
-            autoComplete="family-name"
-            placeholder="Perera"
-            icon={<User className="size-4.5" />}
-            required
-            value={lastName}
-            onChange={(e) => handleLastNameChange(e.target.value)}
-            error={firstFieldError(errors, "last_name")}
-          />
-        </div>
-
-        {/* Step 2: Contact Information */}
-        <AuthField
-          name="email"
-          label="Email Address"
-          type="email"
-          autoComplete="email"
-          placeholder="amara@example.com"
-          icon={<Mail className="size-4.5" />}
-          hint="We will email an instant confirmation link."
-          required
-          error={firstFieldError(errors, "email")}
-        />
-
-        <PhoneVerification
-          country={country}
-          onCountryChange={setCountry}
-          value={phoneNumber}
-          onChange={setPhoneNumber}
-          verified={phoneProof !== null}
-          onVerified={setPhoneProof}
-          error={firstFieldError(errors, "phone")}
-        />
-
-        {/* Step 3: Vault Security */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <AuthField
-              name="password"
-              label="Master Password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••••••"
-              icon={<Lock className="size-4.5" />}
-              allowPasswordToggle
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={firstFieldError(errors, "password")}
-            />
-
-            {/* Password strength indicator */}
-            {password.length > 0 && (
-              <div className="pt-1">
-                <div className="flex items-center justify-between text-[10px] text-neutral-400">
-                  <span>Vault Strength:</span>
-                  <span
-                    className={`font-semibold ${
-                      strength.score <= 1
-                        ? "text-red-300"
-                        : strength.score === 2
-                          ? "text-amber-300"
-                          : "text-gold-light"
-                    }`}
-                  >
-                    {strength.label}
-                  </span>
-                </div>
-                <div className="mt-1 flex gap-1">
-                  {[1, 2, 3, 4].map((step) => (
-                    <div
-                      key={step}
-                      className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                        step <= strength.score
-                          ? strength.score <= 1
-                            ? "bg-red-400"
-                            : strength.score === 2
-                              ? "bg-amber-400"
-                              : "bg-gold"
-                          : "bg-neutral-800"
-                      }`}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={current.id}
+              role="tabpanel"
+              id={`${tabsId}-panel-${current.id}`}
+              aria-labelledby={`${tabsId}-tab-${current.id}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18 }}
+              className="grid gap-5"
+            >
+              {current.id === "details" && (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <AuthField
+                      name="first_name"
+                      label="First Name"
+                      autoComplete="given-name"
+                      placeholder="Amara"
+                      icon={<User className="size-4.5" />}
+                      required
+                      value={firstName}
+                      onChange={(e) => {
+                        setFirstName(e.target.value);
+                        onNameChange?.(`${e.target.value} ${lastName}`.trim());
+                      }}
+                      error={firstFieldError(errors, "first_name")}
                     />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+                    <AuthField
+                      name="last_name"
+                      label="Last Name"
+                      autoComplete="family-name"
+                      placeholder="Perera"
+                      icon={<User className="size-4.5" />}
+                      required
+                      value={lastName}
+                      onChange={(e) => {
+                        setLastName(e.target.value);
+                        onNameChange?.(`${firstName} ${e.target.value}`.trim());
+                      }}
+                      error={firstFieldError(errors, "last_name")}
+                    />
+                  </div>
+                  <AuthField
+                    name="email"
+                    label="Email Address"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="amara@example.com"
+                    icon={<Mail className="size-4.5" />}
+                    hint="We will email an instant confirmation link."
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    error={firstFieldError(errors, "email")}
+                  />
+                </>
+              )}
 
-          <div className="space-y-1.5">
-            <AuthField
-              name="password_confirmation"
-              label="Confirm Password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••••••"
-              icon={<Lock className="size-4.5" />}
-              allowPasswordToggle
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              error={firstFieldError(errors, "password_confirmation")}
-            />
+              {current.id === "mobile" && (
+                <PhoneVerification
+                  country={country}
+                  onCountryChange={setCountry}
+                  value={phoneNumber}
+                  onChange={setPhoneNumber}
+                  verified={phoneProof !== null && phoneProof.phone === e164}
+                  onVerified={setPhoneProof}
+                  error={firstFieldError(errors, "phone")}
+                />
+              )}
 
-            {passwordsMatch && (
-              <p className="flex items-center gap-1 text-[11px] font-medium text-emerald-400 pt-1">
-                <CheckCircle2 className="size-3" />
-                <span>Passwords match</span>
-              </p>
-            )}
-          </div>
+              {current.id === "face" && (
+                <SelfieVerification
+                  value={selfie}
+                  onChange={setSelfie}
+                  error={firstFieldError(errors, "photo")}
+                />
+              )}
+
+              {current.id === "security" && (
+                <>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <AuthField
+                        name="password"
+                        label="Master Password"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="At least 8 characters"
+                        icon={<Lock className="size-4.5" />}
+                        allowPasswordToggle
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        error={firstFieldError(errors, "password")}
+                      />
+                      {password.length > 0 && (
+                        <div className="pt-1">
+                          <div className="flex items-center justify-between text-[10px] text-neutral-400">
+                            <span>Strength</span>
+                            <span
+                              className={`font-semibold ${
+                                strength.score <= 1
+                                  ? "text-red-300"
+                                  : strength.score === 2
+                                    ? "text-amber-300"
+                                    : "text-gold-light"
+                              }`}
+                            >
+                              {strength.label}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex gap-1">
+                            {[1, 2, 3, 4].map((bar) => (
+                              <div
+                                key={bar}
+                                className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
+                                  bar <= strength.score
+                                    ? strength.score <= 1
+                                      ? "bg-red-400"
+                                      : strength.score === 2
+                                        ? "bg-amber-400"
+                                        : "bg-gold"
+                                    : "bg-neutral-800"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <AuthField
+                        name="password_confirmation"
+                        label="Confirm Password"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Repeat password"
+                        icon={<Lock className="size-4.5" />}
+                        allowPasswordToggle
+                        required
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        error={firstFieldError(errors, "password_confirmation")}
+                      />
+                      {passwordsMatch && (
+                        <p className="flex items-center gap-1 pt-1 text-[11px] font-medium text-emerald-400">
+                          <CheckCircle2 className="size-3" />
+                          <span>Passwords match</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 rounded-2xl border border-gold/15 bg-black/40 p-4">
+                    <label
+                      htmlFor={termsId}
+                      className="flex cursor-pointer items-start gap-3 text-xs text-neutral-300"
+                    >
+                      <input
+                        id={termsId}
+                        type="checkbox"
+                        name="terms_accepted"
+                        checked={terms}
+                        onChange={(e) => setTerms(e.target.checked)}
+                        className="mt-0.5 size-4 shrink-0 cursor-pointer rounded accent-[#d4af37]"
+                        aria-invalid={errors.terms_accepted ? true : undefined}
+                      />
+                      <span className="leading-relaxed">
+                        I agree to the{" "}
+                        <Link
+                          href="/terms"
+                          className="text-gold-light underline underline-offset-4 hover:text-white"
+                        >
+                          Terms of Membership
+                        </Link>{" "}
+                        and acknowledge the{" "}
+                        <Link
+                          href="/privacy"
+                          className="text-gold-light underline underline-offset-4 hover:text-white"
+                        >
+                          Privacy Policy
+                        </Link>
+                        .
+                      </span>
+                    </label>
+
+                    {errors.terms_accepted && (
+                      <p className="flex items-center gap-1 text-xs text-red-300">
+                        <ShieldAlert className="size-3.5 shrink-0" />
+                        <span>{firstFieldError(errors, "terms_accepted")}</span>
+                      </p>
+                    )}
+
+                    <label
+                      htmlFor={marketingId}
+                      className="flex cursor-pointer items-start gap-3 text-xs text-neutral-400"
+                    >
+                      <input
+                        id={marketingId}
+                        type="checkbox"
+                        name="marketing_opt_in"
+                        checked={marketing}
+                        onChange={(e) => setMarketing(e.target.checked)}
+                        className="mt-0.5 size-4 shrink-0 cursor-pointer rounded accent-[#d4af37]"
+                      />
+                      <span className="leading-relaxed">
+                        Receive confidential member previews for new partner openings and seasonal
+                        privileges.
+                      </span>
+                    </label>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+
+          {failure && (
+            <div className="mt-5">
+              <FormMessage tone="error">{failure}</FormMessage>
+            </div>
+          )}
         </div>
 
-        {/* Step 4: Terms & Consents */}
-        <div className="space-y-3 rounded-2xl border border-gold/15 bg-black/40 p-4">
-          <label
-            htmlFor={termsId}
-            className="flex items-start gap-3 cursor-pointer text-xs text-neutral-300"
-          >
-            <input
-              id={termsId}
-              type="checkbox"
-              name="terms_accepted"
-              className="mt-0.5 size-4 rounded accent-[#d4af37] cursor-pointer"
-              aria-invalid={errors.terms_accepted ? true : undefined}
-            />
-            <span className="leading-relaxed">
-              I agree to the{" "}
+        {/* Navigation */}
+        <div className="flex flex-col-reverse gap-3 border-t border-white/[0.07] bg-black/30 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9">
+          {step > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => go(step - 1)}
+              disabled={busy}
+              className="w-full sm:w-auto"
+            >
+              <ArrowLeft aria-hidden className="mr-2 size-4" /> Back
+            </Button>
+          ) : (
+            <p className="text-center text-xs text-neutral-400 sm:text-left">
+              Already a member?{" "}
               <Link
-                href="/terms"
-                className="text-gold-light underline underline-offset-4 hover:text-white"
+                href="/login"
+                className="font-medium text-gold-light underline underline-offset-4 hover:text-white"
               >
-                Terms of Membership
-              </Link>{" "}
-              and acknowledge the{" "}
-              <Link
-                href="/privacy"
-                className="text-gold-light underline underline-offset-4 hover:text-white"
-              >
-                Privacy Policy
+                Sign in
               </Link>
-              .
-            </span>
-          </label>
-
-          {errors.terms_accepted && (
-            <p className="flex items-center gap-1 text-xs text-red-300">
-              <ShieldAlert className="size-3.5 shrink-0" />
-              <span>{firstFieldError(errors, "terms_accepted")}</span>
             </p>
           )}
 
-          <label
-            htmlFor={marketingId}
-            className="flex items-start gap-3 cursor-pointer text-xs text-neutral-400"
+          <Button
+            type="submit"
+            size="lg"
+            arrow
+            disabled={busy}
+            className="w-full shadow-[0_8px_30px_-8px_rgba(212,175,55,0.5)] sm:w-auto sm:min-w-56"
           >
-            <input
-              id={marketingId}
-              type="checkbox"
-              name="marketing_opt_in"
-              className="mt-0.5 size-4 rounded accent-[#d4af37] cursor-pointer"
-            />
-            <span className="leading-relaxed">
-              Receive confidential member previews for new partner villa openings and seasonal
-              privileges.
-            </span>
-          </label>
-        </div>
-
-        {failure && <FormMessage tone="error">{failure}</FormMessage>}
-
-        <Button
-          type="submit"
-          size="lg"
-          arrow
-          disabled={busy || phoneProof === null}
-          className="w-full shadow-[0_8px_30px_-8px_rgba(212,175,55,0.5)]"
-        >
-          {busy ? "Forging Your Membership Pass…" : "Issue Membership Pass"}
-        </Button>
-
-        {/* Footer Link */}
-        <div className="border-t border-gold/15 pt-4 text-center">
-          <p className="text-xs text-neutral-400">
-            Already hold an active card pass?{" "}
-            <Link
-              href="/login"
-              className="font-medium text-gold-light underline underline-offset-4 hover:text-white transition-colors"
-            >
-              Sign in to your account
-            </Link>
-          </p>
+            {last ? (busy ? "Forging Your Membership Pass…" : "Issue Membership Pass") : "Continue"}
+          </Button>
         </div>
       </form>
     </div>

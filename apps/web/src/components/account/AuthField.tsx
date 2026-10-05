@@ -11,6 +11,8 @@ type Props = Omit<ComponentProps<"input">, "id" | "name"> & {
   icon?: ReactNode;
   prefixBadge?: ReactNode;
   allowPasswordToggle?: boolean;
+  /** Extra classes for the input itself (`className` styles the whole field, label and hint included). */
+  inputClassName?: string;
 };
 
 /**
@@ -26,6 +28,7 @@ export function AuthField({
   icon,
   prefixBadge,
   allowPasswordToggle = false,
+  inputClassName = "",
   required,
   className = "",
   type = "text",
@@ -85,7 +88,8 @@ export function AuthField({
             hover:border-gold/35 focus:border-gold focus:bg-black focus:ring-1 focus:ring-gold/40 focus:shadow-[0_0_20px_-3px_rgba(212,175,55,0.25)]
             ${icon ? "pl-12" : prefixBadge ? "pl-32" : "pl-5"}
             ${isPassword && allowPasswordToggle ? "pr-12" : "pr-5"}
-            ${error ? "border-red-400/80 bg-red-950/10 text-red-100" : "border-gold/20"}`}
+            ${error ? "border-red-400/80 bg-red-950/10 text-red-100" : "border-gold/20"}
+            ${inputClassName}`}
           {...rest}
         />
 

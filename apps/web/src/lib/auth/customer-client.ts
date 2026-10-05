@@ -82,7 +82,17 @@ export async function verifyPhoneCode(phone: string, code: string): Promise<stri
 }
 
 /** The API answers identically whether or not the email was already registered. */
-export const register = (input: RegistrationInput) => send("POST", "/auth/register", input);
+export function register(input: RegistrationInput, photo?: Blob | null) {
+  if (!photo) return send("POST", "/auth/register", input);
+
+  // The live selfie travels with the form, so the request is multipart.
+  const form = new FormData();
+  for (const [key, value] of Object.entries(input)) {
+    form.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+  }
+  form.append("photo", photo, "selfie.jpg");
+  return send("POST", "/auth/register", form);
+}
 
 export const requestPasswordReset = (email: string) =>
   send("POST", "/auth/forgot-password", { email });

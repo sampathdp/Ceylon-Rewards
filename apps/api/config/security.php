@@ -55,6 +55,11 @@ return [
         'resend_cooldown_seconds' => 60,
     ],
 
+    'registration' => [
+        // A live selfie is part of joining. Tests turn it off; production keeps it on.
+        'require_photo' => (bool) env('REGISTRATION_REQUIRE_PHOTO', true),
+    ],
+
     'password' => [
         'min_length' => 8,
         // Have I Been Pwned k-anonymity lookup (sends only a 5-char hash prefix). On in production.

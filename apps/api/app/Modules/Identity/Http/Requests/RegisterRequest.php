@@ -26,6 +26,12 @@ class RegisterRequest extends ApiFormRequest
         $this->normalizePhone();
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return UploadPhotoRequest::photoMessages();
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -41,6 +47,8 @@ class RegisterRequest extends ApiFormRequest
                     $fail('Verify your mobile number first.');
                 }
             }],
+            // The live selfie taken during registration; becomes the member's profile photo.
+            'photo' => UploadPhotoRequest::photoRules((bool) config('security.registration.require_photo')),
             'password' => PasswordPolicy::rules(),
             'district' => ['nullable', 'string', 'max:60', 'exists:districts,slug'],
             'marketing_opt_in' => ['sometimes', 'boolean'],

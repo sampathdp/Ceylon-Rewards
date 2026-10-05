@@ -9,7 +9,9 @@ use App\Modules\Identity\Support\PhoneProof;
 use App\Shared\Sms\SmsSender;
 use App\Shared\Sms\TextLkSmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\InteractsWithSecurity;
 use Tests\TestCase;
 
@@ -200,6 +202,37 @@ class PhoneOtpLoginTest extends TestCase
 
         $this->postJson('/api/v1/auth/register', $this->registrationPayload(['phone' => '+94771234569', 'phone_verification_token' => $token]))
             ->assertStatus(422)->assertJsonValidationErrors('phone_verification_token');
+    }
+
+    public function test_registration_stores_the_live_selfie_as_the_profile_photo(): void
+    {
+        Storage::fake('private_media');
+        config(['security.registration.require_photo' => true]);
+
+        $this->post(
+            '/api/v1/auth/register',
+            $this->registrationPayload() + ['photo' => UploadedFile::fake()->image('selfie.jpg', 600, 600)],
+            ['Accept' => 'application/json'],
+        )->assertStatus(202);
+
+        $user = User::query()->where('email', 'nimal@example.test')->firstOrFail();
+        $this->assertNotNull($user->customerProfile->photo_media_file_id);
+    }
+
+    public function test_registration_needs_a_selfie_when_required(): void
+    {
+        config(['security.registration.require_photo' => true]);
+
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload())
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('photo');
+
+        $notAnImage = UploadedFile::fake()->createWithContent('selfie.jpg', 'not an image');
+        $this->post('/api/v1/auth/register', $this->registrationPayload() + ['photo' => $notAnImage], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('photo');
+
+        $this->assertSame(0, User::query()->where('email', 'nimal@example.test')->count());
     }
 
     public function test_textlk_sender_posts_the_documented_request(): void

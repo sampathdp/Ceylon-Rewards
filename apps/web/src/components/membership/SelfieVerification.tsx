@@ -103,7 +103,7 @@ export function SelfieVerification({ value, onChange, error }: Props) {
         <img
           src={value}
           alt="Selfie captured on your phone"
-          className="mx-auto size-60 rounded-full border-2 border-gold/50 object-cover"
+          className="mx-auto aspect-square w-full max-w-60 rounded-full border-2 border-gold/50 object-cover"
         />
         <p className="mt-5 flex items-center justify-center gap-2 text-sm text-gold-light">
           <CheckCircle2 aria-hidden className="size-5" /> Selfie received from your phone
@@ -126,7 +126,7 @@ export function SelfieVerification({ value, onChange, error }: Props) {
   return (
     <div className="grid items-center gap-8 sm:grid-cols-[auto_1fr]">
       <div
-        className={`mx-auto flex size-[240px] items-center justify-center overflow-hidden rounded-2xl border-2 bg-[#f5f5f5] ${
+        className={`mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center overflow-hidden rounded-2xl border-2 bg-[#f5f5f5] ${
           error ? "border-red-400/70" : "border-gold/50"
         }`}
       >

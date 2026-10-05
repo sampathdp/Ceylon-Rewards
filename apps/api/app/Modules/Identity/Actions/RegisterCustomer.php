@@ -10,8 +10,11 @@ use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\CustomerProfile;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\AccountAlreadyExists;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Creates a customer account, or - when the email is already registered - quietly
@@ -23,10 +26,12 @@ use Illuminate\Support\Facades\Hash;
  */
 final class RegisterCustomer
 {
+    public function __construct(private readonly ManageProfilePhoto $photos) {}
+
     /**
      * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null}  $data
      */
-    public function __invoke(array $data): void
+    public function __invoke(array $data, ?UploadedFile $photo = null): void
     {
         $existing = User::query()->where('email', $data['email'])->first();
 
@@ -70,6 +75,15 @@ final class RegisterCustomer
 
             return $user;
         });
+
+        if ($photo !== null) {
+            try {
+                $this->photos->replace($user, $photo);
+            } catch (Throwable $e) {
+                // The account exists; the member can add a photo from their profile.
+                Log::error('Registration selfie could not be stored', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            }
+        }
 
         $user->sendEmailVerificationNotification();
     }

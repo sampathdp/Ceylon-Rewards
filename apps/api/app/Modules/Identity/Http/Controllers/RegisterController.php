@@ -15,7 +15,7 @@ final class RegisterController
         /** @var array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null} $data */
         $data = $request->safe()->only(['first_name', 'last_name', 'email', 'phone', 'password', 'marketing_opt_in', 'district']);
 
-        $register($data);
+        $register($data, $request->file('photo'));
 
         // Identical response whether the email was new or already registered.
         return response()->json(['data' => ['status' => 'verification_sent']], 202);
