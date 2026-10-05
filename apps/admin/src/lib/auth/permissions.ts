@@ -1,31 +1,47 @@
 /**
- * Permission names, `<resource>.<action>`. These mirror the permissions seeded
- * by the API's Access module (ADR-0006). The frontend only uses them to decide
- * what to *show*; the API enforces every one of them.
+ * Permission names, `<resource>.<action>`, mirroring the API's `Ability` enum
+ * (apps/api/app/Modules/Access/Enums/Ability.php), which is the single source of truth.
+ * A backend test fails if this list and the enum differ. The frontend only uses these to
+ * decide what to *show*; the API enforces every one of them (ADR-0006).
  */
 export const PERMISSIONS = [
   "dashboard.view",
   "customers.view",
-  "customers.manage",
-  "memberships.view",
-  "memberships.manage",
-  "cards.view",
-  "cards.manage",
+  "customers.create",
+  "customers.update",
+  "customers.suspend",
   "partners.view",
-  "partners.manage",
+  "partners.create",
+  "partners.update",
+  "partners.delete",
+  "memberships.view",
+  "memberships.create",
+  "memberships.renew",
+  "memberships.suspend",
+  "cards.view",
+  "cards.block",
+  "cards.replace",
   "offers.view",
-  "offers.manage",
+  "offers.create",
+  "offers.update",
+  "offers.delete",
   "agreements.view",
   "agreements.manage",
-  "banners.manage",
-  "cms.manage",
+  "content.view",
+  "content.update",
   "media.manage",
   "reports.view",
   "verification-logs.view",
   "audit-logs.view",
-  "admin-users.manage",
+  "settings.view",
+  "settings.update",
+  "users.view",
+  "users.manage",
   "roles.manage",
-  "settings.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
+
+export function isPermission(value: string): value is Permission {
+  return (PERMISSIONS as readonly string[]).includes(value);
+}

@@ -1,31 +1,30 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { PERMISSIONS, type Permission } from "./permissions";
+import { toAdminSession, type AdminMeResponse, type AdminSession } from "./session-mapper";
 
-export type AdminSession = {
-  user: { id: string; name: string; email: string };
-  permissions: readonly Permission[];
-};
+export type { AdminSession } from "./session-mapper";
 
-/** Cookie issued by the API's admin guard (ADR-0005). Never readable by JS. */
+/** Cookie issued by the API's admin surface (ADR-0005). HttpOnly: this app only forwards it. */
 export const ADMIN_SESSION_COOKIE = "cr_admin_session";
 
 /**
- * Local-development escape hatch so the shell can be built before the API has
- * an admin login (Phase 2). Only honoured when NODE_ENV is "development", so it
- * cannot be switched on in a production build.
+ * Local-development escape hatch so the shell can be previewed without the API running.
+ * Only honoured when NODE_ENV is "development", so it cannot be switched on in a production build.
  */
 export function devBypassEnabled(): boolean {
   return process.env.NODE_ENV === "development" && process.env.ADMIN_DEV_AUTH_BYPASS === "1";
 }
 
 /**
- * Resolve the current admin session.
+ * Resolve the current admin from the API, forwarding the admin session cookie.
  *
- * Phase 2 replaces the body with `GET /api/v1/admin/auth/me`, forwarding the
- * incoming session cookie. Until then nothing can authenticate, so the only
- * non-null result is the development bypass.
+ * The cookie alone proves nothing: the API validates it, checks the account is an active
+ * admin, and returns its abilities. A 401 means "not signed in"; any other failure is a
+ * real error and is not disguised as a login prompt.
  */
 export async function getSession(): Promise<AdminSession | null> {
   if (devBypassEnabled()) {
@@ -35,10 +34,19 @@ export async function getSession(): Promise<AdminSession | null> {
     };
   }
 
-  // A cookie alone proves nothing; it must be validated by the API (Phase 2).
-  const cookieStore = await cookies();
-  void cookieStore.has(ADMIN_SESSION_COOKIE);
-  return null;
+  const cookie = (await cookies()).get(ADMIN_SESSION_COOKIE);
+  if (!cookie) return null;
+
+  try {
+    const me = await apiFetch<AdminMeResponse>("/admin/auth/me", {
+      headers: { Cookie: `${ADMIN_SESSION_COOKIE}=${cookie.value}` },
+      cache: "no-store",
+    });
+    return toAdminSession(me);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
 }
 
 /** Authentication boundary for every page under the (dashboard) route group. */

@@ -45,31 +45,30 @@ export function Navbar() {
         <div
           className={`mx-auto flex items-center justify-between transition-all duration-500 ease-[var(--ease-luxe)] ${
             pill
-              ? "mt-3 h-16 max-w-[1220px] rounded-full border border-gold/30 bg-[#050505]/85 px-6 sm:px-8 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.95),0_0_30px_-10px_rgba(212,175,55,0.18)] backdrop-blur-2xl"
+              ? "mt-3 h-16 max-w-[1220px] rounded-full border border-white/10 bg-black/90 px-6 sm:px-8 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.99)] backdrop-blur-2xl"
               : "h-24 max-w-[1360px] border border-transparent px-5 sm:px-8 lg:px-12"
           }`}
         >
           <Logo compact={pill} />
 
-          <nav aria-label="Primary" className="hidden items-center gap-10 lg:flex">
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-black/80 p-1.5 backdrop-blur-xl shadow-[0_10px_30px_-10px_rgba(0,0,0,0.9)] lg:flex"
+          >
             {links.map((l) => {
-              const active = pathname === l.href || pathname.startsWith(l.href + "/");
+              const active = pathname === l.href || (l.href !== "/" && pathname.startsWith(l.href));
               return (
                 <Link
                   key={l.href}
                   href={l.href}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative text-[13px] font-medium tracking-wider transition-colors hover:text-white ${
-                    active ? "text-gold-light" : "text-foreground/80"
+                  className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all duration-300 ${
+                    active
+                      ? "bg-[#dfb74a] text-black font-bold shadow-[0_0_15px_rgba(223,183,74,0.3)]"
+                      : "text-neutral-300 hover:text-white hover:bg-white/5"
                   }`}
                 >
                   {l.label}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute -bottom-2 left-0 h-px bg-gradient-to-r from-gold via-gold-light to-gold transition-all duration-500 ${
-                      active ? "w-full" : "w-0 group-hover:w-full"
-                    }`}
-                  />
                 </Link>
               );
             })}
@@ -83,6 +82,13 @@ export function Navbar() {
             >
               <Search className="size-4 sm:size-5" strokeWidth={1.5} />
             </button>
+
+            <Link
+              href="/login"
+              className="hidden rounded-full px-4 py-2 text-sm font-medium text-foreground/85 transition-colors hover:text-gold-light sm:inline-block"
+            >
+              Sign in
+            </Link>
 
             <Button
               href="/register"

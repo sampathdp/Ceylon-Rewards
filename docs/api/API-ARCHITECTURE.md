@@ -50,16 +50,19 @@ GET  /api/v1/admin/verification-logs?cursor=…   GET /admin/reports/…
 
 ## 4. Response conventions
 
+Every JSON body carries a `success` flag first (Phase 4; added by the `WrapSuccessEnvelope` middleware, so controllers never repeat it): `true` with `data` on success, `false` on every problem response. Exact contracts and endpoint list: [ENDPOINTS.md](ENDPOINTS.md).
+
 Success (single): HTTP 200/201 (+`Location` on 201)
 
 ```json
-{ "data": { "id": "01J9ZK...", "type": "partner", "name": "…", "slug": "…", "...": "…" } }
+{ "success": true, "data": { "id": "01J9ZK...", "type": "partner", "name": "…", "slug": "…", "...": "…" } }
 ```
 
 Success (collection):
 
 ```json
 {
+  "success": true,
   "data": [ { "...": "..." } ],
   "links": { "first": "…", "last": "…", "prev": null, "next": "…" },
   "meta": { "current_page": 1, "per_page": 24, "total": 52, "last_page": 3 }
@@ -74,6 +77,7 @@ Errors — **RFC 9457 `application/problem+json`**, one shape for every error, p
 
 ```json
 {
+  "success": false,
   "type": "https://api.ceylonrewards.lk/problems/validation-failed",
   "title": "Validation failed",
   "status": 422,

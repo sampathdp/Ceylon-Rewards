@@ -12,7 +12,7 @@ class HealthTest extends TestCase
     {
         $this->getJson('/api/v1/health')
             ->assertOk()
-            ->assertExactJson(['data' => ['status' => 'ok', 'checks' => ['database' => true, 'cache' => true]]])
+            ->assertExactJson(['success' => true, 'data' => ['status' => 'ok', 'checks' => ['database' => true, 'cache' => true]]])
             ->assertHeaderContains('Cache-Control', 'no-store');
     }
 

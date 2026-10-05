@@ -129,3 +129,6 @@ Rule: anything prefixed `NEXT_PUBLIC_` is public by definition — no secrets th
 - **Stage C:** production API + DB + Redis + storage live; `web` switches to Node (standalone) behind Cloudflare; PHP selfie twin and `src/app/api/selfie-session` removed; `STATIC_EXPORT` path deleted.
 - **Stage D:** `admin` deployed on its own host; Cloudflare Access/IP restriction.
 - DNS cut-over by Cloudflare record swap (low TTL) with the static site kept as a warm rollback target for one week.
+
+## Card verification requirements (Phase 8)
+`TRUSTED_PROXIES` must list the load balancer / Cloudflare ranges: card-verification rate limits and lockouts are keyed by client address. Do not log request bodies or full `/verify/*` URLs at the web server or CDN. See [VERIFICATION-SECURITY-REVIEW](../security/VERIFICATION-SECURITY-REVIEW.md) section 5.

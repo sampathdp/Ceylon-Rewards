@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Models;
+
+use App\Modules\Geography\Models\District;
+use App\Modules\Media\Models\MediaFile;
+use App\Modules\Membership\Models\Membership;
+use Database\Factories\CustomerProfileFactory;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property Carbon|null $date_of_birth
+ * @property bool $marketing_opt_in
+ * @property Carbon|null $consented_at
+ */
+#[UseFactory(CustomerProfileFactory::class)]
+class CustomerProfile extends Model
+{
+    /** @use HasFactory<CustomerProfileFactory> */
+    use HasFactory;
+
+    protected $table = 'customer_profiles';
+
+    protected $primaryKey = 'user_id';
+
+    public $incrementing = false;
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'user_type' => 'customer',
+    ];
+
+    /** @var list<string> */
+    protected $fillable = ['first_name', 'last_name', 'date_of_birth', 'address_line', 'district_id', 'photo_media_file_id', 'marketing_opt_in', 'consent_version', 'consented_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'date_of_birth' => 'date',
+            'marketing_opt_in' => 'boolean',
+            'consented_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<District, $this> */
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class, 'district_id');
+    }
+
+    /** @return BelongsTo<MediaFile, $this> */
+    public function photo(): BelongsTo
+    {
+        return $this->belongsTo(MediaFile::class, 'photo_media_file_id');
+    }
+
+    /** @return HasMany<Membership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class, 'customer_id', 'user_id');
+    }
+
+    public function fullName(): string
+    {
+        return trim($this->first_name.' '.$this->last_name);
+    }
+}

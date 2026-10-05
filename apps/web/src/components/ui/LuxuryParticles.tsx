@@ -132,19 +132,8 @@ export function LuxuryParticles({
         p.twinklePhase += p.twinkleSpeed * dt;
         const currentOpacity = Math.max(0.05, p.opacity + Math.sin(p.twinklePhase) * 0.28);
 
-        // Subtle mouse interaction (soft push away)
-        if (mouse.active) {
-          const dx = p.x - mouse.x;
-          const dy = p.y - mouse.y;
-          const distSq = dx * dx + dy * dy;
-          const maxDist = 140;
-          if (distSq < maxDist * maxDist && distSq > 1) {
-            const dist = Math.sqrt(distSq);
-            const force = (1 - dist / maxDist) * 0.8;
-            p.x += (dx / dist) * force * dt;
-            p.y += (dy / dist) * force * dt;
-          }
-        }
+        // Pure ambient upward drift without mouse displacement
+
 
         // Boundary wrapping
         if (p.y < -10) {

@@ -8,7 +8,7 @@ Blueprint: Redis available; shared hosting may not offer it. Verification volume
 ## Decision
 - Production: Redis for cache, sessions, rate limiters, queues (Horizon). Logical DB/prefix per concern.
 - Fallbacks supported by config only: `database` cache/session/queue, `sync` queue in dev/tests. No code may assume Redis-only features except in a Redis-specific adapter.
-- Queues `critical` / `default` / `low`; jobs idempotent, with `tries`, `backoff`, `afterCommit`; failed-job alerting.
+- Queues are named by kind of work (Phase 4, `App\Shared\Queue\Queues`): `mail`, `notifications`, `default`, `media`, `reports`, run in that priority order, so a long report can never delay a password-reset email. This replaces the earlier `critical` / `default` / `low` split. Jobs idempotent, with `tries`, `backoff`, `afterCommit`; failed-job alerting.
 - Cache: explicit TTL, invalidation in the owning Action; never cache authorization decisions across requests; verification path caches nothing longer than 10 s.
 - Scheduler: single instance; job locking (`onOneServer`, `withoutOverlapping`).
 

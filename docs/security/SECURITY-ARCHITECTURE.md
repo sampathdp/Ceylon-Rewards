@@ -1,6 +1,30 @@
 # Ceylon Rewards — Security Architecture
 
-Status: Phase 0 proposal. Principle: the backend is authoritative; every frontend input is hostile; deny by default.
+Status: Phase 0 design; **implemented in Phase 3** (see the table below). Principle: the backend is authoritative; every frontend input is hostile; deny by default.
+
+## Implementation status (Phase 3)
+
+How each part of this document maps to code. Decisions and rationale: [ADR-0015](../decisions/ADR-0015-single-users-table-with-enforced-types.md), [ADR-0016](../decisions/ADR-0016-authentication-implementation.md). Every row has automated tests in `apps/api/tests/Feature/Security`.
+
+| Area | Status | Where |
+| --- | --- | --- |
+| Customer register / login / logout / verify email / forgot + reset password | Done | `app/Modules/Identity` |
+| Admin login / logout / password change, separate cookie + guard | Done | `app/Modules/Access`, `SurfaceSession` |
+| Admin MFA (TOTP) | **Not done** (ADR-0016 "Known gaps"); do not create production admins before it ships | `admin_profiles.mfa_*` columns reserved |
+| RBAC: roles, permissions, role_permissions, user_roles; 33 granular abilities | Done | `Access\Enums\Ability`, `ReferenceDataSeeder` |
+| Gates per ability, policies, scoped route binding by public id | Done | `SecurityServiceProvider`, `UserPolicy`, `NotificationPolicy` |
+| Privilege-escalation rules (no self change, hold-what-you-grant, last Super Admin) | Done | `SyncAdminRoles` |
+| IDOR/BOLA: no numeric ids, ownership-scoped queries, 404 for "not yours" | Done | route bindings, `InboxController`, `ProfileController` |
+| Form Requests everywhere; mass-assignment guards on models | Done | `*/Http/Requests`, `$fillable` + `ModelContractTest` |
+| Rate limits (login, admin login, register, password, verification, contact, sensitive, admin, global) | Done | `Shared\Http\RateLimiters`, `config/security.php` |
+| CSRF (double-submit), HttpOnly/SameSite/Secure cookies, session fixation, absolute admin lifetime | Done | `VerifyCsrfToken`, `AttemptLogin`, `EnforceAdminSessionLifetime` |
+| Password reset/change ends other sessions | Done | `AuthenticateSession`, `ChangePassword` |
+| Security headers on the API (CSP `default-src 'none'`, nosniff, frame, referrer, permissions, HSTS, no-store on session responses) | Done | `SecurityHeaders`, `NoStore`, `ProblemRenderer` |
+| Security headers on the Next.js apps and the Apache static deploy | Done; **CSP is report-only** until browser-verified | `apps/*/next.config.ts`, `apps/web/public/.htaccess` |
+| CORS: exact origins, credentials, no wildcard; production guard | Done | `config/cors.php`, `ProductionGuard` |
+| Audit trail (admin changes) + authentication events, no secrets, hashed IPs | Done | `AuditLogger`, `AuthEventRecorder` |
+| Partner-staff identity, rotating NFC tags, GeoIP/anomaly alerts | Later phases | |
+
 
 ---
 

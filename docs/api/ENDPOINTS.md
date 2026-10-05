@@ -1,0 +1,182 @@
+# Ceylon Rewards — API endpoint reference (v1)
+
+Companion to [API-ARCHITECTURE.md](API-ARCHITECTURE.md), which defines the conventions. This file is the
+catalogue of what exists **today** and the exact request/response contract of the Phase 4 endpoints.
+
+**It cannot drift:** `tests/Feature/Api/EndpointDocumentationTest.php` fails if a route under `/api/v1` is
+missing from the table below, or if the table lists a route that does not exist. Add the row in the same
+change as the route.
+
+All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = signed-in customer session;
+**admin** = signed-in admin session *and* the named ability (permission); **admin session** = any signed-in admin.
+
+## 1. Endpoints
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/health` | public | Readiness probe (database, cache). |
+| POST | `/api/v1/public/contact` | public | Submit the contact form. |
+| GET | `/api/v1/public/partners` | public | Partner directory: active partners only. Filters `category`, `district`, `featured`, `q`. |
+| GET | `/api/v1/public/partners/{slug}` | public | One active partner with its active outlets. |
+| GET | `/api/v1/public/categories` | public | Active partner categories with their active-partner counts. |
+| GET | `/api/v1/public/districts` | public | Districts that have an active outlet of an active partner. |
+| GET | `/api/v1/public/offers` | public | Offers running now (status active, inside date window, partner active). Filters `partner` (slug), `featured`. |
+| POST | `/api/v1/verify` | public | Verify a card: body `{token, via?: qr\|nfc}`. Always 200 with one of five verdicts; `member` details only for ACTIVE. Strictly rate limited, never cached, no session. |
+| GET | `/api/v1/verify/photo/{media}` | public (signed, 2 min) | The member photo shown with an ACTIVE verdict; only the current profile photo is reachable. |
+| GET | `/api/v1/public/membership-plans` | public | Plans on sale (not paginated: a handful of rows). |
+| GET | `/api/v1/auth/csrf` | public | Start the customer session and set the XSRF cookie. |
+| POST | `/api/v1/auth/register` | public | Register a customer. |
+| POST | `/api/v1/auth/login` | public | Customer login. |
+| POST | `/api/v1/auth/otp/request` | public | Send a login code by SMS to a registered mobile number (always 202). |
+| POST | `/api/v1/auth/otp/verify` | public | Exchange mobile number + code for a customer session. |
+| POST | `/api/v1/auth/logout` | customer | Customer logout. |
+| POST | `/api/v1/auth/forgot-password` | public | Request a password reset email. |
+| POST | `/api/v1/auth/reset-password` | public | Complete a password reset. |
+| POST | `/api/v1/auth/email/verification-notification` | customer | Resend the verification email. |
+| GET | `/api/v1/auth/email/verify/{user}/{hash}` | public (signed link) | Verify an email address. |
+| GET | `/api/v1/me` | customer | The signed-in customer's profile. |
+| PATCH | `/api/v1/me` | customer | Update own profile. |
+| PUT | `/api/v1/me/password` | customer | Change own password. |
+| GET | `/api/v1/me/photo` | customer | Stream own profile photo (private file; no public URL). |
+| POST | `/api/v1/me/photo` | customer | Upload own profile photo (multipart `photo`; JPEG/PNG/WebP, 2 MB, 256-4096 px; stored re-encoded as an 800 px square). |
+| DELETE | `/api/v1/me/photo` | customer | Remove own profile photo. |
+| POST | `/api/v1/me/email` | customer | Start an email change (`email`, `current_password`); a confirmation link goes to the new address. Always 202. |
+| GET | `/api/v1/auth/email/change/{user}/{hash}` | public (signed link) | Confirm an email change; redirects to the account profile page. |
+| GET | `/api/v1/me/membership` | customer | Own membership with its effective status (`data` is null if none). |
+| GET | `/api/v1/me/card` | customer | Own digital card face: holder name, membership number, plan, expiry, status, `qr_available`. |
+| POST | `/api/v1/me/card/qr` | customer | Issue a new QR credential for own card (replaces any earlier QR). Refused 409 unless the membership is active and in term and the card is usable. |
+| GET | `/api/v1/me/notifications` | customer | Own in-app notifications. |
+| POST | `/api/v1/me/notifications/{notification}/read` | customer | Mark an own notification read. |
+| GET | `/api/v1/admin/auth/csrf` | public | Start the admin session and set the XSRF cookie. |
+| POST | `/api/v1/admin/auth/login` | public | Admin login. |
+| POST | `/api/v1/admin/auth/logout` | admin session | Admin logout. |
+| GET | `/api/v1/admin/auth/me` | admin session | The signed-in admin and their abilities. |
+| PUT | `/api/v1/admin/auth/password` | admin session | Change own password. |
+| GET | `/api/v1/admin/users` | `users.view` | List admin users. |
+| POST | `/api/v1/admin/users` | `users.manage` | Create an admin user. |
+| PUT | `/api/v1/admin/users/{adminUser}/roles` | `users.manage` | Replace an admin's roles. |
+| GET | `/api/v1/admin/roles` | `users.view` | List roles. |
+| GET | `/api/v1/admin/customers` | `customers.view` | List customers. Filters `status`, `q` (email prefix). |
+| GET | `/api/v1/admin/customers/{customer}` | `customers.view` | One customer. |
+| POST | `/api/v1/admin/customers/{customer}/suspension` | `customers.suspend` | Suspend a customer. |
+| DELETE | `/api/v1/admin/customers/{customer}/suspension` | `customers.suspend` | Reinstate a customer. |
+| GET | `/api/v1/admin/partners` | `partners.view` | List partners. Filters `status`, `category`, `featured`, `q` (full-text, min 3 chars), sort. |
+| POST | `/api/v1/admin/partners` | `partners.create` | Create a partner (always as draft). |
+| GET | `/api/v1/admin/partners/{partner}` | `partners.view` | One partner. |
+| PATCH | `/api/v1/admin/partners/{partner}` | `partners.update` | Partial update (profile, categories). |
+| PUT | `/api/v1/admin/partners/{partner}/status` | `partners.update` | Move through the partner lifecycle. |
+| DELETE | `/api/v1/admin/partners/{partner}` | `partners.delete` | Soft-delete a non-active partner. |
+| GET | `/api/v1/admin/offers` | `offers.view` | List partner offers. Filters `partner`, `status`, `featured`, `q` (title prefix), sort. |
+| POST | `/api/v1/admin/offers` | `offers.create` | Create an offer (always as draft). |
+| GET | `/api/v1/admin/offers/{offer}` | `offers.view` | One offer. |
+| PATCH | `/api/v1/admin/offers/{offer}` | `offers.update` | Partial update. |
+| PUT | `/api/v1/admin/offers/{offer}/status` | `offers.update` | Publish, pause or end an offer. |
+| DELETE | `/api/v1/admin/offers/{offer}` | `offers.delete` | Delete a draft offer. |
+| GET | `/api/v1/admin/memberships` | `memberships.view` | List memberships. Filters `status`, `plan`, `expires_before`, `q` (number or email prefix), sort. |
+| POST | `/api/v1/admin/memberships` | `memberships.create` | Create a membership for a customer: active by default, or `status: pending` to activate later. |
+| GET | `/api/v1/admin/memberships/{membership}` | `memberships.view` | One membership with history and renewals. |
+| POST | `/api/v1/admin/memberships/{membership}/activation` | `memberships.create` | Activate a pending membership: the term starts now and the purchase is recorded. |
+| POST | `/api/v1/admin/memberships/{membership}/renewals` | `memberships.renew` | Renew (extend by one plan term). |
+| POST | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Suspend a membership. |
+| DELETE | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Lift a suspension. |
+| GET | `/api/v1/admin/cards` | `cards.view` | List cards. Filters `status`, `kind`, `q` (card number prefix). No customer details, no credentials. |
+| GET | `/api/v1/admin/cards/{card}` | `cards.view` | One card. |
+| POST | `/api/v1/admin/memberships/{membership}/cards` | `cards.replace` | Issue the physical card; the QR and NFC addresses are returned once. |
+| POST | `/api/v1/admin/cards/{card}/replacement` | `cards.replace` | Replace a physical card: the old one becomes REPLACED, a new secret is returned once. |
+| POST | `/api/v1/admin/cards/{card}/block` | `cards.block` | Block a card (takes effect on the next scan). |
+| DELETE | `/api/v1/admin/cards/{card}/block` | `cards.block` | Unblock a blocked card. |
+| POST | `/api/v1/admin/cards/{card}/lost` | `cards.block` | Mark a card lost. |
+| GET | `/api/v1/admin/audit-logs` | `audit-logs.view` | Audit trail, cursor-paginated. Filters `action`, `subject_type`, `actor`, `from`, `to`. |
+| GET | `/api/v1/admin/verification-logs` | `verification-logs.view` | Card verification attempts, cursor-paginated. Filters `result`, `channel`, `partner`, `from`, `to`. |
+
+## 2. Response shapes
+
+Success, single or created (`201` adds a `Location` header; deletes answer `204` with no body):
+
+```json
+{ "success": true, "data": { "id": "01J9...", "slug": "lotus-spa" } }
+```
+
+Success, offset-paginated collection (admin lists and the public directory):
+
+```json
+{
+  "success": true,
+  "data": [ { "...": "..." } ],
+  "links": { "first": "…", "last": "…", "prev": null, "next": "…" },
+  "meta": { "current_page": 1, "per_page": 24, "total": 52, "last_page": 3 }
+}
+```
+
+Success, cursor-paginated collection (`audit-logs`, `verification-logs`: tables that only grow):
+`meta` has `per_page`, `next_cursor`, `prev_cursor` and **no** `total`. Pass `?cursor=<next_cursor>` for the next page.
+
+Errors are always RFC 9457 `application/problem+json` with `success: false`, a stable machine-readable `code`
+and the `request_id`. Never a stack trace, SQL, file path or class name, in any environment:
+
+```json
+{
+  "success": false,
+  "type": "https://api.ceylonrewards.lk/problems/validation-failed",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "One or more fields are invalid.",
+  "code": "validation_failed",
+  "request_id": "01J9…",
+  "errors": { "business_name": ["The business name field is required."] }
+}
+```
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 401 | `unauthenticated`, `session_expired` | No or expired session. |
+| 403 | `forbidden` | Signed in but lacking the ability, or a record rule refuses (e.g. deleting an active partner). |
+| 404 | `not_found` | Missing, soft-deleted, or not visible to the caller. Numeric ids are never accepted. |
+| 409 | `invalid_status_transition`, `already_active_membership`, `membership_not_renewable`, `membership_term_ended`, `plan_not_active`, `customer_not_active`, `partner_not_active`, `offer_window_closed`, `offer_expired` | The request is valid but the record's state forbids it. |
+| 422 | `validation_failed` | Bad field, filter, sort or pagination value. |
+| 429 | `rate_limited` | Throttled; see `Retry-After`. |
+| 5xx | `server_error` | Generic message; use `request_id` to find the log line. |
+
+## 3. Collections: pagination, filtering, search, sorting
+
+- **Always paginated.** `per_page` defaults to 24 and is capped (100 admin, 50 public); `page` ≥ 1. Out-of-range → 422.
+- **Filters are allow-listed and validated**: enum filters accept only their enum values, ids must be 26-character
+  public ids, dates must parse. Anything else is a 422, never passed to the database. Unknown query keys are ignored.
+- **Sorting**: `sort=name,-created_at` (leading `-` = descending), only columns listed per endpoint; `id` is always the
+  final tiebreaker so pages never repeat or skip rows.
+- **Search `q`** is bound as a parameter and LIKE wildcards are escaped. Partners use the `ft_partners_search`
+  FULLTEXT index (min 3 characters, natural-language mode, so `+ - * " ( )` have no special meaning). Memberships,
+  customers and offers use **prefix** matching on indexed columns (`membership_number`, `email`) — a leading wildcard
+  would defeat the index.
+- Lists load their relations with fixed eager-loading, so the query count does not grow with the page size
+  (asserted by tests for every list).
+
+## 4. Business rules enforced by the API
+
+| Area | Rule |
+| --- | --- |
+| Partners | Created as `draft`; `status` is changed only through `PUT …/status` along the allowed transitions; first activation stamps `published_at`; only non-active partners can be deleted (soft); a deleted partner's slug stays reserved. |
+| Offers | Created as `draft`; can only go live while the partner is `active` and before `ends_at`; an `expired` offer is read-only; only drafts can be deleted. |
+| Memberships | One live (pending/active/suspended) membership per customer. A membership is created `active` (purchase recorded at once) or `pending` (no benefits, no purchase record until `POST …/activation`). Activation counts the term from that moment, or from a future scheduled start. The end date is `start + plan.duration_months` (any whole number of months from 1 to 120, added without month-end overflow); the term is start-inclusive, end-exclusive, so at the exact end instant the membership is over. Renewing an active membership extends from its current end, an expired one restarts from now (and is refused if a newer live membership exists); suspended/pending/cancelled memberships cannot be renewed; a suspension cannot be lifted at or after the end of the term. Status is always decided on the server from the database and the clock: `records:expire` (hourly) stores `expired` for active **and suspended** memberships past their end, and every read and every card verification checks the dates itself, so a late job never lets an expired member through. Every status change writes a `membership_status_history` row (who, why) and an audit entry. |
+| Audit | Every create/update/status change/delete above writes an `audit_logs` row in the same transaction; secrets are scrubbed; unchanged updates write nothing. |
+
+## 5. What responses never contain
+
+Internal numeric ids (only public ULIDs), password hashes, remember tokens, hashed IPs, card credentials or hashes,
+customer date of birth or address, partner contacts, agreements or legal names in **public** resources. Resources are
+explicit field lists (`app/Modules/*/Http/Resources`); relations appear only when the controller loaded them.
+
+## 6. Background work
+
+Domain events (`MembershipActivated`, `MembershipRenewed`, `MembershipSuspended`) are dispatched after the database
+transaction commits. `NotifyCustomerOfMembershipChange` handles them on the `notifications` queue and writes an
+in-app notification. Queue names (`App\Shared\Queue\Queues`): `mail`, `notifications`, `media`, `reports`, plus
+`default`. Run workers in priority order: `php artisan queue:work --queue=mail,notifications,default,media,reports`.
+Jobs and listeners use `RetriesSafely` (3 tries, 10 s / 60 s / 300 s backoff, after-commit, payload-free failure log).
+
+## 7. Logging
+
+One structured line per API request (`api.request`: method, route name and pattern, status, duration, actor type and
+public id, request id). No bodies, headers, cookies, query strings or concrete paths. All channels redact keys that look
+like secrets or personal data (`password`, `token`, `authorization`, `cookie`, `credential`, `qr`, `card_number`,
+`email`, `phone`, …) before writing. Set `LOG_JSON=true` for one JSON object per line.

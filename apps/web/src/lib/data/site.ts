@@ -6,19 +6,11 @@ export const site = {
     "One membership. Exclusive privileges across Sri Lanka's finest restaurants, hotels, spas, salons and more.",
   email: "hello@ceylonrewards.lk",
   phone: "+94 11 000 0000",
-  /** Illustrative until pricing is confirmed */
-  membership: { price: "LKR 5,000", months: 12 },
-  stats: [
-    { value: "500+", label: "Partner locations" },
-    { value: "12", unit: "Months", label: "Membership" },
-    { value: "50+", label: "Exclusive offers" },
-    { value: "All", unit: "Across", label: "Sri Lanka" },
-  ],
   nav: [
-    { href: "/partners", label: "Discover" },
     { href: "/partners", label: "Partners" },
     { href: "/offers", label: "Offers" },
     { href: "/membership", label: "Membership" },
+    { href: "/how-it-works", label: "How it works" },
     { href: "/about", label: "About" },
   ],
   social: [
@@ -26,6 +18,13 @@ export const site = {
     { name: "Facebook", href: "https://facebook.com" },
     { name: "YouTube", href: "https://youtube.com" },
     { name: "LinkedIn", href: "https://linkedin.com" },
+  ],
+  /** Standard terms shown on every partner page; partner-specific conditions come from the partner's own benefit text. */
+  memberTerms: [
+    "Present your Ceylon Rewards card or QR code before requesting the bill.",
+    "The privilege applies to the member and a valid, active card only.",
+    "Cannot be combined with other promotions unless the partner states otherwise.",
+    "Partners may amend their offers; the details shown here are kept up to date by the partner.",
   ],
   faqs: [
     {

@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050505;
-  --surface: #0b0b0b;
-  --surface-elevated: #141414;
-  --surface-highlight: #1c1c1c;
-  --gold: #d4af37;
-  --gold-light: #f3d77a;
-  --gold-deep: #9a7b1c;
-  --gold-rich: #e6bc2f;
-  --foreground: #f5f5f5;
-  --muted: #a3a3a3;
-  --muted-dark: #6b6b6b;
-  --border: rgba(212, 175, 55, 0.14);
-  --border-strong: rgba(212, 175, 55, 0.35);
-  --border-glow: rgba(212, 175, 55, 0.6);
+  --background: #000000;
+  --surface: #060608;
+  --surface-elevated: #0b0c10;
+  --surface-highlight: #121319;
+  --gold: #dfb74a;
+  --gold-light: #f5dc8e;
+  --gold-deep: #94721c;
+  --gold-rich: #dfb74a;
+  --foreground: #f5f5f7;
+  --muted: #8b8e96;
+  --muted-dark: #4e5058;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(223, 183, 74, 0.25);
+  --border-glow: rgba(223, 183, 74, 0.4);
   --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -33,7 +33,9 @@
   --color-line: var(--border);
   --color-line-strong: var(--border-strong);
   --font-sans: var(--font-manrope), system-ui, sans-serif;
-  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-serif: var(--font-cinzel), var(--font-cormorant), Georgia, serif;
+  --font-cinzel: var(--font-cinzel), serif;
+  --font-decorative: var(--font-cinzel-decorative), var(--font-cinzel), serif;
 }
 
 html {
@@ -52,6 +54,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-cinzel), var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
 ::selection {
   background: var(--gold);
   color: #050505;
@@ -63,50 +75,50 @@ body {
   border-radius: 4px;
 }
 
-/* Luxury Gold Gradients & Sheen */
+/* Luxury Gold Gradients & Sheen matching Logo & Reference */
 .text-gold-gradient {
-  background: linear-gradient(115deg, #fff3c4 0%, #f3d77a 28%, #d4af37 58%, #a88418 100%);
+  background: linear-gradient(115deg, #fff5d1 0%, #f7de8e 28%, #e5b842 60%, #ab8521 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .text-gold-subtle {
-  background: linear-gradient(115deg, #f5f5f5 10%, #ecd58a 60%, #d4af37 100%);
+  background: linear-gradient(115deg, #fbfaf7 10%, #f5df9e 60%, #e5b842 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .bg-gold-gradient {
-  background: linear-gradient(135deg, #f7e08a 0%, #d4af37 50%, #9a7b1c 100%);
+  background: linear-gradient(135deg, #fcebb0 0%, #e5b842 50%, #ab8521 100%);
 }
 
 .bg-gold-metallic {
-  background: linear-gradient(135deg, #f0d878 0%, #d4af37 35%, #9a7b1c 70%, #ecd070 100%);
+  background: linear-gradient(135deg, #fcebb0 0%, #e5b842 35%, #ab8521 70%, #f2d26d 100%);
 }
 
 .bg-luxury-glass {
-  background: rgba(10, 10, 10, 0.7);
+  background: rgba(8, 8, 10, 0.88);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(212, 175, 55, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .luxury-card-glow {
   box-shadow:
-    0 20px 50px -15px rgba(0, 0, 0, 0.9),
-    0 0 35px -10px rgba(212, 175, 55, 0.12);
+    0 20px 50px -15px rgba(0, 0, 0, 0.98),
+    0 0 35px -10px rgba(0, 0, 0, 0.7);
 }
 
 .luxury-card-hover {
   transition: all 0.5s var(--ease-luxe);
 }
 .luxury-card-hover:hover {
-  border-color: rgba(212, 175, 55, 0.45);
+  border-color: rgba(223, 183, 74, 0.35);
   box-shadow:
-    0 30px 70px -20px rgba(0, 0, 0, 0.95),
-    0 0 45px -8px rgba(212, 175, 55, 0.22);
+    0 30px 70px -20px rgba(0, 0, 0, 0.99),
+    0 0 30px -8px rgba(223, 183, 74, 0.12);
   transform: translateY(-4px);
 }
 

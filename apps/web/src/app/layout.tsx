@@ -1,18 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Cormorant_Garamond } from "next/font/google";
+import { Manrope, Cinzel, Cinzel_Decorative, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
-import { SearchProvider } from "@/components/search/SearchProvider";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { CursorSpotlight } from "@/components/ui/CursorSpotlight";
-import { activePartners } from "@/lib/data/partners";
 import { site } from "@/lib/data/site";
-import { organizationLd } from "@/lib/seo";
 
 const manrope = Manrope({
   variable: "--font-manrope",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const cinzel = Cinzel({
+  variable: "--font-cinzel",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const cinzelDecorative = Cinzel_Decorative({
+  variable: "--font-cinzel-decorative",
+  subsets: ["latin"],
+  weight: ["400", "700"],
   display: "swap",
 });
 
@@ -39,13 +46,13 @@ export const metadata: Metadata = {
     locale: "en_LK",
     title: "Ceylon Rewards",
     description: site.description,
-    images: ["/brand/logo.png"],
+    images: ["/brand/rewards-logo.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Ceylon Rewards",
     description: site.description,
-    images: ["/brand/logo.png"],
+    images: ["/brand/rewards-logo.png"],
   },
 };
 
@@ -54,37 +61,18 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
+/**
+ * The shell shared by every page: document, fonts, colours. The site's navigation,
+ * footer and search live in `components/layout/SiteChrome` (used by the `(site)` route
+ * group), so the card-verification page can ship none of that code and load instantly.
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const items = activePartners().map(
-    ({ slug, name, category, location, district, discount, tags, coverImage }) => ({
-      slug,
-      name,
-      category,
-      location,
-      district,
-      discount,
-      tags,
-      coverImage,
-    }),
-  );
-
   return (
-    <html lang="en" className={`${manrope.variable} ${cormorant.variable}`}>
-      <body className="min-h-screen relative bg-[#050505] text-[#f7f4ed]">
-        <CursorSpotlight />
-        <JsonLd data={organizationLd} />
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-gold focus:px-5 focus:py-3 focus:text-black font-semibold shadow-lg"
-        >
-          Skip to content
-        </a>
-        <SearchProvider items={items}>
-          <Navbar />
-          <main id="main">{children}</main>
-          <Footer />
-        </SearchProvider>
-      </body>
+    <html
+      lang="en"
+      className={`${manrope.variable} ${cinzel.variable} ${cinzelDecorative.variable} ${cormorant.variable}`}
+    >
+      <body className="relative min-h-screen bg-[#050505] text-[#f7f4ed]">{children}</body>
     </html>
   );
 }

@@ -13,8 +13,8 @@ type Props = {
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-5 inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] text-gold">
-      <span aria-hidden className="h-px w-8 bg-gold/60" />
+    <p className="mb-4 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.32em] text-gold">
+      <span aria-hidden className="text-gold text-xs">✦</span>
       {children}
     </p>
   );
@@ -41,7 +41,7 @@ export function SectionHeading({
     >
       <div className={center ? "max-w-2xl" : "max-w-2xl"}>
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <H className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[56px]">
+        <H className="font-serif text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[56px]">
           {title}
         </H>
         {description && (

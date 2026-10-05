@@ -1,12 +1,41 @@
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
-import { site } from "@/lib/data/site";
+import { getDistricts, getOffers, getPartners, getPlans, orFallback } from "@/lib/api/public";
 
-export function Stats() {
+type Stat = { value: string; unit?: string; label: string };
+
+/**
+ * Membership at a glance. Every figure is counted from the live API, never typed in:
+ * a number that is wrong on a luxury brand's homepage costs more trust than no number.
+ * A figure that cannot be loaded (or is zero) is simply left out.
+ */
+export async function Stats() {
+  const [partners, offers, districts, plans] = await Promise.all([
+    orFallback(getPartners({ perPage: 1 }), null, "partner count"),
+    orFallback(getOffers({ perPage: 1 }), null, "offer count"),
+    orFallback(getDistricts(), [], "districts"),
+    orFallback(getPlans(), [], "plans"),
+  ]);
+
+  const stats: Stat[] = [];
+  if (partners && partners.meta.total > 0)
+    stats.push({ value: String(partners.meta.total), label: "Partners" });
+  if (offers && offers.meta.total > 0)
+    stats.push({ value: String(offers.meta.total), label: "Member offers" });
+  if (districts.length > 0) stats.push({ value: String(districts.length), label: "Districts" });
+  if (plans.length > 0)
+    stats.push({
+      value: String(Math.max(...plans.map((p) => p.duration_months))),
+      unit: "Months",
+      label: "Longest plan",
+    });
+
+  if (stats.length < 2) return null;
+
   return (
     <section
       aria-label="Membership at a glance"
-      className="relative border-y border-line/80 bg-[#080808]/90 backdrop-blur-md"
+      className="relative border-y border-white/10 bg-black backdrop-blur-md"
     >
       {/* Subtle top/bottom gold hairline highlight */}
       <div
@@ -19,8 +48,10 @@ export function Stats() {
       />
 
       <Container>
-        <dl className="grid grid-cols-2 divide-y divide-line/60 sm:divide-y-0 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-line/60">
-          {site.stats.map((s, i) => (
+        <dl
+          className={`grid grid-cols-2 divide-y divide-line/60 sm:divide-y-0 ${stats.length >= 4 ? "lg:grid-cols-4" : stats.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"} lg:divide-x lg:divide-line/60`}
+        >
+          {stats.map((s, i) => (
             <Reveal
               key={s.label}
               delay={i * 0.08}
@@ -43,7 +74,7 @@ export function Stats() {
                 </div>
                 <span
                   aria-hidden="true"
-                  className="mt-3 block text-[11px] font-semibold uppercase tracking-[0.28em] text-muted-dark/90 sm:text-xs sm:tracking-[0.3em] text-foreground/70"
+                  className="mt-3 block text-[11px] font-semibold uppercase tracking-[0.28em] text-foreground/70 sm:text-xs sm:tracking-[0.3em]"
                 >
                   {s.label}
                 </span>

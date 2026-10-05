@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Sparkles } from "lucide-react";
 import { DiscountBadge, Monogram } from "@/components/ui/Badge";
-import { getCategory } from "@/lib/data/categories";
 import type { Partner } from "@/lib/data/partners";
 
 type Props = {
@@ -18,17 +17,16 @@ export function PartnerCard({
   priority,
   sizes = "(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw",
 }: Props) {
-  const cat = getCategory(p.category);
   const ratio =
     variant === "tall" ? "aspect-[4/5]" : variant === "wide" ? "aspect-[16/10]" : "aspect-[4/3]";
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-line bg-[#0b0b0b]/90 backdrop-blur-md transition-all duration-700 ease-[var(--ease-luxe)] hover:-translate-y-1.5 hover:border-gold/50 hover:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95),0_0_40px_-10px_rgba(212,175,55,0.22)] active:translate-y-0">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-white/10 bg-[#08080a] backdrop-blur-md transition-all duration-700 ease-[var(--ease-luxe)] hover:-translate-y-1.5 hover:border-gold/35 hover:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.99)] active:translate-y-0">
       {/* Visual Cover Header */}
       <div className={`relative ${ratio} overflow-hidden`}>
         <Image
           src={p.coverImage}
-          alt={`${p.name}, ${cat?.name ?? p.category} in ${p.location}`}
+          alt={p.coverAlt}
           fill
           priority={priority}
           sizes={sizes}
@@ -42,7 +40,9 @@ export function PartnerCard({
         />
 
         {/* Floating Badges */}
-        <DiscountBadge value={p.discount} className="absolute right-4 top-4 z-10" />
+        {p.privilege && (
+          <DiscountBadge label={p.privilege.badge} className="absolute right-4 top-4 z-10" />
+        )}
         <Monogram text={p.logoText} className="absolute bottom-4 left-4 z-10" />
 
         {p.featured && (
@@ -59,7 +59,7 @@ export function PartnerCard({
       <div className="flex flex-1 flex-col p-6 sm:p-7">
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-gold">
-            {cat?.name ?? p.category}
+            {p.categoryName}
           </p>
           <span className="flex items-center gap-1 text-xs text-muted">
             <MapPin aria-hidden="true" className="size-3 text-gold/80" strokeWidth={1.5} />

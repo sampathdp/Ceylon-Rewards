@@ -2,7 +2,8 @@ import { Container } from "@/components/ui/Container";
 import { SectionHeading, Serif } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { CategoryTile } from "@/components/cards/CategoryTile";
-import { categories } from "@/lib/data/categories";
+import { getCategories, orFallback } from "@/lib/api/public";
+import { toCategory } from "@/lib/data/categories";
 
 /** Desktop placement (12-col grid, 260px rows). Mobile: 2-col mosaic. */
 const layout: Record<string, string> = {
@@ -15,8 +16,12 @@ const layout: Record<string, string> = {
   experiences: "col-span-1 h-64 lg:col-span-4 lg:h-auto",
   entertainment: "col-span-1 h-64 lg:col-span-4 lg:h-auto",
 };
+const fallbackLayout = "col-span-1 h-64 lg:col-span-4 lg:h-auto";
 
-export function Discover() {
+export async function Discover() {
+  const categories = (await orFallback(getCategories(), [], "categories")).map(toCategory);
+  if (categories.length === 0) return null;
+
   return (
     <section className="py-24 sm:py-32">
       <Container>
@@ -29,9 +34,14 @@ export function Discover() {
           }
           description="From candle-lit tables to clifftop retreats, a curated island of places that reward you for visiting."
         />
-        <div className="mt-14 grid grid-cols-2 gap-3 sm:gap-4 lg:auto-rows-[260px] lg:grid-cols-12 lg:gap-5">
+        <ul className="mt-14 grid grid-cols-2 gap-3 sm:gap-4 lg:auto-rows-[260px] lg:grid-cols-12 lg:gap-5">
           {categories.map((c, i) => (
-            <Reveal key={c.slug} delay={(i % 3) * 0.06} className={`${layout[c.slug]} relative`}>
+            <Reveal
+              as="li"
+              key={c.slug}
+              delay={(i % 3) * 0.06}
+              className={`${layout[c.slug] ?? fallbackLayout} relative`}
+            >
               <CategoryTile
                 category={c}
                 index={i}
@@ -44,7 +54,7 @@ export function Discover() {
               />
             </Reveal>
           ))}
-        </div>
+        </ul>
       </Container>
     </section>
   );

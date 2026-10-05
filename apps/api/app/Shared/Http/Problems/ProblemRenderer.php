@@ -32,7 +32,10 @@ final class ProblemRenderer
         $extra = [];
         $headers = ['Content-Type' => 'application/problem+json'];
 
-        if ($e instanceof ValidationException) {
+        if ($e instanceof ProblemException) {
+            [$status, $code, $title, $detail] = [$e->status, $e->problemCode, $e->title, $e->getMessage()];
+            $headers += $e->headers;
+        } elseif ($e instanceof ValidationException) {
             [$status, $code, $title, $detail] = [422, 'validation_failed', 'Validation failed', 'One or more fields are invalid.'];
             $extra['errors'] = $e->errors();
         } elseif ($e instanceof AuthenticationException) {
@@ -53,6 +56,7 @@ final class ProblemRenderer
         }
 
         $body = [
+            'success' => false,
             'type' => self::BASE_TYPE.str_replace('_', '-', $code),
             'title' => $title,
             'status' => $status,
@@ -60,6 +64,11 @@ final class ProblemRenderer
             'code' => $code,
             'request_id' => $request->attributes->get('request_id'),
         ] + $extra;
+
+        // Authentication / authorization / CSRF failures describe a caller's session: never cache them.
+        if (in_array($status, [401, 403, 419], true)) {
+            $headers += ['Cache-Control' => 'no-store, private'];
+        }
 
         return new JsonResponse($body, $status, $headers);
     }
@@ -76,6 +85,7 @@ final class ProblemRenderer
             409 => ['conflict', 'Conflict'],
             412 => ['precondition_failed', 'Precondition failed'],
             415 => ['unsupported_media_type', 'Unsupported media type'],
+            419 => ['csrf_token_mismatch', 'CSRF token mismatch'],
             422 => ['validation_failed', 'Validation failed'],
             429 => ['rate_limited', 'Too many requests'],
             default => $status >= 500 ? ['server_error', 'Server error'] : ['bad_request', 'Bad request'],

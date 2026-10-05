@@ -1,12 +1,23 @@
 <?php
 
 use App\Shared\Http\Middleware\AssignRequestId;
+use App\Shared\Http\Middleware\EnforceAdminSessionLifetime;
+use App\Shared\Http\Middleware\EnsureEmailIsVerified;
 use App\Shared\Http\Middleware\ForceJsonResponse;
+use App\Shared\Http\Middleware\LogApiRequest;
+use App\Shared\Http\Middleware\NoStore;
 use App\Shared\Http\Middleware\SecurityHeaders;
+use App\Shared\Http\Middleware\SurfaceSession;
+use App\Shared\Http\Middleware\VerifyCsrfToken;
+use App\Shared\Http\Middleware\WrapSuccessEnvelope;
 use App\Shared\Http\Problems\ProblemRenderer;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Session\Middleware\StartSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,10 +29,33 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->prepend(AssignRequestId::class);
-        $middleware->api(prepend: [ForceJsonResponse::class]);
+        // Global, in this order: request id, then pick the customer/admin surface
+        // (cookie name, idle lifetime, default guard) before any session middleware runs.
+        $middleware->prepend([AssignRequestId::class, SurfaceSession::class]);
+        $middleware->api(prepend: [ForceJsonResponse::class, LogApiRequest::class], append: [WrapSuccessEnvelope::class]);
         $middleware->append(SecurityHeaders::class);
+
+        // An API never redirects an unauthenticated caller to a login page: it answers 401 problem+json.
+        $middleware->redirectGuestsTo(static fn () => null);
         $middleware->trustProxies(at: env('TRUSTED_PROXIES') ?: null);
+
+        // Cookie-session stack for the two authenticated surfaces. Routes opt in by name
+        // (see App\Shared\Http\RouteGroups); public endpoints start no session at all.
+        $session = [
+            EncryptCookies::class,
+            AddQueuedCookiesToResponse::class,
+            StartSession::class,
+            AuthenticateSession::class, // a changed password ends every other session
+            VerifyCsrfToken::class,     // double-submit XSRF token on state-changing requests
+        ];
+        $middleware->group('surface.customer', $session);
+        $middleware->group('surface.admin', $session);
+
+        $middleware->alias([
+            'no-store' => NoStore::class,
+            'admin.session' => EnforceAdminSessionLifetime::class,
+            'verified' => EnsureEmailIsVerified::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // One error shape for every failure: RFC 9457 problem+json.

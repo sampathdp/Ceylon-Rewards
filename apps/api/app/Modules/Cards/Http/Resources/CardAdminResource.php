@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Cards\Http\Resources;
+
+use App\Modules\Cards\Models\MembershipCard;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * A card for staff. It identifies the card and its membership but carries no customer
+ * details and never any credential: only the 4-character hint kept for support lookups.
+ *
+ * @mixin MembershipCard
+ */
+class CardAdminResource extends JsonResource
+{
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->public_id,
+            'card_number' => $this->card_number,
+            'kind' => $this->kind->value,
+            'status' => $this->status->value,
+            'credential_hint' => $this->credential_hint,
+            'issued_at' => $this->issued_at->toIso8601ZuluString(),
+            'activated_at' => $this->activated_at?->toIso8601ZuluString(),
+            'membership' => $this->whenLoaded('membership', fn () => ['id' => $this->membership->public_id, 'membership_number' => $this->membership->membership_number]),
+            'replaced_by' => $this->whenLoaded('replacedBy', fn () => $this->replacedBy?->public_id),
+        ];
+    }
+}

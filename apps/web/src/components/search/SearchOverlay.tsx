@@ -2,14 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Search, X } from "lucide-react";
-import type { SearchItem } from "./SearchProvider";
+import { apiFetch } from "@/lib/api/client";
+import type { ApiPartner } from "@/lib/api/public";
+import { mapPartner, type Partner } from "@/lib/data/partners";
 
 const popular = ["Restaurants", "Colombo", "Galle", "Spa", "Hotels", "Weekend stays"];
 
-export function SearchOverlay({ items, onClose }: { items: SearchItem[]; onClose: () => void }) {
+/** The API searches names and descriptions (full-text, 3+ characters), so the overlay only asks it for real terms. */
+const MIN_CHARS = 3;
+
+export function SearchOverlay({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,16 +53,35 @@ export function SearchOverlay({ items, onClose }: { items: SearchItem[]; onClose
   }, [query]);
 
   const current = query.trim().toLowerCase();
-  const searching = current !== debounced;
+  const tooShort = current.length > 0 && current.length < MIN_CHARS;
+  const [results, setResults] = useState<Partner[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState("");
 
-  const results = useMemo(() => {
-    if (!debounced) return [];
-    return items.filter((p) =>
-      [p.name, p.category, p.location, p.district, ...p.tags].some((s) =>
-        s.toLowerCase().includes(debounced),
-      ),
-    );
-  }, [debounced, items]);
+  useEffect(() => {
+    if (debounced.length < MIN_CHARS) return;
+    const controller = new AbortController();
+    apiFetch<{ data: ApiPartner[] }>(
+      `/public/partners?per_page=8&q=${encodeURIComponent(debounced)}`,
+      {
+        signal: controller.signal,
+      },
+    )
+      .then((body) => {
+        setResults(body.data.map(mapPartner));
+        setFailed(false);
+        setLoaded(debounced);
+      })
+      .catch((error: unknown) => {
+        if ((error as Error).name === "AbortError") return;
+        setResults([]);
+        setFailed(true);
+        setLoaded(debounced);
+      });
+    return () => controller.abort();
+  }, [debounced]);
+
+  const searching = !tooShort && current.length >= MIN_CHARS && loaded !== current;
 
   return (
     <motion.div
@@ -126,7 +150,17 @@ export function SearchOverlay({ items, onClose }: { items: SearchItem[]; onClose
           </div>
         )}
 
-        {!searching && current && (
+        {tooShort && (
+          <p className="mt-6 text-sm text-muted">Type at least {MIN_CHARS} characters to search.</p>
+        )}
+
+        {failed && !searching && (
+          <p role="alert" className="mt-10 text-muted">
+            Search is unavailable right now. Please try again in a moment.
+          </p>
+        )}
+
+        {!searching && !failed && !tooShort && current && (
           <div className="mt-10" aria-live="polite">
             <p className="mb-4 text-xs uppercase tracking-[0.24em] text-muted">
               {results.length} {results.length === 1 ? "result" : "results"}
@@ -162,13 +196,15 @@ export function SearchOverlay({ items, onClose }: { items: SearchItem[]; onClose
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-lg font-semibold">{p.name}</p>
-                          <p className="truncate text-sm capitalize text-muted">
-                            {p.category} · {p.location}
+                          <p className="truncate text-sm text-muted">
+                            {p.categoryName} · {p.location}
                           </p>
                         </div>
-                        <span className="text-sm font-semibold text-gold-light">
-                          {p.discount}% off
-                        </span>
+                        {p.privilege && (
+                          <span className="hidden text-sm font-semibold text-gold-light sm:inline">
+                            {p.privilege.text}
+                          </span>
+                        )}
                         <ArrowUpRight
                           aria-hidden
                           className="size-5 text-gold transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"

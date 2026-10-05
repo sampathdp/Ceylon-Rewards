@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles, Star, Crown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
@@ -12,68 +12,90 @@ import {
 export function Hero() {
   return (
     <HeroCarouselProvider>
-      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden text-foreground">
+      <section className="relative isolate flex min-h-[100svh] flex-col justify-between overflow-hidden text-foreground">
         <HeroBackgroundLayer />
 
-        <Container className="grid flex-1 items-center gap-14 pb-10 pt-32 sm:pt-36 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8 lg:pt-32">
-          <div className="rounded-[2rem] border border-white/10 bg-black/40 p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] backdrop-blur-2xl sm:p-10 lg:max-w-[640px]">
+        <Container className="grid flex-1 items-center gap-12 pb-10 pt-36 sm:pt-40 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:pt-36">
+          {/* Left Column: Full Bleed Luxury Typography */}
+          <div className="relative z-10 max-w-2xl">
             <Reveal y={14}>
-              <p className="mb-6 flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.35em] text-gold-light">
-                <span aria-hidden="true" className="h-px w-10 bg-gold/70" />
-                The Sri Lankan privilege card
-              </p>
+              <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-black/60 px-4 py-1.5 backdrop-blur-xl shadow-[0_0_15px_rgba(212,175,55,0.15)]">
+                <Sparkles className="size-3.5 text-gold shrink-0" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-light">
+                  Private Lifestyle Membership · Sri Lanka
+                </span>
+              </div>
             </Reveal>
 
             <Reveal delay={0.08}>
-              <h1 className="text-balance font-serif text-[48px] font-light leading-[0.95] tracking-tight text-white [text-shadow:0_2px_40px_rgba(0,0,0,0.5)] sm:text-7xl lg:text-[88px]">
+              <h1 className="mt-6 font-serif text-5xl font-light leading-[0.92] tracking-tight text-white sm:text-7xl lg:text-[84px] drop-shadow-[0_4px_30px_rgba(0,0,0,0.8)]">
                 Ceylon,
                 <br />
-                <em className="text-gold-gradient italic">rewarded.</em>
+                <span className="font-serif italic text-gold-gradient font-normal">
+                  rewarded.
+                </span>
               </h1>
             </Reveal>
 
             <Reveal delay={0.16}>
-              <p className="mt-8 max-w-md text-base leading-relaxed text-white/85 [text-shadow:0_1px_14px_rgba(0,0,0,0.6)] sm:text-lg">
-                One card for 500+ restaurants, hotels, spas and salons across the island. Scan, save
-                10–25%, repeat.
+              <p className="mt-6 max-w-lg text-base leading-relaxed text-white/90 sm:text-lg drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                One membership card for Sri Lanka&apos;s finest restaurants, hotels, spas, and salons. Present it, enjoy exclusive privileges, repeat.
               </p>
             </Reveal>
 
             <Reveal
               delay={0.24}
-              className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-7"
+              className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6"
             >
               <Button
                 href="/register"
                 size="lg"
                 arrow
-                className="shadow-[0_0_30px_-5px_rgba(212,175,55,0.4)]"
+                className="shadow-[0_0_35px_rgba(212,175,55,0.45)]"
               >
                 Get Your Card
               </Button>
               <a
                 href="/offers"
-                className="group inline-flex items-center gap-2 text-sm font-medium text-white/90 transition hover:text-gold-light"
+                className="group inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/40 px-6 py-3.5 text-sm font-medium text-white backdrop-blur-md transition-all duration-300 hover:border-gold hover:bg-gold/15 hover:text-gold-light"
               >
-                <span className="border-b border-white/30 pb-0.5 group-hover:border-gold-light">
-                  Browse offers near me
-                </span>
+                <span>Browse Offers</span>
                 <ArrowRight
                   aria-hidden="true"
-                  className="size-4 transition-transform group-hover:translate-x-1"
+                  className="size-4 transition-transform group-hover:translate-x-1 text-gold"
                 />
               </a>
             </Reveal>
+
+            {/* Trust Pill / Member Badge */}
+            <Reveal delay={0.3} className="mt-10 pt-6 border-t border-white/15">
+              <div className="flex flex-wrap items-center gap-6 text-xs text-white/80">
+                <div className="flex items-center gap-1 text-gold">
+                  <Star className="size-3.5 fill-gold text-gold" />
+                  <Star className="size-3.5 fill-gold text-gold" />
+                  <Star className="size-3.5 fill-gold text-gold" />
+                  <Star className="size-3.5 fill-gold text-gold" />
+                  <Star className="size-3.5 fill-gold text-gold" />
+                  <span className="ml-1.5 font-bold text-white">4.9/5</span>
+                </div>
+                <div className="h-3 w-px bg-white/20" />
+                <div className="flex items-center gap-2">
+                  <Crown className="size-3.5 text-gold" />
+                  <span>2,500+ Discerning Members</span>
+                </div>
+              </div>
+            </Reveal>
           </div>
 
-          <Reveal delay={0.2} y={30}>
+          {/* Right Column: 3D Three.js Card Stage */}
+          <Reveal delay={0.2} y={30} className="relative">
             <HeroCardStack />
           </Reveal>
         </Container>
 
-        <Container className="pb-8">
+        <Container className="pb-8 relative z-20">
           <Reveal delay={0.3}>
-            <HeroSlideNav className="border-t border-white/15 pt-4" />
+            <HeroSlideNav className="border-t border-white/15 pt-4 backdrop-blur-md" />
           </Reveal>
         </Container>
       </section>

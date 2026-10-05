@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /* SMS provider for login codes. Without a token the code is written to the log instead (local/dev only). */
+    'textlk' => [
+        'base_url' => env('TEXTLK_BASE_URL', 'https://app.text.lk/api/v3'),
+        'token' => env('TEXTLK_API_TOKEN'),
+        'sender_id' => env('TEXTLK_SENDER_ID', 'CeylonRwds'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Http\Requests;
+
+use App\Shared\Http\Requests\ApiFormRequest;
+use App\Shared\Rules\PasswordPolicy;
+
+/**
+ * Registration input. Only these keys ever reach the action (`validated()`); a
+ * request that also sends `type`, `status`, `email_verified_at` or `roles` has them
+ * ignored, so an account can only ever be created as an unverified customer.
+ */
+class RegisterRequest extends ApiFormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeEmail();
+        $this->normalizePhone();
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'first_name' => self::nameRules(),
+            'last_name' => self::nameRules(),
+            // Uniqueness is deliberately NOT validated here: that would reveal registered emails.
+            'email' => ['required', 'string', 'email:rfc', 'max:254'],
+            'phone' => self::requiredPhoneRules(),
+            'password' => PasswordPolicy::rules(),
+            'district' => ['nullable', 'string', 'max:60', 'exists:districts,slug'],
+            'marketing_opt_in' => ['sometimes', 'boolean'],
+            'terms_accepted' => ['required', 'accepted'],
+        ];
+    }
+}

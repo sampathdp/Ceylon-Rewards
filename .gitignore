@@ -43,9 +43,6 @@ apps/api/database/*.sqlite*
 Homestead.json
 Homestead.yaml
 
-# local docker data
-infrastructure/compose/data/
-
 # misc
 .DS_Store
 Thumbs.db

@@ -58,3 +58,31 @@ describe("apiFetch", () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe("apiFetch bodies", () => {
+  it("sends FormData untouched, without forcing a JSON content type", async () => {
+    const fn = stubFetch(Response.json({ data: {} }));
+    const form = new FormData();
+    form.append("photo", new Blob(["x"], { type: "image/png" }), "a.png");
+
+    await apiFetch("/me/photo", { method: "POST", body: form, baseUrl: "http://api.test" });
+
+    const init = fn.mock.calls[0][1];
+    expect(init.body).toBe(form);
+    expect(init.headers).not.toHaveProperty("Content-Type");
+  });
+
+  it("sends plain objects as JSON", async () => {
+    const fn = stubFetch(Response.json({ data: {} }));
+
+    await apiFetch("/me", {
+      method: "PATCH",
+      body: { first_name: "A" },
+      baseUrl: "http://api.test",
+    });
+
+    const init = fn.mock.calls[0][1];
+    expect(init.body).toBe('{"first_name":"A"}');
+    expect(init.headers["Content-Type"]).toBe("application/json");
+  });
+});

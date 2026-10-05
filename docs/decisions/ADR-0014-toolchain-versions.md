@@ -20,3 +20,7 @@ Phase 0 deliberately left framework versions unpinned until the scaffold existed
 ## Consequences
 + A reproducible, verified baseline; later phases add dependencies only with a feature that uses them.
 − PHP `^8.3` floor means CI must keep testing the lowest supported version once production PHP is chosen (Open Question Q1).
+
+## Update (Phase 1 follow-up)
+
+Owner decision: no Docker for local development, and a single CI workflow file (`.github/workflows/ci.yml`) instead of three. The `infrastructure/` folder (compose, Dockerfile) was removed. Docker references elsewhere in the Phase 0 docs describe an optional production option only, decided with hosting (Q1).

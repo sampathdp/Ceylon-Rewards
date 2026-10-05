@@ -17,54 +17,58 @@ export interface HeroSlide {
   highlight: string;
 }
 
+/**
+ * Lifestyle photography captions. Deliberately generic: no business names and no
+ * discount figures, because these slides are decoration, not offers. Real partners
+ * and their benefits come from the API further down the page.
+ */
 export const HERO_SLIDES: HeroSlide[] = [
   {
-    id: "cape-weligama",
+    id: "southern-coast",
     image: images.hero,
-    shortTitle: "Cape Weligama",
-    title: "Cape Weligama Resort",
+    shortTitle: "Southern coast",
+    title: "Clifftop stays above the ocean",
     region: "Southern Coast",
-    category: "Cliffside Luxury Villa",
-    highlight: "20% off ocean suites & private dining",
+    category: "Coastal villas",
+    highlight: "Where the island meets the sea",
   },
   {
-    id: "tea-trails",
+    id: "tea-country",
     image: images.experiences,
-    shortTitle: "Tea Trails",
-    title: "Ceylon Tea Trails",
+    shortTitle: "Tea country",
+    title: "Misty trails through tea country",
     region: "Central Highlands",
-    category: "Highland Planter Estates",
-    highlight: "Exclusive bungalow tasting menus",
+    category: "Highland estates",
+    highlight: "Slow mornings in the hills",
   },
   {
-    id: "galle-face",
+    id: "colombo-fort",
     image: images.hotels2,
-    shortTitle: "Galle Face",
-    title: "Galle Face Heritage",
-    region: "Colombo Fort",
-    category: "Colonial Oceanfront Icon",
-    highlight: "15% off seaside veranda dining",
+    shortTitle: "Colombo Fort",
+    title: "Colonial terraces by the sea",
+    region: "Colombo",
+    category: "Heritage hospitality",
+    highlight: "A century of seafront hospitality",
   },
   {
-    id: "gallery-cafe",
+    id: "colombo-dining",
     image: images.restaurants2,
-    shortTitle: "The Gallery Café",
-    title: "Paradise Road Gallery Café",
-    region: "Colombo 03",
-    category: "Gourmet Courtyard Dining",
-    highlight: "Complimentary dessert & 15% off",
+    shortTitle: "Fine dining",
+    title: "Candlelit tables, island flavours",
+    region: "Colombo",
+    category: "Dining",
+    highlight: "Tasting menus and courtyard dinners",
   },
   {
-    id: "santani",
+    id: "ayurveda",
     image: images.spas,
-    shortTitle: "Santani Spa",
-    title: "Santani Wellness Pavilion",
-    region: "Kandy Foothills",
-    category: "Ayurvedic Sanctuary",
-    highlight: "25% off holistic wellness retreats",
+    shortTitle: "Ayurveda",
+    title: "Quiet pavilions to reset",
+    region: "Kandy & Galle",
+    category: "Wellness",
+    highlight: "Herbal rituals and stillness",
   },
 ];
-
 const AUTOPLAY_INTERVAL = 6500; // 6.5s per slide
 
 interface CarouselContextType {
@@ -181,20 +185,20 @@ export function HeroBackgroundLayer() {
         </motion.div>
       </AnimatePresence>
 
-      {/* Primary Left-to-Right Obsidian Scrim (ensures text readability while keeping right photo vivid) */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#050505]/30 via-transparent to-transparent max-lg:from-[#050505]/20" />
+      {/* Primary Left-to-Right Obsidian Scrim for text clarity and background depth */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#030303]/90 via-[#050505]/60 to-transparent" />
 
       {/* Top Vignette for Navbar Integration */}
-      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#050505]/25 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/40 to-transparent" />
 
       {/* Bottom Vignette for seamless blend into Facts strip */}
-      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#050505]/35 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black via-black/60 to-transparent" />
 
-      {/* Ambient Gold Radial Lights */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_75%_35%,rgba(212,175,55,0.22),transparent_70%),radial-gradient(ellipse_50%_50%_at_15%_85%,rgba(212,175,55,0.14),transparent_70%)]" />
+      {/* Ambient Subtle Radial Light */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_75%_35%,rgba(223,183,74,0.06),transparent_70%)]" />
 
       {/* Floating Gold Particles */}
-      <LuxuryParticles quantity={30} className="opacity-80" />
+      <LuxuryParticles quantity={25} className="opacity-40" />
     </div>
   );
 }

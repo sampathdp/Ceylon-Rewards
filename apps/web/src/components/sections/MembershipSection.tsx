@@ -5,25 +5,24 @@ import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { MembershipCard } from "@/components/membership/MembershipCard";
 import { LuxuryParticles } from "@/components/ui/LuxuryParticles";
+import { getPlans, orFallback } from "@/lib/api/public";
 
-export const benefits = [
-  "12 months uninterrupted membership validity",
-  "Exclusive privileges up to 25% off à la carte & stays",
-  "Instant QR-based partner verification (no plastic required)",
-  "VIP invitations to private tastings & curated experiences",
-  "New luxury partners added regularly across Sri Lanka",
-  "Dedicated concierge support for reservations & inquiries",
-];
+export async function MembershipSection({ showCta = true }: { showCta?: boolean }) {
+  // The benefits are the plan's own, managed in the admin; none are typed in here.
+  // The promo shows the longest plan; every plan is listed on /membership.
+  const plan = (await orFallback(getPlans(), [], "membership plans")).sort(
+    (a, b) => b.duration_months - a.duration_months,
+  )[0];
+  const benefits = plan?.benefits ?? [];
 
-export function MembershipSection({ showCta = true }: { showCta?: boolean }) {
   return (
-    <section className="relative isolate overflow-hidden py-24 sm:py-32 bg-[#090807]">
-      {/* Ambient background gold glow & particles */}
+    <section className="relative isolate overflow-hidden py-24 sm:py-32 bg-black">
+      {/* Subtle background ambient light */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 h-[580px] -translate-y-1/2 bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.12),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 h-[580px] -translate-y-1/2 bg-[radial-gradient(ellipse_at_center,rgba(223,183,74,0.04),transparent_70%)]"
       />
-      <LuxuryParticles quantity={35} className="-z-10 opacity-60" />
+      <LuxuryParticles quantity={20} className="-z-10 opacity-30" />
 
       <Container className="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
         {/* Left Column: 3D Membership Card Presentation */}
@@ -53,29 +52,31 @@ export function MembershipSection({ showCta = true }: { showCta?: boolean }) {
           </Reveal>
 
           {/* Animated Gilded Connecting Benefits List */}
-          <ul className="relative mt-10 space-y-2">
-            {/* Fine gold connecting line */}
-            <span
-              aria-hidden="true"
-              className="absolute bottom-5 left-[17px] top-5 w-px origin-top bg-gradient-to-b from-gold via-gold/40 to-transparent"
-            />
+          {benefits.length > 0 && (
+            <ul className="relative mt-10 space-y-2">
+              {/* Fine gold connecting line */}
+              <span
+                aria-hidden="true"
+                className="absolute bottom-5 left-[17px] top-5 w-px origin-top bg-gradient-to-b from-gold via-gold/40 to-transparent"
+              />
 
-            {benefits.map((b, i) => (
-              <Reveal
-                as="li"
-                key={b}
-                delay={i * 0.06}
-                className="group relative flex items-center gap-5 py-3"
-              >
-                <span className="relative z-10 flex size-[34px] shrink-0 items-center justify-center rounded-full border border-gold/70 bg-[#0a0a0a] text-gold shadow-[0_0_15px_-3px_rgba(212,175,55,0.4)] transition-transform duration-300 group-hover:scale-110">
-                  <Check aria-hidden="true" className="size-4" strokeWidth={2.2} />
-                </span>
-                <span className="text-base text-foreground/85 transition-colors duration-300 group-hover:text-white sm:text-lg">
-                  {b}
-                </span>
-              </Reveal>
-            ))}
-          </ul>
+              {benefits.map((b, i) => (
+                <Reveal
+                  as="li"
+                  key={b}
+                  delay={i * 0.06}
+                  className="group relative flex items-center gap-5 py-3"
+                >
+                  <span className="relative z-10 flex size-[34px] shrink-0 items-center justify-center rounded-full border border-gold/70 bg-[#0a0a0a] text-gold shadow-[0_0_15px_-3px_rgba(212,175,55,0.4)] transition-transform duration-300 group-hover:scale-110">
+                    <Check aria-hidden="true" className="size-4" strokeWidth={2.2} />
+                  </span>
+                  <span className="text-base text-foreground/85 transition-colors duration-300 group-hover:text-white sm:text-lg">
+                    {b}
+                  </span>
+                </Reveal>
+              ))}
+            </ul>
+          )}
 
           {showCta && (
             <Reveal delay={0.25} className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">

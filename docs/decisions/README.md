@@ -20,3 +20,5 @@ All ADRs below are **Proposed** (Phase 0) until the owner approves them.
 | [0012](ADR-0012-cache-queue-strategy.md) | Redis for cache/session/queue with DB fallback |
 | [0013](ADR-0013-selfie-and-biometric-data.md) | Selfie handling: server-authoritative, private, short retention |
 | [0014](ADR-0014-toolchain-versions.md) | Toolchain versions and Phase 1 scope decisions |
+| [0015](ADR-0015-single-users-table-with-enforced-types.md) | One `users` table; account type enforced by the database (amends 0005, 0006) |
+| [0016](ADR-0016-authentication-implementation.md) | Phase 3 auth implementation: surfaces, guards, sessions, RBAC, known gaps |

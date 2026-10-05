@@ -10,7 +10,7 @@ const u = (id: string, w = 1800) =>
 
 export const images = {
   brand: {
-    logo: "/brand/logo.png",
+    logo: "/brand/rewards-logo.png",
     cardFront: "/brand/card-front.jpg",
     cardBack: "/brand/card-back.jpg",
   },

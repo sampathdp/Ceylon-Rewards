@@ -1,0 +1,222 @@
+name: CI & Deploy
+
+# One workflow for everything:
+#   api       Laravel: Pint, Larastan, fresh migrate on MySQL 8, PHPUnit
+#   frontend  web + admin (matrix): typecheck, lint, tests, build
+#   format    Prettier
+#   deploy    web static export -> FTPS (push to main/master only, after all checks pass)
+#
+# The static-export deploy is temporary (ADR-0009): it goes away when the web app
+# moves to Node hosting.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (Pint, Larastan, migrate, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+
+    # Tests run against real MySQL 8, not SQLite (ARCHITECTURE §8).
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ceylon_rewards_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: ceylon_rewards_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, intl, pdo_mysql, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('apps/api/composer.lock') }}
+          restore-keys: composer-
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Validate composer files
+        run: composer validate --strict --no-check-publish
+
+      - name: Code style (Pint)
+        run: composer lint
+
+      - name: Static analysis (Larastan)
+        run: composer analyse
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Proves the schema builds from scratch on MySQL, seeds cleanly (reference + demo
+      # data), is a no-op when run again, and that every down() works in FK order.
+      - name: Migration check (fresh, seed, repeat, reset, re-apply)
+        run: |
+          php artisan migrate:fresh --seed --force
+          php artisan migrate --force
+          php artisan migrate:reset --force
+          php artisan migrate --force
+
+      # DATABASE-DICTIONARY.md and the ERD diagrams are generated from the schema.
+      - name: Database docs are up to date
+        run: php artisan docs:database --check
+
+      - name: Tests
+        run: php artisan test
+
+      - name: Composer audit
+        continue-on-error: true
+        run: composer audit
+
+  frontend:
+    name: ${{ matrix.app }} (typecheck, lint, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, admin]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+
+      # Route types are generated (and gitignored); the script runs typegen then tsc.
+      - name: Typecheck
+        run: npm run typecheck -w @ceylon/${{ matrix.app }}
+
+      - name: Lint
+        run: npm run lint -w @ceylon/${{ matrix.app }}
+
+      - name: Unit tests
+        run: npm test -w @ceylon/${{ matrix.app }}
+
+      - name: Build
+        run: npm run build -w @ceylon/${{ matrix.app }}
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+      # A newly-disclosed advisory in a transitive dependency isn't something this
+      # push caused, so it is surfaced without blocking.
+      - name: npm audit
+        if: matrix.app == 'web'
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+  format:
+    name: Prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run format:check
+
+  deploy:
+    name: Deploy web (static export over FTPS)
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    needs: [api, frontend, format]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+
+      # Next route handlers can't be statically exported. On the host the selfie
+      # API is apps/web/public/api/selfie-session.php (wired up in .htaccess), so
+      # drop the Node versions from the export build only.
+      - name: Remove server-only API routes
+        run: rm -rf apps/web/src/app/api
+
+      # STATIC_EXPORT=1 makes next.config.ts set output: "export" -> apps/web/out/.
+      - name: Build static export
+        env:
+          STATIC_EXPORT: "1"
+        run: npm run build -w @ceylon/web
+
+      # Without .htaccess clean URLs and the custom 404 break on the Apache host,
+      # so never upload a build that is missing it.
+      - name: Verify .htaccess is in the build
+        run: test -f apps/web/out/.htaccess
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      # ssl:verify-certificate is off because the FTPS host's certificate common
+      # name doesn't match the FTP_SERVER hostname on this shared host. Revisit if
+      # the real hostname is found (SECURITY-ARCHITECTURE §9).
+      - name: Deploy via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          # Remote folder relative to the FTP login folder. Leave the FTP_DIR
+          # secret unset when the account already opens inside public_html.
+          FTP_DIR: ${{ secrets.FTP_DIR || '.' }}
+        run: |
+          lftp -c "
+            set ftp:ssl-allow yes;
+            set ftp:ssl-protect-data yes;
+            set ssl:verify-certificate no;
+            set net:max-retries 5;
+            set net:reconnect-interval-base 5;
+            set net:reconnect-interval-multiplier 1;
+            set net:timeout 60;
+            set ftp:passive-mode true;
+            set mirror:parallel-transfer-count 8;
+            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.git*' --exclude-glob '.env*' ./apps/web/out/ \"$FTP_DIR\";
+            bye;
+          "

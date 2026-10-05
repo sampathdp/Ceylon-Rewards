@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Security;
+
+use App\Modules\Identity\Models\User;
+use App\Shared\Sms\SmsSender;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\Concerns\InteractsWithSecurity;
+use Tests\TestCase;
+
+class PhoneOtpLoginTest extends TestCase
+{
+    use InteractsWithSecurity;
+    use RefreshDatabase;
+
+    /** @var list<array{string, string}> */
+    private array $sent = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedAccess();
+        config([
+            'security.rate_limits.otp.per_phone_per_hour' => 1000,
+            'security.rate_limits.otp.per_ip_per_hour' => 1000,
+            'security.rate_limits.otp.verify_per_phone_per_minute' => 1000,
+            'security.otp.resend_cooldown_seconds' => 0,
+        ]);
+
+        $this->sent = [];
+        $test = $this;
+        $this->app->instance(SmsSender::class, new class($test) implements SmsSender
+        {
+            public function __construct(private PhoneOtpLoginTest $test) {}
+
+            public function send(string $phone, string $message): void
+            {
+                $this->test->record($phone, $message);
+            }
+        });
+    }
+
+    public function record(string $phone, string $message): void
+    {
+        $this->sent[] = [$phone, $message];
+    }
+
+    private function phoneUser(string $phone = '+94771234567'): User
+    {
+        $user = $this->customer('phone@example.test');
+        $user->forceFill(['phone' => $phone])->save();
+
+        return $user;
+    }
+
+    private function lastCode(): string
+    {
+        preg_match('/\b(\d{6})\b/', end($this->sent)[1], $m);
+
+        return $m[1];
+    }
+
+    public function test_code_is_sent_and_logs_the_customer_in(): void
+    {
+        $user = $this->phoneUser();
+
+        $this->postJson('/api/v1/auth/otp/request', ['phone' => '0771234567'])
+            ->assertStatus(202)
+            ->assertJsonPath('data.status', 'otp_sent');
+        $this->assertSame('+94771234567', $this->sent[0][0]);
+
+        $response = $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+94 77 123 4567', 'code' => $this->lastCode()])
+            ->assertOk()
+            ->assertJsonPath('data.id', $user->public_id);
+
+        $this->browser($this->cookiesFrom($response))->getJson('/api/v1/me')->assertOk();
+        $this->assertNotNull($user->fresh()->phone_verified_at);
+    }
+
+    public function test_unknown_number_gets_the_same_answer_and_no_sms(): void
+    {
+        $this->postJson('/api/v1/auth/otp/request', ['phone' => '+94700000000'])
+            ->assertStatus(202)
+            ->assertJsonPath('data.status', 'otp_sent');
+
+        $this->assertSame([], $this->sent);
+    }
+
+    public function test_wrong_code_fails_and_a_code_cannot_be_reused(): void
+    {
+        $this->phoneUser();
+        $this->postJson('/api/v1/auth/otp/request', ['phone' => '+94771234567'])->assertStatus(202);
+        $code = $this->lastCode();
+        $wrong = $code === '000000' ? '111111' : '000000';
+
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+94771234567', 'code' => $wrong])
+            ->assertStatus(401)->assertJsonPath('code', 'invalid_otp');
+
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+94771234567', 'code' => $code])->assertOk();
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+94771234567', 'code' => $code])->assertStatus(401);
+    }
+
+    public function test_code_dies_after_too_many_wrong_guesses(): void
+    {
+        $this->phoneUser();
+        $this->postJson('/api/v1/auth/otp/request', ['phone' => '+94771234567'])->assertStatus(202);
+        $code = $this->lastCode();
+        $wrong = $code === '000000' ? '111111' : '000000';
+
+        foreach (range(1, (int) config('security.otp.max_attempts')) as $_) {
+            $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+94771234567', 'code' => $wrong])->assertStatus(401);
+        }
+
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+94771234567', 'code' => $code])->assertStatus(401);
+    }
+
+    public function test_expired_code_is_rejected(): void
+    {
+        $this->phoneUser();
+        $this->postJson('/api/v1/auth/otp/request', ['phone' => '+94771234567'])->assertStatus(202);
+        $code = $this->lastCode();
+
+        $this->travel(10)->minutes();
+
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+94771234567', 'code' => $code])->assertStatus(401);
+    }
+
+    public function test_registration_requires_a_mobile_number(): void
+    {
+        $payload = $this->registrationPayload();
+        unset($payload['phone']);
+
+        $this->postJson('/api/v1/auth/register', $payload)->assertStatus(422)->assertJsonValidationErrors('phone');
+    }
+
+    public function test_registration_accepts_local_format_and_stores_e164(): void
+    {
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['phone' => '077 123 4568']))->assertStatus(202);
+
+        $this->assertSame('+94771234568', User::query()->where('email', 'nimal@example.test')->value('phone'));
+    }
+
+    public function test_textlk_sender_posts_the_documented_request(): void
+    {
+        Http::fake(['app.text.lk/*' => Http::response(['status' => 'success'])]);
+
+        (new \App\Shared\Sms\TextLkSmsSender('https://app.text.lk/api/v3', 'tok', 'CeylonRwds'))
+            ->send('+94771234567', 'hello');
+
+        Http::assertSent(fn ($r) => $r->url() === 'https://app.text.lk/api/v3/sms/send'
+            && $r->hasHeader('Authorization', 'Bearer tok')
+            && $r['recipient'] === '94771234567'
+            && $r['sender_id'] === 'CeylonRwds'
+            && $r['message'] === 'hello');
+    }
+}

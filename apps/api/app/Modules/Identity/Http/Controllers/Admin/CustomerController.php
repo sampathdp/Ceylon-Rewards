@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Http\Controllers\Admin;
+
+use App\Modules\Identity\Http\Requests\ListCustomersRequest;
+use App\Modules\Identity\Http\Resources\AdminCustomerResource;
+use App\Modules\Identity\Models\User;
+use App\Shared\Database\Search;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
+
+final class CustomerController
+{
+    public function index(ListCustomersRequest $request): AnonymousResourceCollection
+    {
+        $query = User::query()->customers()->with('customerProfile');
+
+        if (($status = $request->status()) !== null) {
+            $query->where('status', $status->value);
+        }
+        if (($term = $request->search()) !== null) {
+            // Emails are stored lowercase and uniquely indexed: a prefix match is an index range scan.
+            Search::prefix($query, ['email'], mb_strtolower($term));
+        }
+
+        foreach ($request->sorts() as [$column, $direction]) {
+            $query->orderBy($column, $direction);
+        }
+
+        return AdminCustomerResource::collection(
+            $query->orderByDesc('created_at')->orderBy('id')->paginate($request->perPage())->withQueryString(),
+        );
+    }
+
+    public function show(User $customer): AdminCustomerResource
+    {
+        Gate::authorize('viewCustomer', $customer);
+
+        return new AdminCustomerResource($customer->load('customerProfile'));
+    }
+}

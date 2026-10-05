@@ -8,6 +8,18 @@ ErrorDocument 404 /404.html
 AddType application/wasm .wasm
 AddType application/octet-stream .task
 
+# Security headers. The Next.js server sets the same ones from next.config.ts, but a static
+# export has no server, so the Apache host must send them. CSP is report-only (it logs, never
+# blocks) until verified in a browser; see SECURITY-ARCHITECTURE section 8.
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 

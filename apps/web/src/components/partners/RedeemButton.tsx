@@ -6,7 +6,8 @@ import { QrCode, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MembershipCard } from "@/components/membership/MembershipCard";
 
-export function RedeemButton({ partner, discount }: { partner: string; discount: number }) {
+/** `benefit` is the ready-made privilege text, e.g. "15% off" or "Free dessert". */
+export function RedeemButton({ partner, benefit }: { partner: string; benefit: string }) {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -41,7 +42,7 @@ export function RedeemButton({ partner, discount }: { partner: string; discount:
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label={`Redeem ${discount}% at ${partner}`}
+              aria-label={`Redeem ${benefit} at ${partner}`}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md rounded-3xl border border-line-strong bg-[#0b0b0b] p-7"
               initial={{ y: 30, scale: 0.97 }}
@@ -55,7 +56,7 @@ export function RedeemButton({ partner, discount }: { partner: string; discount:
                     Redeem offer
                   </p>
                   <h2 className="mt-2 font-serif text-3xl font-medium">
-                    {discount}% off at {partner}
+                    {benefit} at {partner}
                   </h2>
                 </div>
                 <button
@@ -69,7 +70,8 @@ export function RedeemButton({ partner, discount }: { partner: string; discount:
               </div>
               <MembershipCard side="back" className="mt-6" />
               <p className="mt-5 text-center text-sm text-muted">
-                Show this to the partner to verify your membership. Illustrative offer.
+                Show your own Ceylon Rewards card or QR code to the partner to verify your
+                membership. The card above is an illustration.
               </p>
             </motion.div>
           </motion.div>

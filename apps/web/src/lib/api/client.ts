@@ -33,10 +33,13 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
     method,
     headers: {
       Accept: "application/json",
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      // FormData sets its own multipart boundary header; everything else is JSON.
+      ...(body === undefined || body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
       ...headers,
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   });
 
   if (response.status === 204) return undefined as T;

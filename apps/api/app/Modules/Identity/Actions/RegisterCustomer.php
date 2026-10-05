@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Actions;
+
+use App\Modules\Geography\Models\District;
+use App\Modules\Identity\Enums\UserStatus;
+use App\Modules\Identity\Enums\UserType;
+use App\Modules\Identity\Models\CustomerProfile;
+use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Notifications\AccountAlreadyExists;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+/**
+ * Creates a customer account, or - when the email is already registered - quietly
+ * tells the existing owner instead. The caller gets the same outcome either way,
+ * so registration cannot be used to find out who has an account.
+ *
+ * The account is always created as an unverified, active *customer*: type, status
+ * and verification are set here, never read from the request.
+ */
+final class RegisterCustomer
+{
+    /**
+     * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null}  $data
+     */
+    public function __invoke(array $data): void
+    {
+        $existing = User::query()->where('email', $data['email'])->first();
+
+        if ($existing === null && User::query()->where('phone', $data['phone'])->exists()) {
+            // The number belongs to someone else: same silent outcome, so numbers cannot be probed.
+            Hash::make($data['password']);
+
+            return;
+        }
+
+        if ($existing !== null) {
+            // Same work as a real registration (one password hash) so timing does not reveal the difference.
+            Hash::make($data['password']);
+            $existing->notify(new AccountAlreadyExists);
+
+            return;
+        }
+
+        $user = DB::transaction(function () use ($data): User {
+            $user = (new User)->forceFill([
+                'type' => UserType::Customer,
+                'status' => UserStatus::Active,
+            ])->fill([
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'password' => $data['password'],
+            ]);
+            $user->save();
+
+            $profile = (new CustomerProfile)->forceFill(['user_id' => $user->id, 'user_type' => 'customer'])->fill([
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'],
+                'marketing_opt_in' => (bool) ($data['marketing_opt_in'] ?? false),
+                'consent_version' => config('security.consent_version'),
+                'consented_at' => now(),
+                'district_id' => isset($data['district']) ? District::query()->where('slug', $data['district'])->value('id') : null,
+            ]);
+            $profile->save();
+
+            return $user;
+        });
+
+        $user->sendEmailVerificationNotification();
+    }
+}

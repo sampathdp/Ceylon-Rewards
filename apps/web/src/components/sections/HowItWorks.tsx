@@ -13,7 +13,7 @@ const steps = [
     n: "02",
     subtitle: "Exploration",
     title: "Discover places",
-    body: "Explore over 500+ curated partner dining rooms, boutique hotels, spas, and island retreats with real-time benefit listings.",
+    body: "Explore our curated partner dining rooms, boutique hotels, spas and island retreats, each with its member benefit listed up front.",
   },
   {
     n: "03",

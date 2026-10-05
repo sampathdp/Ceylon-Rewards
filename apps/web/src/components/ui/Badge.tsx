@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
-export function DiscountBadge({ value, className = "" }: { value: number; className?: string }) {
+/** The member benefit pill. `label` is the ready-made text, e.g. "15% privilege". */
+export function DiscountBadge({ label, className = "" }: { label: string; className?: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full bg-gold-gradient px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0a0a0a] shadow-[0_4px_20px_-3px_rgba(212,175,55,0.5)] ring-1 ring-white/30 backdrop-blur-md ${className}`}
     >
       <Sparkles className="size-2.5 fill-black/60 stroke-black/60" />
-      <span>{value}% privilege</span>
+      <span>{label}</span>
     </span>
   );
 }

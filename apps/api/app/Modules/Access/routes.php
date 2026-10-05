@@ -1,0 +1,36 @@
+<?php
+
+use App\Modules\Access\Http\Controllers\AdminMeController;
+use App\Modules\Access\Http\Controllers\AdminUserController;
+use App\Modules\Access\Http\Controllers\AdminUserRoleController;
+use App\Modules\Access\Http\Controllers\RoleController;
+use App\Modules\Identity\Http\Controllers\ChangePasswordController;
+use App\Modules\Identity\Http\Controllers\LoginController;
+use App\Modules\Identity\Http\Controllers\LogoutController;
+use App\Shared\Http\Controllers\CsrfCookieController;
+use App\Shared\Http\RouteGroups;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Admin authentication and RBAC management. Everything is under /api/v1/admin, which
+ * the SurfaceSession middleware maps to the admin cookie, session and guard.
+ */
+Route::prefix('admin')->group(function (): void {
+    Route::prefix('auth')->middleware(RouteGroups::ADMIN_SESSION)->group(function (): void {
+        Route::get('csrf', CsrfCookieController::class)->name('admin.csrf');
+        Route::post('login', LoginController::class)->middleware('throttle:admin-login')->name('admin.login');
+
+        Route::middleware(['auth:admin', 'admin.session'])->group(function (): void {
+            Route::post('logout', LogoutController::class)->name('admin.logout');
+            Route::get('me', AdminMeController::class)->name('admin.me');
+            Route::put('password', ChangePasswordController::class)->middleware('throttle:sensitive')->name('admin.password.change');
+        });
+    });
+
+    Route::middleware(RouteGroups::ADMIN)->group(function (): void {
+        Route::get('users', [AdminUserController::class, 'index'])->middleware('can:users.view')->name('admin.users.index');
+        Route::post('users', [AdminUserController::class, 'store'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.store');
+        Route::put('users/{adminUser}/roles', [AdminUserRoleController::class, 'update'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.roles');
+        Route::get('roles', [RoleController::class, 'index'])->middleware('can:users.view')->name('admin.roles.index');
+    });
+});

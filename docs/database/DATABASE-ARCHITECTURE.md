@@ -1,6 +1,8 @@
 # Ceylon Rewards — Database Architecture
 
-Status: Phase 0 proposal. No migrations exist yet. Column lists are the intended shape, not final DDL.
+> **Superseded in part by Phase 2.** The implemented schema is described in [ERD.md](ERD.md), [DATABASE-DICTIONARY.md](DATABASE-DICTIONARY.md), [INDEX-STRATEGY.md](INDEX-STRATEGY.md) and [STATUS-TRANSITIONS.md](STATUS-TRANSITIONS.md); where this Phase 0 document differs (table names, one `users` table, soft-delete scope, ...), those win. The conventions in section 1 (ids, UTC, money, JSON policy, referential actions) still apply. See ERD.md section 4 "Changes to Phase 0".
+
+Status: Phase 0 proposal (historical). Column lists below are the original intent, not the final DDL.
 Engine: MySQL 8.x, InnoDB, `utf8mb4` / `utf8mb4_0900_ai_ci`, `sql_mode=STRICT_ALL_TABLES`, server time zone UTC.
 
 ---

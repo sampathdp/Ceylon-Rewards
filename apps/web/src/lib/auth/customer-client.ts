@@ -1,0 +1,104 @@
+import { apiFetch } from "@/lib/api/client";
+import type { MyProfile } from "@/lib/account/types";
+
+/**
+ * Browser side of customer authentication and account actions (ADR-0005/0016):
+ * cookie sessions with a double-submit XSRF token. The session cookie is HttpOnly and
+ * never readable here; only the XSRF cookie is, and it is echoed back as a header on
+ * every state-changing request. Every endpoint is "me": nothing here sends a user id.
+ */
+
+export type Customer = {
+  id: string;
+  email: string;
+  email_verified: boolean;
+  first_name: string | null;
+  last_name: string | null;
+};
+
+function xsrfToken(): string {
+  const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+/** Starts the session and receives the XSRF cookie. Safe to call repeatedly. */
+async function ensureCsrf(): Promise<void> {
+  await apiFetch("/auth/csrf", { credentials: "include" });
+}
+
+async function send<T>(
+  method: "POST" | "PATCH" | "PUT" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  await ensureCsrf();
+  return apiFetch<T>(path, {
+    method,
+    body,
+    credentials: "include",
+    headers: { "X-XSRF-TOKEN": xsrfToken() },
+  });
+}
+
+export async function signIn(email: string, password: string): Promise<Customer> {
+  return (await send<{ data: Customer }>("POST", "/auth/login", { email, password })).data;
+}
+
+/** Sends a login code by SMS. The API answers the same whether or not the number has an account. */
+export const requestLoginCode = (phone: string) => send("POST", "/auth/otp/request", { phone });
+
+export async function verifyLoginCode(phone: string, code: string): Promise<Customer> {
+  return (await send<{ data: Customer }>("POST", "/auth/otp/verify", { phone, code })).data;
+}
+
+export async function signOut(): Promise<void> {
+  await send("POST", "/auth/logout");
+}
+
+export type RegistrationInput = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  password: string;
+  password_confirmation: string;
+  terms_accepted: boolean;
+  marketing_opt_in: boolean;
+};
+
+/** The API answers identically whether or not the email was already registered. */
+export const register = (input: RegistrationInput) => send("POST", "/auth/register", input);
+
+export const requestPasswordReset = (email: string) =>
+  send("POST", "/auth/forgot-password", { email });
+
+export const resetPassword = (input: {
+  token: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+}) => send("POST", "/auth/reset-password", input);
+
+export const resendVerification = () => send("POST", "/auth/email/verification-notification");
+
+export const updateProfile = async (input: {
+  first_name: string;
+  last_name: string;
+  phone: string | null;
+}): Promise<MyProfile> => (await send<{ data: MyProfile }>("PATCH", "/me", input)).data;
+
+export const uploadPhoto = (file: File) => {
+  const form = new FormData();
+  form.append("photo", file);
+  return send("POST", "/me/photo", form);
+};
+
+export const removePhoto = () => send("DELETE", "/me/photo");
+
+export const requestEmailChange = (input: { email: string; current_password: string }) =>
+  send("POST", "/me/email", input);
+
+/** A fresh QR credential. Showing one retires the previous one, so call it only when the member asks. */
+export async function issueQr(): Promise<string> {
+  return (await send<{ data: { qr_payload: string } }>("POST", "/me/card/qr")).data.qr_payload;
+}
