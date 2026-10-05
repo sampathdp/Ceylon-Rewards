@@ -19,7 +19,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
@@ -62,3 +62,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(static fn () => true);
         ProblemRenderer::register($exceptions);
     })->create();
+
+// Shared hosting keeps secrets outside the web root: <home>/domains/envs/ceylon_rewards.env, beside
+// <home>/domains/<site>/public_html/backend. When that file exists it replaces backend/.env, so a
+// deploy never overwrites production settings and the file is never reachable by URL.
+$hostedEnv = dirname(__DIR__, 4).'/envs/ceylon_rewards.env';
+if (is_file($hostedEnv)) {
+    $app->useEnvironmentPath(dirname($hostedEnv));
+    $app->loadEnvironmentFrom(basename($hostedEnv));
+}
+
+return $app;
