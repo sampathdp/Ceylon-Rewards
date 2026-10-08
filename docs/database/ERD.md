@@ -264,6 +264,10 @@ erDiagram
     users ||--o{ admin_profiles : "user_id+user_type"
     users |o--o{ audit_logs : "actor_user_id"
     users |o--o{ authentication_events : "user_id"
+    users |o--o{ card_assignments : "assigned_by_user_id"
+    users |o--o{ card_assignments : "unassigned_by_user_id"
+    users |o--o{ card_batches : "created_by_user_id"
+    users |o--o{ card_batches : "exported_by_user_id"
     users |o--o{ contact_messages : "handled_by_user_id"
     districts |o--o{ customer_profiles : "district_id"
     media_files |o--o{ customer_profiles : "photo_media_file_id"
@@ -283,6 +287,12 @@ erDiagram
         bigint id PK
     }
     authentication_events {
+        bigint id PK
+    }
+    card_assignments {
+        bigint id PK
+    }
+    card_batches {
         bigint id PK
     }
     contact_messages {
@@ -484,7 +494,8 @@ erDiagram
         bigint recorded_by_user_id FK
         timestamp created_at
     }
-    memberships ||--o{ membership_cards : "membership_id"
+    memberships ||--o{ card_assignments : "membership_id"
+    memberships |o--o{ membership_cards : "membership_id"
     membership_plans ||--o{ membership_plan_benefits : "membership_plan_id"
     memberships ||--o{ membership_renewals : "membership_id"
     membership_plans ||--o{ membership_renewals : "membership_plan_id"
@@ -493,6 +504,9 @@ erDiagram
     memberships ||--o{ membership_status_history : "membership_id"
     customer_profiles ||--o{ memberships : "customer_id"
     membership_plans ||--o{ memberships : "membership_plan_id"
+    card_assignments {
+        bigint id PK
+    }
     membership_cards {
         bigint id PK
     }
@@ -512,6 +526,7 @@ erDiagram
         bigint id PK
         char_26_ public_id UK
         bigint membership_id FK
+        bigint card_batch_id FK
         varchar_10_ kind
         char_16_ card_number UK
         char_64_ credential_hash UK
@@ -521,6 +536,7 @@ erDiagram
         bigint replaced_by_card_id FK
         datetime issued_at
         datetime activated_at
+        datetime assigned_at
         timestamp created_at
         timestamp updated_at
     }
@@ -535,10 +551,46 @@ erDiagram
         varchar_500_ reason
         timestamp created_at
     }
+    card_batches {
+        bigint id PK
+        char_26_ public_id UK
+        varchar_30_ batch_code UK
+        int quantity
+        int generated_count
+        varchar_120_ manufacturer
+        varchar_1000_ notes
+        varchar_20_ status
+        bigint created_by_user_id FK
+        datetime exported_at
+        bigint exported_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    card_assignments {
+        bigint id PK
+        bigint membership_card_id FK
+        bigint membership_id FK
+        tinyint open_slot
+        datetime assigned_at
+        datetime unassigned_at
+        bigint assigned_by_user_id FK
+        bigint unassigned_by_user_id FK
+        varchar_20_ end_reason
+        varchar_500_ reason
+        timestamp created_at
+        timestamp updated_at
+    }
+    users |o--o{ card_assignments : "assigned_by_user_id"
+    membership_cards ||--o{ card_assignments : "membership_card_id"
+    memberships ||--o{ card_assignments : "membership_id"
+    users |o--o{ card_assignments : "unassigned_by_user_id"
+    users |o--o{ card_batches : "created_by_user_id"
+    users |o--o{ card_batches : "exported_by_user_id"
     users |o--o{ membership_card_events : "actor_user_id"
     membership_cards ||--o{ membership_card_events : "membership_card_id"
     membership_cards |o--o{ membership_card_events : "related_card_id"
-    memberships ||--o{ membership_cards : "membership_id"
+    card_batches |o--o{ membership_cards : "card_batch_id"
+    memberships |o--o{ membership_cards : "membership_id"
     membership_cards |o--o{ membership_cards : "replaced_by_card_id"
     membership_cards |o--o{ verification_logs : "membership_card_id"
     users {

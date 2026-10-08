@@ -15,7 +15,7 @@ use App\Modules\Membership\Models\Membership;
 
 final class CardAssignmentController
 {
-    private const WITH = ['membership:id,public_id,membership_number,customer_id', 'membership.customer:id', 'membership.customer.customerProfile:user_id,first_name,last_name', 'batch:id,public_id,batch_code'];
+    private const WITH = ['membership:id,public_id,membership_number,customer_id', 'membership.customer:user_id,first_name,last_name', 'batch:id,public_id,batch_code'];
 
     public function assign(AssignCardRequest $request, MembershipCard $card, AssignCard $assign): CardAdminResource
     {

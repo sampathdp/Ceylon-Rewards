@@ -31,7 +31,7 @@ class GenerateDatabaseDocs extends Command
         'Authorization' => ['roles', 'permissions', 'role_permissions', 'user_roles'],
         'Media' => ['media_files'],
         'Membership' => ['membership_plans', 'membership_plan_benefits', 'memberships', 'membership_status_history', 'membership_renewals'],
-        'Cards' => ['membership_cards', 'membership_card_events'],
+        'Cards' => ['membership_cards', 'membership_card_events', 'card_batches', 'card_assignments'],
         'Partners' => ['partner_categories', 'partners', 'partner_category_assignments', 'partner_locations', 'partner_location_hours', 'partner_contacts', 'partner_social_links', 'partner_gallery_media'],
         'Discounts' => ['partner_discounts', 'partner_discount_locations', 'discount_rules'],
         'Offers' => ['partner_offers', 'special_offers', 'special_offer_partners', 'offer_media'],

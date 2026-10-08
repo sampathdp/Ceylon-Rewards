@@ -20,6 +20,9 @@ class CardBatch extends Model
 
     protected $table = 'card_batches';
 
+    /** Mirrors the column defaults so a freshly created batch is complete without a reload. @var array<string, mixed> */
+    protected $attributes = ['status' => 'generated', 'generated_count' => 0];
+
     /** @var list<string> */
     protected $fillable = ['batch_code', 'quantity', 'generated_count', 'manufacturer', 'notes'];
 

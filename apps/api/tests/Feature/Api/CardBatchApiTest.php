@@ -36,9 +36,13 @@ class CardBatchApiTest extends TestCase
         $this->membership = Membership::factory()->create(['customer_id' => $this->customer->id]);
     }
 
+    private ?User $signedInAdmin = null;
+
     private function asAdmin(string $role = 'admin'): static
     {
-        return $this->actingAsAdmin($this->admin($role));
+        $this->signedInAdmin = $this->admin($role);
+
+        return $this->actingAsAdmin($this->signedInAdmin);
     }
 
     /** @return array{0: TestResponse, 1: string} the create response and the export ticket */
@@ -70,8 +74,15 @@ class CardBatchApiTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->flushSession();
 
-        return $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.random_int(1, 250)])
+        $result = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.random_int(1, 250)])
             ->postJson('/api/v1/verify', ['token' => $token])->json('data.result');
+
+        // The public scan ran without a session; restore the admin so the test can keep acting.
+        if ($this->signedInAdmin !== null) {
+            $this->actingAsAdmin($this->signedInAdmin);
+        }
+
+        return $result;
     }
 
     // --- generation ----------------------------------------------------------------------------------

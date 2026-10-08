@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Gate;
 final class CardController
 {
     private const WITH = [
-        'membership:id,public_id,membership_number,customer_id', 'membership.customer:id', 'membership.customer.customerProfile:user_id,first_name,last_name',
+        'membership:id,public_id,membership_number,customer_id', 'membership.customer:user_id,first_name,last_name',
         'replacedBy:id,public_id', 'batch:id,public_id,batch_code',
     ];
 
@@ -76,7 +76,7 @@ final class CardController
             'assignments' => CardAssignmentResource::collection($assignments)->resolve(),
             'events' => $events->map(static fn ($e): array => [
                 'event' => $e->event->value, 'from_status' => $e->from_status?->value, 'to_status' => $e->to_status?->value,
-                'reason' => $e->reason, 'at' => $e->created_at?->toIso8601ZuluString(),
+                'reason' => $e->reason, 'at' => $e->created_at->toIso8601ZuluString(),
             ])->all(),
         ]]);
     }

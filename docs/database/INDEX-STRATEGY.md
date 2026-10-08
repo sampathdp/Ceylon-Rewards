@@ -38,6 +38,10 @@ Every secondary index in the schema is listed here with the query it exists for.
 | `idx_membership_status_history_membership_time` | `membership_status_history` | `membership_id, created_at` | A membership's timeline in the admin view. |
 | `idx_membership_renewals_membership_time` | `membership_renewals` | `membership_id, purchased_at` | Purchase/renewal history of a membership, latest first. |
 | `idx_membership_card_events_card_time` | `membership_card_events` | `membership_card_id, created_at` | A card's lifecycle timeline. |
+| `idx_membership_cards_status` | `membership_cards` | `status` | Card counts per status and the admin card list filtered by status (including UNASSIGNED stock). |
+| `idx_card_batches_status` | `card_batches` | `status` | Batch list filtered by production stage. |
+| `idx_card_assignments_membership_time` | `card_assignments` | `membership_id, assigned_at` | Which cards a membership has held, latest first; covers the membership FK. |
+| `idx_card_assignments_time` | `card_assignments` | `assigned_at` | Recent assignment activity across all cards. |
 
 Unique constraints that double as lookups: `uq_membership_cards_credential` (**the verification hot path**: `WHERE credential_hash = SHA2(token)` is a single unique seek), `uq_membership_cards_number` (support lookups by printed number), `uq_memberships_number`.
 

@@ -8,8 +8,14 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Models\Membership;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** One stretch of time a card was held by a membership. Closed (never deleted) when the card leaves it. */
+/**
+ * One stretch of time a card was held by a membership. Closed (never deleted) when the card leaves it.
+ *
+ * @property Carbon $assigned_at
+ * @property Carbon|null $unassigned_at
+ */
 class CardAssignment extends Model
 {
     protected $table = 'card_assignments';

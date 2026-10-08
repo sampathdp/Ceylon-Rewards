@@ -32,7 +32,7 @@ class CardAdminResource extends JsonResource
             'membership' => $this->whenLoaded('membership', fn () => $this->membership === null ? null : [
                 'id' => $this->membership->public_id,
                 'membership_number' => $this->membership->membership_number,
-                'member_name' => $this->membership->relationLoaded('customer') ? $this->membership->customer->customerProfile?->fullName() : null,
+                'member_name' => $this->membership->relationLoaded('customer') ? $this->membership->customer->fullName() : null,
             ]),
             'replaced_by' => $this->whenLoaded('replacedBy', fn () => $this->replacedBy?->public_id),
         ];

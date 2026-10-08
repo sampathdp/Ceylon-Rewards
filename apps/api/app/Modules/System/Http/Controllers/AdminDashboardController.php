@@ -35,6 +35,7 @@ final class AdminDashboardController
             ->where('verified_at', '>=', $now->copy()->subDays(7))
             ->selectRaw('result, COUNT(*) AS total, SUM(verified_at >= ?) AS last_day', [$now->copy()->subDay()])
             ->groupBy('result')
+            ->toBase()
             ->get();
 
         return response()->json(['data' => [
@@ -67,7 +68,7 @@ final class AdminDashboardController
             'verifications' => [
                 'last_24h' => (int) $scans->sum('last_day'),
                 'last_7d' => (int) $scans->sum('total'),
-                'valid_last_7d' => (int) ($scans->firstWhere('result', VerificationResult::Valid)?->total ?? 0),
+                'valid_last_7d' => (int) ($scans->firstWhere('result', VerificationResult::Valid->value)->total ?? 0),
             ],
         ]]);
     }
