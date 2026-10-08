@@ -78,6 +78,16 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }, ...mediaPatterns()],
   },
+  // Same-origin admin panel: the admin app (basePath /admin) runs separately and is proxied here.
+  ...(!isExport && {
+    async rewrites() {
+      const admin = (process.env.ADMIN_ORIGIN ?? "http://localhost:3001").replace(/\/+$/, "");
+      return [
+        { source: "/admin", destination: `${admin}/admin` },
+        { source: "/admin/:path*", destination: `${admin}/admin/:path*` },
+      ];
+    },
+  }),
   // Response headers need a server; the static export gets the same ones from public/.htaccess.
   ...(!isExport && {
     async headers() {

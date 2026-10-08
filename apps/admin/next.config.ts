@@ -20,6 +20,8 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Served under /admin on the same origin as the customer site (web rewrites /admin/* here).
+  basePath: "/admin",
   poweredByHeader: false,
   async headers() {
     return [

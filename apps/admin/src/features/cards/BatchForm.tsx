@@ -24,7 +24,7 @@ export function BatchForm({ maxQuantity }: { maxQuantity: number }) {
           again. The download link works for 30 minutes and only for you. If you lose the file,
           generate a new batch.
         </p>
-        <form action={`/card-batches/${batch.id}/export`} method="post">
+        <form action={`/admin/card-batches/${batch.id}/export`} method="post">
           <input type="hidden" name="ticket" value={ticket} />
           <Button type="submit">Download {batch.batch_code}.csv</Button>
         </form>
