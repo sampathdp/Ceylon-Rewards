@@ -56,6 +56,17 @@ export async function requireSession(): Promise<AdminSession> {
   return session;
 }
 
+/**
+ * Page-level guard: sign-in required, then the named permission. Hiding a nav item is not
+ * access control; the API still enforces every ability, this just avoids rendering a page
+ * the user cannot use.
+ */
+export async function requirePermission(permission: Permission): Promise<AdminSession> {
+  const session = await requireSession();
+  if (!can(session, permission)) redirect("/forbidden");
+  return session;
+}
+
 export function can(session: Pick<AdminSession, "permissions">, permission: Permission): boolean {
   return session.permissions.includes(permission);
 }

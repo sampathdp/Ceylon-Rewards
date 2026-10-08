@@ -13,6 +13,7 @@ namespace App\Modules\Verification\Enums;
  *  EXPIRED       the membership term has ended
  *  SUSPENDED     the membership was suspended
  *  CARD_INVALID  the card is blocked, lost, replaced or not yet activated
+ *  UNASSIGNED    a manufactured card nobody has been given yet (carries nothing about anyone)
  *  INVALID       unknown, malformed, or otherwise not a usable credential
  */
 enum VerificationDisplay: string
@@ -21,6 +22,7 @@ enum VerificationDisplay: string
     case Expired = 'expired';
     case Suspended = 'suspended';
     case CardInvalid = 'card_invalid';
+    case Unassigned = 'unassigned';
     case Invalid = 'invalid';
 
     public function headline(): string
@@ -30,6 +32,7 @@ enum VerificationDisplay: string
             self::Expired => 'MEMBERSHIP EXPIRED',
             self::Suspended => 'MEMBERSHIP SUSPENDED',
             self::CardInvalid => 'CARD INVALID',
+            self::Unassigned => 'CARD NOT ACTIVATED',
             self::Invalid => 'VERIFICATION INVALID',
         };
     }

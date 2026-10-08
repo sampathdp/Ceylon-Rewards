@@ -22,3 +22,4 @@ All ADRs below are **Proposed** (Phase 0) until the owner approves them.
 | [0014](ADR-0014-toolchain-versions.md) | Toolchain versions and Phase 1 scope decisions |
 | [0015](ADR-0015-single-users-table-with-enforced-types.md) | One `users` table; account type enforced by the database (amends 0005, 0006) |
 | [0016](ADR-0016-authentication-implementation.md) | Phase 3 auth implementation: surfaces, guards, sessions, RBAC, known gaps |
+| [0017](ADR-0017-card-batches-and-assignment.md) | Pre-manufactured card batches, unassigned cards, assignment history (extends 0008) |

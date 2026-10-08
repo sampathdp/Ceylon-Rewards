@@ -10,6 +10,7 @@ use App\Modules\Cards\Enums\CardKind;
 use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Cards\Models\MembershipCardEvent;
+use App\Modules\Cards\Support\CardAssignments;
 use App\Modules\Cards\Support\CardCredentials;
 use App\Modules\Identity\Models\User;
 use App\Shared\Http\Problems\ProblemException;
@@ -21,15 +22,18 @@ use Illuminate\Support\Facades\DB;
  * new secret becomes ACTIVE, so there is never a moment with two working physical cards
  * and the old secret stops verifying on the very next scan. Digital cards are not
  * replaced by staff: the member re-issues their own QR.
+ *
+ * With `$stock` the successor is an already manufactured UNASSIGNED card instead of a freshly
+ * minted one; its URL is already printed, so no secret is returned for it.
  */
 final class ReplacePhysicalCard
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    /** @return array{card: MembershipCard, token: string} */
-    public function __invoke(User $actor, MembershipCard $old, ?string $reason = null): array
+    /** @return array{card: MembershipCard, token: string|null} */
+    public function __invoke(User $actor, MembershipCard $old, ?string $reason = null, ?MembershipCard $stock = null): array
     {
-        return DB::transaction(function () use ($actor, $old, $reason): array {
+        return DB::transaction(function () use ($actor, $old, $reason, $stock): array {
             $locked = MembershipCard::query()->with('membership')->lockForUpdate()->findOrFail($old->id);
 
             if ($locked->kind !== CardKind::Physical) {
@@ -39,13 +43,25 @@ final class ReplacePhysicalCard
                 throw ProblemException::conflict('invalid_status_transition', "A {$locked->status->value} card cannot be replaced.");
             }
 
-            $credential = CardCredentials::generate();
-            // Created PENDING so it does not collide with the old card while that one is still the active physical card.
-            $new = IssuePhysicalCard::insert($locked->membership, CardKind::Physical, CardStatus::Pending, $credential);
+            if ($stock !== null) {
+                $new = MembershipCard::query()->lockForUpdate()->findOrFail($stock->id);
+                if ($new->kind !== CardKind::Physical || $new->status !== CardStatus::Unassigned) {
+                    throw ProblemException::conflict('card_not_assignable', 'The replacement must be an unassigned physical card.');
+                }
+                $token = null;
+            } else {
+                $credential = CardCredentials::generate();
+                // Created PENDING so it does not collide with the old card while that one is still the active physical card.
+                $new = IssuePhysicalCard::insert($locked->membership, CardKind::Physical, CardStatus::Pending, $credential);
+                $token = $credential['token'];
+            }
 
             $from = $locked->status;
             $locked->forceFill(['status' => CardStatus::Replaced, 'replaced_by_card_id' => $new->id])->save();
-            $new->forceFill(['status' => CardStatus::Active, 'activated_at' => now()])->save();
+            $new->forceFill(['membership_id' => $locked->membership_id, 'status' => CardStatus::Active, 'activated_at' => $new->activated_at ?? now(), 'assigned_at' => now()])->save();
+
+            CardAssignments::close($locked, $actor, 'replaced');
+            CardAssignments::open($new, (int) $locked->membership_id, $actor, 'Replacement card');
 
             MembershipCardEvent::create([
                 'membership_card_id' => $locked->id, 'event' => CardEventType::Replaced, 'from_status' => $from, 'to_status' => CardStatus::Replaced,
@@ -57,7 +73,7 @@ final class ReplacePhysicalCard
             ]);
             $this->audit->record('card.replaced', $locked, ['status' => $from->value], ['status' => 'replaced', 'replacement' => $new->public_id, 'reason' => $reason], $actor);
 
-            return ['card' => $new, 'token' => $credential['token']];
+            return ['card' => $new, 'token' => $token];
         });
     }
 }

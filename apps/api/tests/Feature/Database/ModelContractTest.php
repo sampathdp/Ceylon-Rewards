@@ -38,7 +38,7 @@ class ModelContractTest extends TestCase
     {
         $tables = array_map(fn (string $class) => (new $class)->getTable(), $this->models());
 
-        $this->assertCount(39, $tables);
+        $this->assertCount(41, $tables);
         foreach ($tables as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} does not exist");
         }

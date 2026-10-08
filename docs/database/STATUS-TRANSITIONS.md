@@ -32,7 +32,7 @@ Table `membership_cards`. History in `membership_card_events`. A membership has 
 - `lost` → `replaced`
 - `replaced` → *(terminal)*
 
-Notes: `pending` = issued/printed, not yet activated by the member. `blocked` is reversible (suspected misuse, found card). `lost` is never reactivated; the member gets a replacement and the old card becomes `replaced` pointing to it. Replacement is one transaction: new card created `pending` → old `replaced` (+link) → new `active`. The membership status is unaffected throughout. A card verifies as valid only if it is `active` **and** its membership is currently entitled.
+Notes: `unassigned` = manufactured in a batch, held by no membership (`membership_id` is NULL exactly when the status is `unassigned`, CHECK). It only moves to `active` (assign), and an `active` card can return to `unassigned` (unassign); every holder is kept in `card_assignments`. `pending` = issued/printed, not yet activated by the member. `blocked` is reversible (suspected misuse, found card). `lost` is never reactivated; the member gets a replacement and the old card becomes `replaced` pointing to it. Replacement is one transaction: new card created `pending` → old `replaced` (+link) → new `active`. The membership status is unaffected throughout. A card verifies as valid only if it is `active` **and** its membership is currently entitled.
 
 ### PartnerStatus
 

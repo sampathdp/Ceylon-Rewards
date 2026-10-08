@@ -120,7 +120,7 @@ class CardAdminApiTest extends TestCase
         $this->assertStringNotContainsString($token, $show);
         $this->assertStringNotContainsString($card->credential_hash, $show);
         $this->assertStringNotContainsString('holder@example.test', $show);
-        $this->assertStringNotContainsString('Kamal', $show);
+        $this->assertStringContainsString('Kamal Silva', $show); // staff see who holds the card, nothing more
 
         $this->assertTrue(MembershipCardEvent::query()->where('event', CardEventType::Issued)->where('membership_card_id', $card->id)->exists());
         $this->assertTrue(AuditLog::query()->where('action', 'card.issued')->exists());
@@ -279,7 +279,7 @@ class CardAdminApiTest extends TestCase
 
     // --- list ----------------------------------------------------------------------------------------
 
-    public function test_card_list_filters_and_exposes_no_customer_data(): void
+    public function test_card_list_filters_and_exposes_no_private_customer_data(): void
     {
         $other = Membership::factory()->create(['customer_id' => $this->customer('b@example.test')->id]);
         $a = MembershipCard::factory()->physical()->active()->create(['membership_id' => $this->membership->id]);
@@ -293,11 +293,11 @@ class CardAdminApiTest extends TestCase
         $this->assertSame([$b->public_id], $ids($this->getJson('/api/v1/admin/cards?status=pending')));
         $this->assertSame([$a->public_id], $ids($this->getJson('/api/v1/admin/cards?q='.substr($a->card_number, 0, 8))));
         $this->getJson('/api/v1/admin/cards?status=hacked')->assertUnprocessable();
-        $this->getJson('/api/v1/admin/cards?q=abc')->assertUnprocessable();
+        $this->assertSame([$a->public_id], $ids($this->getJson('/api/v1/admin/cards?q=Kamal'))); // by holder name
         $this->getJson('/api/v1/admin/cards?q=%25%25%25%25')->assertUnprocessable();
 
         $body = (string) $this->getJson('/api/v1/admin/cards')->getContent();
-        foreach (['holder@example.test', 'Kamal', 'credential_hash', 'password'] as $private) {
+        foreach (['holder@example.test', 'credential_hash', 'password'] as $private) {
             $this->assertStringNotContainsString($private, $body);
         }
         $this->assertDoesNotMatchRegularExpression('/"(id|membership_id)":\s*\d+/', $body);

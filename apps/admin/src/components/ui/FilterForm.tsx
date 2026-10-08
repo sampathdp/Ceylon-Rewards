@@ -1,0 +1,70 @@
+import Link from "next/link";
+
+export type FilterInput = {
+  name: string;
+  label: string;
+  type?: "text" | "date" | "select";
+  placeholder?: string;
+  options?: readonly string[];
+};
+
+type Props = {
+  basePath: string;
+  inputs: FilterInput[];
+  values: Record<string, string | undefined>;
+};
+
+const control =
+  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
+
+/** A GET form: filters live in the URL so a filtered view can be shared or bookmarked. */
+export function FilterForm({ basePath, inputs, values }: Props) {
+  const active = inputs.some((input) => values[input.name]);
+
+  return (
+    <form method="get" action={basePath} className="mb-4 flex flex-wrap items-end gap-3">
+      {inputs.map((input) => (
+        <div key={input.name} className="min-w-40 flex-1 space-y-1">
+          <label htmlFor={`filter-${input.name}`} className="block text-xs text-muted">
+            {input.label}
+          </label>
+          {input.type === "select" ? (
+            <select
+              id={`filter-${input.name}`}
+              name={input.name}
+              defaultValue={values[input.name] ?? ""}
+              className={control}
+            >
+              <option value="">Any</option>
+              {input.options?.map((option) => (
+                <option key={option} value={option}>
+                  {option.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id={`filter-${input.name}`}
+              name={input.name}
+              type={input.type ?? "text"}
+              defaultValue={values[input.name] ?? ""}
+              placeholder={input.placeholder}
+              className={control}
+            />
+          )}
+        </div>
+      ))}
+      <button
+        type="submit"
+        className="rounded-md border border-border bg-elevated px-4 py-2 text-sm"
+      >
+        Apply
+      </button>
+      {active && (
+        <Link href={basePath} prefetch={false} className="py-2 text-sm text-muted underline">
+          Clear
+        </Link>
+      )}
+    </form>
+  );
+}

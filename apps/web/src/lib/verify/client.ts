@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 
 /** The one thing the verification API returns (docs/api/ENDPOINTS.md). Headlines come from the server. */
 export type Verdict = {
-  result: "active" | "expired" | "suspended" | "card_invalid" | "invalid";
+  result: "active" | "expired" | "suspended" | "card_invalid" | "unassigned" | "invalid";
   valid: boolean;
   headline: string;
   member: null | {

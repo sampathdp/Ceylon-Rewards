@@ -87,6 +87,10 @@ final class VerifyCardCredential
             return new VerificationOutcome(VerificationDisplay::Invalid, VerificationResult::NotFound, null);
         }
 
+        if ($card->status === CardStatus::Unassigned) {
+            return new VerificationOutcome(VerificationDisplay::Unassigned, VerificationResult::CardNotActive, $card);
+        }
+
         if ($card->status !== CardStatus::Active) {
             // blocked, lost, replaced, or pending: the printed or shown credential is no longer good
             return new VerificationOutcome(VerificationDisplay::CardInvalid, VerificationResult::CardNotActive, $card);

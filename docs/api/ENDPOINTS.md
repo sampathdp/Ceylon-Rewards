@@ -21,7 +21,7 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | GET | `/api/v1/public/categories` | public | Active partner categories with their active-partner counts. |
 | GET | `/api/v1/public/districts` | public | Districts that have an active outlet of an active partner. |
 | GET | `/api/v1/public/offers` | public | Offers running now (status active, inside date window, partner active). Filters `partner` (slug), `featured`. |
-| POST | `/api/v1/verify` | public | Verify a card: body `{token, via?: qr\|nfc}`. Always 200 with one of five verdicts; `member` details only for ACTIVE. Strictly rate limited, never cached, no session. |
+| POST | `/api/v1/verify` | public | Verify a card: body `{token, via?: qr\|nfc}`. Always 200 with one of six verdicts (the sixth, `unassigned`, is a manufactured card nobody holds yet); `member` details only for ACTIVE. Strictly rate limited, never cached, no session. |
 | GET | `/api/v1/verify/photo/{media}` | public (signed, 2 min) | The member photo shown with an ACTIVE verdict; only the current profile photo is reachable. |
 | GET | `/api/v1/public/membership-plans` | public | Plans on sale (not paginated: a handful of rows). |
 | GET | `/api/v1/auth/csrf` | public | Start the customer session and set the XSRF cookie. |
@@ -81,13 +81,22 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | POST | `/api/v1/admin/memberships/{membership}/renewals` | `memberships.renew` | Renew (extend by one plan term). |
 | POST | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Suspend a membership. |
 | DELETE | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Lift a suspension. |
-| GET | `/api/v1/admin/cards` | `cards.view` | List cards. Filters `status`, `kind`, `q` (card number prefix). No customer details, no credentials. |
+| GET | `/api/v1/admin/card-batches` | `cards.view` | Manufactured card batches, paginated. |
+| POST | `/api/v1/admin/card-batches` | `cards.batch` | Generate a batch of UNASSIGNED physical cards in one transaction. Body `{quantity, manufacturer?, notes?}`. Returns the batch plus a one-time `export_ticket`. |
+| GET | `/api/v1/admin/card-batches/{batch}` | `cards.view` | One batch. |
+| POST | `/api/v1/admin/card-batches/{batch}/export` | `cards.export` | Manufacturer CSV (card number, URL for QR and NFC, status). Body `{ticket}`; works once, for the generating admin, 30 minutes. Audited. |
+| GET | `/api/v1/admin/cards/summary` | `cards.view` | Card counts per status. |
+| GET | `/api/v1/admin/cards/{card}/history` | `cards.view` | Holders (assignments) and lifecycle events of a card. |
+| POST | `/api/v1/admin/cards/{card}/assign` | `cards.assign` | Give an UNASSIGNED card to an existing membership. Body `{membership, reason?}`. |
+| POST | `/api/v1/admin/cards/{card}/unassign` | `cards.assign` | Take an ACTIVE card back; it becomes UNASSIGNED, history kept. |
+| GET | `/api/v1/admin/cards` | `cards.view` | List cards. Filters `status`, `kind`, `batch`, `q` (card number, membership number, holder name or phone; prefix match). Holder name for staff only; no credentials, no token search. |
 | GET | `/api/v1/admin/cards/{card}` | `cards.view` | One card. |
 | POST | `/api/v1/admin/memberships/{membership}/cards` | `cards.replace` | Issue the physical card; the QR and NFC addresses are returned once. |
-| POST | `/api/v1/admin/cards/{card}/replacement` | `cards.replace` | Replace a physical card: the old one becomes REPLACED, a new secret is returned once. |
+| POST | `/api/v1/admin/cards/{card}/replacement` | `cards.replace` | Replace a physical card: the old one becomes REPLACED. A new secret is returned once, or pass `replacement_card` (an UNASSIGNED card, needs `cards.assign`) to use a manufactured one. |
 | POST | `/api/v1/admin/cards/{card}/block` | `cards.block` | Block a card (takes effect on the next scan). |
 | DELETE | `/api/v1/admin/cards/{card}/block` | `cards.block` | Unblock a blocked card. |
 | POST | `/api/v1/admin/cards/{card}/lost` | `cards.block` | Mark a card lost. |
+| GET | `/api/v1/admin/dashboard` | `dashboard.view` | Headline counts for the admin home: customers, memberships (incl. expiring in 30 days), cards by status, partners, offers, scans in the last 24 hours and 7 days. Counts only, no personal data. |
 | GET | `/api/v1/admin/audit-logs` | `audit-logs.view` | Audit trail, cursor-paginated. Filters `action`, `subject_type`, `actor`, `from`, `to`. |
 | GET | `/api/v1/admin/verification-logs` | `verification-logs.view` | Card verification attempts, cursor-paginated. Filters `result`, `channel`, `partner`, `from`, `to`. |
 

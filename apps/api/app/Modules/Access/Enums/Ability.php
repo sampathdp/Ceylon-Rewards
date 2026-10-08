@@ -36,6 +36,9 @@ enum Ability: string
     case CardsView = 'cards.view';
     case CardsBlock = 'cards.block';
     case CardsReplace = 'cards.replace';
+    case CardsAssign = 'cards.assign';
+    case CardsBatch = 'cards.batch';
+    case CardsExport = 'cards.export';
 
     case OffersView = 'offers.view';
     case OffersCreate = 'offers.create';

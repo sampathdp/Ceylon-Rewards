@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property CardStatus $status
  * @property Carbon $issued_at
  * @property Carbon|null $activated_at
+ * @property Carbon|null $assigned_at
  */
 #[UseFactory(MembershipCardFactory::class)]
 class MembershipCard extends Model
@@ -34,7 +35,7 @@ class MembershipCard extends Model
     protected $table = 'membership_cards';
 
     /** @var list<string> */
-    protected $fillable = ['membership_id', 'card_number', 'credential_hash', 'credential_hint', 'issued_at', 'activated_at', 'replaced_by_card_id'];
+    protected $fillable = ['membership_id', 'card_batch_id', 'card_number', 'credential_hash', 'credential_hint', 'issued_at', 'activated_at', 'assigned_at', 'replaced_by_card_id'];
 
     /** @var list<string> */
     protected $hidden = ['credential_hash'];
@@ -46,6 +47,7 @@ class MembershipCard extends Model
             'status' => CardStatus::class,
             'issued_at' => 'datetime',
             'activated_at' => 'datetime',
+            'assigned_at' => 'datetime',
         ];
     }
 
@@ -53,6 +55,18 @@ class MembershipCard extends Model
     public function membership(): BelongsTo
     {
         return $this->belongsTo(Membership::class, 'membership_id');
+    }
+
+    /** @return BelongsTo<CardBatch, $this> */
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(CardBatch::class, 'card_batch_id');
+    }
+
+    /** @return HasMany<CardAssignment, $this> */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(CardAssignment::class, 'membership_card_id');
     }
 
     /** @return BelongsTo<MembershipCard, $this> */

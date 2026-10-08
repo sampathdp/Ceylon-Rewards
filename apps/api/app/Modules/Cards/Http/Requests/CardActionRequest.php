@@ -31,7 +31,7 @@ class CardActionRequest extends ApiFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['reason' => ['nullable', 'string', 'max:500']];
+        return ['reason' => ['nullable', 'string', 'max:500'], 'replacement_card' => ['nullable', 'string', 'size:26']];
     }
 
     public function reason(): ?string
@@ -39,5 +39,13 @@ class CardActionRequest extends ApiFormRequest
         $reason = $this->validated('reason');
 
         return is_string($reason) ? $reason : null;
+    }
+
+    /** Public id of a manufactured UNASSIGNED card to use as the replacement (replace only). */
+    public function replacementCard(): ?string
+    {
+        $id = $this->validated('replacement_card');
+
+        return is_string($id) && $id !== '' ? $id : null;
     }
 }

@@ -17,4 +17,6 @@ enum CardEventType: string
     case MarkedLost = 'marked_lost';
     case Replaced = 'replaced';
     case CredentialRotated = 'credential_rotated';
+    case Assigned = 'assigned';
+    case Unassigned = 'unassigned';
 }

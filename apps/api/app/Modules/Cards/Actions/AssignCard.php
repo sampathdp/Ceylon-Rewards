@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Cards\Actions;
+
+use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Cards\Enums\CardEventType;
+use App\Modules\Cards\Enums\CardKind;
+use App\Modules\Cards\Enums\CardStatus;
+use App\Modules\Cards\Models\MembershipCard;
+use App\Modules\Cards\Models\MembershipCardEvent;
+use App\Modules\Cards\Support\CardAssignments;
+use App\Modules\Identity\Models\User;
+use App\Modules\Membership\Enums\MembershipStatus;
+use App\Modules\Membership\Models\Membership;
+use App\Shared\Http\Problems\ProblemException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+/** Gives an UNASSIGNED physical card to an existing membership and makes it work. Never creates a member. */
+final class AssignCard
+{
+    public function __construct(private readonly AuditLogger $audit) {}
+
+    public function __invoke(User $actor, MembershipCard $card, Membership $membership, ?string $reason = null): MembershipCard
+    {
+        try {
+            return DB::transaction(fn (): MembershipCard => $this->assign($actor, $card, $membership, $reason));
+        } catch (UniqueConstraintViolationException) {
+            // uq_membership_cards_membership_kind_live: the membership already has a working physical card
+            throw ProblemException::conflict('card_already_active', 'This membership already has an active physical card. Replace it instead.');
+        }
+    }
+
+    private function assign(User $actor, MembershipCard $card, Membership $membership, ?string $reason): MembershipCard
+    {
+        $locked = MembershipCard::query()->lockForUpdate()->findOrFail($card->id);
+        $target = Membership::query()->lockForUpdate()->findOrFail($membership->id);
+
+        if ($locked->kind !== CardKind::Physical || $locked->status !== CardStatus::Unassigned) {
+            throw ProblemException::conflict('card_not_assignable', "A {$locked->status->value} card cannot be assigned. Only an unassigned card can.");
+        }
+        if ($target->status === MembershipStatus::Cancelled) {
+            throw ProblemException::conflict('membership_cancelled', 'A cancelled membership cannot be given a card.');
+        }
+
+        $locked->forceFill([
+            'membership_id' => $target->id, 'status' => CardStatus::Active, 'activated_at' => $locked->activated_at ?? now(), 'assigned_at' => now(),
+        ])->save();
+        CardAssignments::open($locked, $target->id, $actor, $reason);
+
+        MembershipCardEvent::create([
+            'membership_card_id' => $locked->id, 'event' => CardEventType::Assigned, 'from_status' => CardStatus::Unassigned, 'to_status' => CardStatus::Active,
+            'actor_user_id' => $actor->id, 'reason' => $reason,
+        ]);
+        $this->audit->record('card.assigned', $locked, ['status' => 'unassigned'], ['status' => 'active', 'membership' => $target->public_id, 'reason' => $reason], $actor);
+
+        return $locked;
+    }
+}

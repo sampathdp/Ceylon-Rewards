@@ -27,7 +27,13 @@ class CardAdminResource extends JsonResource
             'credential_hint' => $this->credential_hint,
             'issued_at' => $this->issued_at->toIso8601ZuluString(),
             'activated_at' => $this->activated_at?->toIso8601ZuluString(),
-            'membership' => $this->whenLoaded('membership', fn () => ['id' => $this->membership->public_id, 'membership_number' => $this->membership->membership_number]),
+            'assigned_at' => $this->assigned_at?->toIso8601ZuluString(),
+            'batch' => $this->whenLoaded('batch', fn () => $this->batch === null ? null : ['id' => $this->batch->public_id, 'batch_code' => $this->batch->batch_code]),
+            'membership' => $this->whenLoaded('membership', fn () => $this->membership === null ? null : [
+                'id' => $this->membership->public_id,
+                'membership_number' => $this->membership->membership_number,
+                'member_name' => $this->membership->relationLoaded('customer') ? $this->membership->customer->customerProfile?->fullName() : null,
+            ]),
             'replaced_by' => $this->whenLoaded('replacedBy', fn () => $this->replacedBy?->public_id),
         ];
     }

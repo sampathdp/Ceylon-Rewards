@@ -10,6 +10,7 @@ use App\Modules\Cards\Enums\CardKind;
 use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Cards\Models\MembershipCardEvent;
+use App\Modules\Cards\Support\CardAssignments;
 use App\Modules\Cards\Support\CardCredentials;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Enums\MembershipStatus;
@@ -43,6 +44,9 @@ final class IssuePhysicalCard
 
             $credential = CardCredentials::generate();
             $card = self::insert($locked, CardKind::Physical, CardStatus::Active, $credential);
+
+            $card->forceFill(['assigned_at' => now()])->save();
+            CardAssignments::open($card, $locked->id, $actor, 'Physical card issued');
 
             MembershipCardEvent::create([
                 'membership_card_id' => $card->id, 'event' => CardEventType::Issued, 'from_status' => null, 'to_status' => CardStatus::Active,

@@ -37,4 +37,22 @@ class CardPolicy
     {
         return $actor->hasAbility(Ability::CardsBlock);
     }
+
+    /** Assigning, unassigning and choosing a stock card as a replacement hand a working credential to a member. */
+    public function assign(User $actor, MembershipCard $card): bool
+    {
+        return $actor->hasAbility(Ability::CardsAssign);
+    }
+
+    /** Manufacturing a batch creates many working credentials at once. */
+    public function batch(User $actor): bool
+    {
+        return $actor->hasAbility(Ability::CardsBatch);
+    }
+
+    /** The export holds every secret of a batch; the strictest card ability. */
+    public function export(User $actor): bool
+    {
+        return $actor->hasAbility(Ability::CardsExport);
+    }
 }
