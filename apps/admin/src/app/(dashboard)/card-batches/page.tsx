@@ -4,6 +4,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { DeleteBatchButton } from "@/features/cards/DeleteBatchButton";
 import type { CardBatch } from "@/features/cards/types";
 import { adminApi, query } from "@/lib/api/server";
 import type { Page } from "@/lib/api/types";
@@ -59,6 +60,20 @@ export default async function CardBatchesPage({
           { header: "Status", cell: (batch) => <StatusBadge status={batch.status} /> },
           { header: "Created", cell: (batch) => formatDateTime(batch.created_at) },
           { header: "Exported", cell: (batch) => formatDateTime(batch.exported_at) },
+          ...(can(session, "cards.batch")
+            ? [
+                {
+                  header: "Actions",
+                  cell: (batch: CardBatch) => (
+                    <DeleteBatchButton
+                      id={batch.id}
+                      code={batch.batch_code}
+                      cards={batch.generated_count}
+                    />
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
       <Pagination meta={result.meta} basePath="/card-batches" params={{}} />

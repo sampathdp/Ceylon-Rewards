@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 /**
  * Manufactures a batch of UNASSIGNED physical cards in ONE transaction: either every card
  * exists or none does. Each card gets a random 128-bit secret (stored only as a hash) and a
- * Luhn card number. The secrets are returned once, for the manufacturer export; they cannot
+ * sequential card number (CR-0001). The secrets are returned once, for the manufacturer export; they cannot
  * be recovered afterwards (ADR-0008).
  */
 final class GenerateCardBatch
@@ -40,9 +40,13 @@ final class GenerateCardBatch
 
             $tokens = [];
             $now = now();
+            $last = $this->lastSequence();
             for ($left = $quantity; $left > 0; $left -= self::CHUNK) {
                 $rows = [];
-                foreach ($this->freshCardNumbers(min($left, self::CHUNK)) as $number) {
+                $size = min($left, self::CHUNK);
+                $chunkNumbers = $this->nextCardNumbers($last, $size);
+                $last += $size;
+                foreach ($chunkNumbers as $number) {
                     $credential = CardCredentials::generate();
                     $tokens[$number] = $credential['token'];
                     $rows[] = [
@@ -80,25 +84,32 @@ final class GenerateCardBatch
         }
     }
 
+    /** Highest sequence already used by a "CR-0001" style card number (0 when none). */
+    private function lastSequence(): int
+    {
+        $last = DB::table('membership_cards')
+            ->where('card_number', 'like', 'CR-%')
+            ->whereRaw("card_number regexp '^CR-[0-9]+$'")
+            ->orderByRaw('length(card_number) desc')
+            ->orderByDesc('card_number')
+            ->value('card_number');
+
+        return $last === null ? 0 : (int) substr((string) $last, 3);
+    }
+
     /**
-     * Unique card numbers, none already in the database. A clash is astronomically rare
-     * (10^13 numbers) but is checked, never assumed.
+     * Next sequential card numbers: CR-0001, CR-0002, ... continuing after the highest existing
+     * one. The unique index on card_number guards against concurrent batches.
      *
      * @return list<string>
      */
-    private function freshCardNumbers(int $count): array
+    private function nextCardNumbers(int $start, int $count): array
     {
         $numbers = [];
-        while (count($numbers) < $count) {
-            while (count($numbers) < $count) {
-                $numbers[CardCredentials::generateCardNumber()] = true;
-            }
-            $taken = DB::table('membership_cards')->whereIn('card_number', array_keys($numbers))->pluck('card_number');
-            foreach ($taken as $number) {
-                unset($numbers[(string) $number]);
-            }
+        for ($i = 1; $i <= $count; $i++) {
+            $numbers[] = sprintf('CR-%04d', $start + $i);
         }
 
-        return array_map('strval', array_keys($numbers));
+        return $numbers;
     }
 }

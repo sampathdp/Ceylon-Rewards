@@ -73,3 +73,13 @@ export async function cardAction(
   }
   return { ok: result.ok, error: result.error, fieldErrors: result.fieldErrors };
 }
+
+export async function deleteBatchAction(id: string): Promise<ActionState> {
+  await requirePermission("cards.batch");
+
+  const result = await runAction(() =>
+    adminApi.delete(`/admin/card-batches/${encodeURIComponent(id)}`),
+  );
+  if (result.ok) revalidatePath("/card-batches");
+  return { ok: result.ok, error: result.error };
+}

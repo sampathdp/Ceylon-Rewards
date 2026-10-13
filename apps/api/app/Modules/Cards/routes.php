@@ -14,12 +14,13 @@ Route::prefix('me/card')->middleware(RouteGroups::CUSTOMER)->group(function (): 
     Route::post('qr', [MyCardController::class, 'qr'])->middleware('throttle:sensitive')->name('customer.card.qr');
 });
 
-// Admin: card management. Cards are never deleted; they end by status change.
+// Admin: card management. Cards end by status change; only a batch of untouched stock can be deleted.
 Route::prefix('admin')->middleware(RouteGroups::ADMIN)->group(function (): void {
     // Manufactured batches. Generating returns a one-time export ticket; the file is downloaded with it.
     Route::get('card-batches', [CardBatchController::class, 'index'])->middleware('can:cards.view')->name('admin.card-batches.index');
     Route::post('card-batches', [CardBatchController::class, 'store'])->middleware(['can:cards.batch', 'throttle:sensitive'])->name('admin.card-batches.store');
     Route::get('card-batches/{batch}', [CardBatchController::class, 'show'])->middleware('can:cards.view')->name('admin.card-batches.show');
+    Route::delete('card-batches/{batch}', [CardBatchController::class, 'destroy'])->middleware(['can:cards.batch', 'throttle:sensitive'])->name('admin.card-batches.destroy');
     Route::post('card-batches/{batch}/export', [CardBatchController::class, 'export'])->middleware(['can:cards.export', 'throttle:sensitive'])->name('admin.card-batches.export');
 
     Route::get('cards/summary', [CardController::class, 'summary'])->middleware('can:cards.view')->name('admin.cards.summary');

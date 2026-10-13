@@ -323,4 +323,33 @@ class CardBatchApiTest extends TestCase
         $this->getJson('/api/v1/admin/cards/summary')->assertOk()
             ->assertJsonPath('data.total', 3)->assertJsonPath('data.by_status.unassigned', 2)->assertJsonPath('data.by_status.active', 1);
     }
+
+    public function test_untouched_batch_is_deleted_with_its_cards(): void
+    {
+        $this->asAdmin();
+        [$response] = $this->generate(3);
+        $id = (string) $response->json('data.id');
+
+        $this->deleteJson("/api/v1/admin/card-batches/{$id}")->assertNoContent();
+
+        $this->assertSame(0, CardBatch::query()->count());
+        $this->assertSame(0, MembershipCard::query()->count());
+        $this->assertTrue(AuditLog::query()->where('action', 'card.batch_deleted')->exists());
+    }
+
+    public function test_batch_with_an_assigned_card_cannot_be_deleted(): void
+    {
+        $this->asAdmin();
+        [$response] = $this->generate(3);
+        $id = (string) $response->json('data.id');
+        $card = MembershipCard::query()->first();
+        $this->postJson("/api/v1/admin/cards/{$card->public_id}/assign", ['membership' => $this->membership->public_id])->assertOk();
+        $this->postJson("/api/v1/admin/cards/{$card->public_id}/unassign")->assertOk();
+
+        // Even after unassigning, the assignment history must survive.
+        $this->deleteJson("/api/v1/admin/card-batches/{$id}")->assertStatus(409);
+
+        $this->assertSame(1, CardBatch::query()->count());
+        $this->assertSame(3, MembershipCard::query()->count());
+    }
 }

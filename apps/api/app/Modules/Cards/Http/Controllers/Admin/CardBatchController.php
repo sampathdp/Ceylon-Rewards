@@ -17,7 +17,10 @@ use App\Modules\Cards\Support\VerificationUrls;
 use App\Modules\Identity\Models\User;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -52,6 +55,43 @@ final class CardBatchController
 
         return (new CardBatchResource($result['batch']))->additional(['export_ticket' => BatchExportTicket::store($result['batch'], $actor, $result['tokens'])])
             ->response()->setStatusCode(201);
+    }
+
+    /**
+     * Deletes a batch together with its cards, but only while it is still untouched stock: every card
+     * must be unassigned and have no assignment, event, replacement or verification history. Anything
+     * that has been in a member's hands must survive (cards end by status, never by deletion).
+     */
+    public function destroy(Request $request, CardBatch $batch, AuditLogger $audit): Response
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        DB::transaction(function () use ($batch, $audit, $actor): void {
+            CardBatch::query()->whereKey($batch->getKey())->lockForUpdate()->first();
+
+            $cards = DB::table('membership_cards')->where('card_batch_id', $batch->id);
+            $ids = (clone $cards)->pluck('id');
+
+            $inUse = (clone $cards)->where('status', '!=', 'unassigned')->exists()
+                || (clone $cards)->whereNotNull('membership_id')->exists()
+                || (clone $cards)->whereNotNull('replaced_by_card_id')->exists()
+                || DB::table('membership_cards')->whereIn('replaced_by_card_id', $ids)->exists()
+                || DB::table('card_assignments')->whereIn('membership_card_id', $ids)->exists()
+                || DB::table('membership_card_events')->where(fn ($q) => $q->whereIn('membership_card_id', $ids)->orWhereIn('related_card_id', $ids))->exists()
+                || DB::table('verification_logs')->whereIn('membership_card_id', $ids)->exists();
+
+            if ($inUse) {
+                throw ProblemException::conflict('batch_in_use', 'This batch has cards that were assigned or used, so it cannot be deleted. Only batches of untouched, unassigned cards can be removed.');
+            }
+
+            $count = $ids->count();
+            $cards->delete();
+            $audit->record('card.batch_deleted', $batch, ['batch_code' => $batch->batch_code, 'cards' => $count], null, $actor);
+            $batch->delete();
+        });
+
+        return response()->noContent();
     }
 
     /** The manufacturer file, once. QR code and NFC tag both take the same URL. */
