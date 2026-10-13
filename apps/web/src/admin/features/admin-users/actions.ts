@@ -38,3 +38,30 @@ export async function syncRolesAction(
   if (result.ok) invalidateAdminData();
   return { ok: result.ok, error: result.error, fieldErrors: result.fieldErrors };
 }
+
+/** Set a colleague's password (`users.manage`). The API ends all of their sessions; the password is never stored or logged here. */
+export async function resetAdminPasswordAction(
+  userId: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const result = await runAction(() =>
+    adminApi.put(`/admin/users/${encodeURIComponent(userId)}/password`, {
+      password: String(form.get("password") ?? ""),
+      password_confirmation: String(form.get("password_confirmation") ?? ""),
+    }),
+  );
+  return { ok: result.ok, error: result.error, fieldErrors: result.fieldErrors };
+}
+
+/** Change your own password; the API asks for the current one, and keeps this session signed in. */
+export async function changeMyPasswordAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const result = await runAction(() =>
+    adminApi.put("/admin/auth/password", {
+      current_password: String(form.get("current_password") ?? ""),
+      password: String(form.get("password") ?? ""),
+      password_confirmation: String(form.get("password_confirmation") ?? ""),
+    }),
+  );
+  return { ok: result.ok, error: result.error, fieldErrors: result.fieldErrors };
+}

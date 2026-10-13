@@ -2,6 +2,7 @@
 
 use App\Modules\Access\Http\Controllers\AdminMeController;
 use App\Modules\Access\Http\Controllers\AdminUserController;
+use App\Modules\Access\Http\Controllers\AdminUserPasswordController;
 use App\Modules\Access\Http\Controllers\AdminUserRoleController;
 use App\Modules\Access\Http\Controllers\RoleController;
 use App\Modules\Identity\Http\Controllers\ChangePasswordController;
@@ -31,6 +32,7 @@ Route::prefix('admin')->group(function (): void {
         Route::get('users', [AdminUserController::class, 'index'])->middleware('can:users.view')->name('admin.users.index');
         Route::post('users', [AdminUserController::class, 'store'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.store');
         Route::put('users/{adminUser}/roles', [AdminUserRoleController::class, 'update'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.roles');
+        Route::put('users/{adminUser}/password', [AdminUserPasswordController::class, 'update'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.password');
         Route::get('roles', [RoleController::class, 'index'])->middleware('can:users.view')->name('admin.roles.index');
     });
 });

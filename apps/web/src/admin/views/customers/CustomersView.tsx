@@ -12,9 +12,11 @@ import type { CustomerRow } from "@/admin/features/memberships/types";
 import { query } from "@/admin/lib/api/client";
 import type { Page } from "@/admin/lib/api/types";
 import { useAdminQuery } from "@/admin/lib/api/use-query";
+import { can, useAdminSession } from "@/admin/lib/auth/session";
 import { formatDateTime } from "@/admin/lib/format";
 
 export function CustomersView() {
+  const session = useAdminSession();
   const params = useSearchParams();
   const filters = {
     status: params.get("status") ?? undefined,
@@ -26,7 +28,20 @@ export function CustomersView() {
 
   return (
     <section>
-      <PageHeader title="Customers" description="People who registered on the public site." />
+      <PageHeader
+        title="Customers"
+        description="People who registered on the public site, or were added by staff."
+        actions={
+          can(session, "customers.create") && (
+            <Link
+              href="/customers/new"
+              className="rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-black hover:brightness-110"
+            >
+              Add customer
+            </Link>
+          )
+        }
+      />
       <ListFilters
         basePath="/customers"
         statuses={["active", "suspended"]}

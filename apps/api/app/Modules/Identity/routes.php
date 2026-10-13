@@ -74,6 +74,7 @@ Route::get('auth/email/change/{user}/{hash}', [EmailChangeController::class, 'co
 // --- Admin: customer management ---------------------------------------------------
 Route::prefix('admin/customers')->middleware(RouteGroups::ADMIN)->group(function (): void {
     Route::get('/', [CustomerController::class, 'index'])->middleware('can:customers.view')->name('admin.customers.index');
+    Route::post('/', [CustomerController::class, 'store'])->middleware(['can:customers.create', 'throttle:sensitive'])->name('admin.customers.store');
     Route::get('{customer}', [CustomerController::class, 'show'])->middleware('can:customers.view')->name('admin.customers.show');
     Route::post('{customer}/suspension', [CustomerSuspensionController::class, 'store'])->middleware(['can:customers.suspend', 'throttle:sensitive'])->name('admin.customers.suspend');
     Route::delete('{customer}/suspension', [CustomerSuspensionController::class, 'destroy'])->middleware(['can:customers.suspend', 'throttle:sensitive'])->name('admin.customers.reinstate');

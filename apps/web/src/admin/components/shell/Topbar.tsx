@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut, Menu } from "lucide-react";
+import { KeyRound, LogOut, Menu } from "lucide-react";
+import Link from "@/admin/components/ui/Link";
 import { logoutAction } from "@/admin/lib/auth/actions";
 
 type Props = { user: { name: string; email: string }; onMenu: () => void };
@@ -22,6 +23,14 @@ export function Topbar({ user, onMenu }: Props) {
         <p className="text-sm font-medium">{user.name}</p>
         <p className="text-xs text-muted">{user.email}</p>
       </div>
+      <Link
+        href="/account/password"
+        aria-label="Change password"
+        title="Change password"
+        className="rounded-md p-2 text-muted hover:bg-elevated hover:text-foreground"
+      >
+        <KeyRound className="size-5" aria-hidden />
+      </Link>
       <form action={logoutAction}>
         <button
           type="submit"

@@ -6,7 +6,8 @@ import { DataTable } from "@/admin/components/ui/DataTable";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { Pagination } from "@/admin/components/ui/Pagination";
 import { StatusBadge } from "@/admin/components/ui/StatusBadge";
-import { syncRolesAction } from "@/admin/features/admin-users/actions";
+import { resetAdminPasswordAction, syncRolesAction } from "@/admin/features/admin-users/actions";
+import { PasswordResetEditor } from "@/admin/features/admin-users/PasswordResetEditor";
 import { RolesEditor } from "@/admin/features/admin-users/RolesEditor";
 import type { AdminUserRow, RoleRow } from "@/admin/features/admin-users/types";
 import { query } from "@/admin/lib/api/client";
@@ -79,6 +80,11 @@ export function AdminUsersView() {
                               selected={u.roles.map((r) => r.name)}
                               action={syncRolesAction.bind(null, u.id)}
                             />
+                            {u.id !== session.user.id && (
+                              <PasswordResetEditor
+                                action={resetAdminPasswordAction.bind(null, u.id)}
+                              />
+                            )}
                           </div>
                         ) : (
                           u.roles.map((r) => r.label).join(", ") || "None"

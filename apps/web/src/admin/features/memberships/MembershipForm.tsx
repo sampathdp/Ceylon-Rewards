@@ -5,6 +5,7 @@ import { Button } from "@/admin/components/ui/Button";
 import { Field } from "@/admin/components/ui/Field";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import { createMembershipAction } from "./actions";
+import { CustomerPicker } from "./CustomerPicker";
 
 type Props = { customerId?: string; plans: { value: string; label: string }[] };
 
@@ -25,15 +26,7 @@ export function MembershipForm({ customerId, plans }: Props) {
           {state.error}
         </p>
       )}
-      <Field
-        label="Customer ID"
-        name="customer_id"
-        defaultValue={customerId}
-        required
-        maxLength={26}
-        hint="Open the customer and use Create membership to fill this in."
-        error={err("customer_id")}
-      />
+      <CustomerPicker initialId={customerId} error={err("customer_id")} />
       <div className="space-y-1.5">
         <label htmlFor="plan_id" className="block text-sm font-medium">
           Plan

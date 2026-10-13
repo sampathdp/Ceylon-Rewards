@@ -57,8 +57,10 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | GET | `/api/v1/admin/users` | `users.view` | List admin users. |
 | POST | `/api/v1/admin/users` | `users.manage` | Create an admin user. |
 | PUT | `/api/v1/admin/users/{adminUser}/roles` | `users.manage` | Replace an admin's roles. |
+| PUT | `/api/v1/admin/users/{adminUser}/password` | `users.manage` | Set another admin's password. Only for admins whose permissions you fully hold; ends their sessions. |
 | GET | `/api/v1/admin/roles` | `users.view` | List roles. |
 | GET | `/api/v1/admin/customers` | `customers.view` | List customers. Filters `status`, `q` (email prefix). |
+| POST | `/api/v1/admin/customers` | `customers.create` | Create a customer (registration details, no SMS check of the mobile number). The ID is generated. Multipart when a `photo` is sent. |
 | GET | `/api/v1/admin/customers/{customer}` | `customers.view` | One customer. |
 | POST | `/api/v1/admin/customers/{customer}/suspension` | `customers.suspend` | Suspend a customer. |
 | DELETE | `/api/v1/admin/customers/{customer}/suspension` | `customers.suspend` | Reinstate a customer. |
@@ -84,6 +86,7 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | GET | `/api/v1/admin/card-batches` | `cards.view` | Manufactured card batches, paginated. |
 | POST | `/api/v1/admin/card-batches` | `cards.batch` | Generate a batch of UNASSIGNED physical cards in one transaction. Body `{quantity, manufacturer?, notes?}`. Returns the batch plus a one-time `export_ticket`. |
 | GET | `/api/v1/admin/card-batches/{batch}` | `cards.view` | One batch. |
+| DELETE | `/api/v1/admin/card-batches/{batch}` | `cards.batch` | Delete a batch and its cards, only while every card is untouched stock (never assigned, replaced or scanned). Otherwise 409. Audited. |
 | POST | `/api/v1/admin/card-batches/{batch}/export` | `cards.export` | Manufacturer CSV (card number, URL for QR and NFC, status). Body `{ticket}`; works once, for the generating admin, 30 minutes. Audited. |
 | GET | `/api/v1/admin/cards/summary` | `cards.view` | Card counts per status. |
 | GET | `/api/v1/admin/cards/{card}/history` | `cards.view` | Holders (assignments) and lifecycle events of a card. |
