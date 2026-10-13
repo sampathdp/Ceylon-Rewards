@@ -35,7 +35,7 @@ final class ProductionGuard
 
         $origins = (array) config('cors.allowed_origins');
         if ($origins === []) {
-            $problems[] = 'CORS has no allowed origins; set FRONTEND_WEB_URL and FRONTEND_ADMIN_URL.';
+            $problems[] = 'CORS has no allowed origins; set FRONTEND_WEB_URL.';
         }
         foreach ($origins as $origin) {
             if (! is_string($origin) || $origin === '*' || ! str_starts_with($origin, 'https://')) {

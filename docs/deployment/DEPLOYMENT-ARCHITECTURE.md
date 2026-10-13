@@ -79,7 +79,7 @@ Names only; values never committed. Each app ships a `.env.example` (committed).
 | Variable | Purpose |
 | --- | --- |
 | `APP_NAME`, `APP_ENV`, `APP_DEBUG` (false outside local), `APP_URL`, `APP_KEY`, `APP_PREVIOUS_KEYS` | core |
-| `FRONTEND_WEB_URL`, `FRONTEND_ADMIN_URL` | CORS allow-list, mail links, Sanctum stateful domains |
+| `FRONTEND_WEB_URL` | CORS allow-list, mail links, Sanctum stateful domains |
 | `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE`, `SESSION_LIFETIME` | cookie auth |
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSL_CA`, `DB_MIGRATOR_USERNAME`, `DB_MIGRATOR_PASSWORD` | MySQL |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_TLS` | Redis |
@@ -132,3 +132,18 @@ Rule: anything prefixed `NEXT_PUBLIC_` is public by definition — no secrets th
 
 ## Card verification requirements (Phase 8)
 `TRUSTED_PROXIES` must list the load balancer / Cloudflare ranges: card-verification rate limits and lockouts are keyed by client address. Do not log request bodies or full `/verify/*` URLs at the web server or CDN. See [VERIFICATION-SECURITY-REVIEW](../security/VERIFICATION-SECURITY-REVIEW.md) section 5.
+
+## Admin panel (same domain, `/admin`)
+
+The admin panel is part of the web app (`apps/web/src/app/admin`, code in `apps/web/src/admin`) and ships in the same static export as the public site: **no Node server and no subdomain**. Pages are static; every page loads its data in the browser from the Laravel API at `/api/v1/admin/*` on the same origin. Laravel is the only backend: it signs the admin in, keeps the HttpOnly `cr_admin_session` cookie, enforces CSRF (double-submit XSRF token), idle timeout, rate limits and every permission.
+
+How it fits the host:
+
+- `public/.htaccess` serves `/admin/...` like any other exported page. Detail pages (`/admin/cards/<id>/`, customers, memberships, offers, partners) are served from one placeholder page per module (`.../_/index.html`), which reads the id from the address, like the public partner pages.
+- `public/.htaccess` adds stricter headers for `/admin`: enforced same-origin-only CSP, `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, camera/microphone off, COOP. Optional: uncomment the `Require ip` block to restrict the panel to known networks.
+- CI (`deploy-frontend`) fails the deploy if the admin pages are missing from the export.
+- Nothing admin-specific needs configuring on the host: no extra env vars, no Node.js app.
+
+Local development: `npm run dev:all` starts the API and the web app; open `http://localhost:3000/admin`. In dev, Next proxies `/api/v1/*` to the API (`API_INTERNAL_URL`) so the browser stays same-origin, exactly as on the host.
+
+Security notes: the admin pages hold no data and are public like any static file; access control is entirely the API session. There is no dev auth bypass. The session cookie is never readable by JavaScript.

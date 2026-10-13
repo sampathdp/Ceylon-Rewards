@@ -20,6 +20,27 @@ AddType application/octet-stream .task
   Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 </IfModule>
 
+# Admin panel (/admin): a static page set that talks to the Laravel API on this same origin.
+# Stricter than the public site: enforced same-origin-only CSP, never cached, never indexed,
+# no referrer, no camera. Keep the CSP in sync with next.config.ts. The pages hold no data: every
+# request is answered by the API, which checks the HttpOnly admin session and the permission.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#^/admin(/|$)#">
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Header always unset Content-Security-Policy-Report-Only
+    Header always set Referrer-Policy "no-referrer"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set X-Robots-Tag "noindex, nofollow"
+    Header always set Cache-Control "no-store"
+  </If>
+</IfModule>
+
+# Optional extra layer: only let known networks reach the panel at all (Apache 2.4).
+# <LocationMatch "^/admin(/|$)">
+#   Require ip 203.0.113.0/24
+# </LocationMatch>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
@@ -43,6 +64,12 @@ AddType application/octet-stream .task
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^verify/[^/]+/?$ verify/_/index.html [L]
+
+  # Admin detail pages (/admin/cards/<id>/ ...): one placeholder page per module; it reads the real
+  # id from the address and loads it from the API. Real folders (e.g. partners/new) win.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^admin/(cards|customers|memberships|offers|partners)/[^/]+/?$ admin/$1/_/index.html [L]
 
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

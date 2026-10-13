@@ -3,7 +3,6 @@
   "private": true,
   "workspaces": [
     "apps/web",
-    "apps/admin",
     "packages/*"
   ],
   "engines": {
@@ -12,19 +11,17 @@
   "scripts": {
     "dev:api": "composer run dev --working-dir=apps/api",
     "dev": "npm run dev:all",
-    "dev:all": "npx --yes concurrently -k -n api,web,admin -c blue,green,magenta \"npm run dev:api\" \"npm run dev:web-only\" \"npm run dev:admin\"",
-    "dev:site": "npx --yes concurrently -k -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web-only\"",
-    "dev:web": "npm run dev:site",
+    "dev:all": "npx --yes concurrently -k -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web-only\"",
+    "dev:site": "npm run dev:all",
+    "dev:web": "npm run dev:all",
     "dev:web-only": "npm run dev -w @ceylon/web",
-    "dev:admin": "npm run dev -w @ceylon/admin",
     "build:web": "npm run build -w @ceylon/web",
-    "build:admin": "npm run build -w @ceylon/admin",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test --workspaces --if-present",
-    "build:all": "npm run build -w @ceylon/web && npm run build -w @ceylon/admin"
+    "build:all": "npm run build -w @ceylon/web"
   },
   "devDependencies": {
     "prettier": "^3.3.0"

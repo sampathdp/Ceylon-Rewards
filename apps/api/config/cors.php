@@ -12,7 +12,6 @@ return [
 
     'allowed_origins' => array_values(array_filter([
         env('FRONTEND_WEB_URL', 'http://localhost:3000'),
-        env('FRONTEND_ADMIN_URL', 'http://localhost:3001'),
     ])),
 
     'allowed_origins_patterns' => [],

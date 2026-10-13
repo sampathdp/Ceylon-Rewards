@@ -14,7 +14,6 @@ return [
     */
     'frontends' => [
         'web' => env('FRONTEND_WEB_URL', 'http://localhost:3000'),
-        'admin' => env('FRONTEND_ADMIN_URL', 'http://localhost:3001'),
     ],
 
 ];

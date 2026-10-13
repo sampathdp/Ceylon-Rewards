@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 class AbilityContractTest extends TestCase
 {
-    private const ADMIN = __DIR__.'/../../../admin/src';
+    private const ADMIN = __DIR__.'/../../../web/src/admin';
 
     public function test_admin_app_permissions_match_the_backend_ability_enum_exactly(): void
     {
@@ -24,7 +24,7 @@ class AbilityContractTest extends TestCase
         sort($frontend);
         sort($backend);
 
-        $this->assertSame($backend, $frontend, 'apps/admin permissions.ts must list exactly the Ability enum values');
+        $this->assertSame($backend, $frontend, 'apps/web admin permissions.ts must list exactly the Ability enum values');
     }
 
     public function test_every_navigation_item_uses_a_real_permission(): void

@@ -2,7 +2,7 @@ name: CI & Deploy
 
 # One workflow for everything:
 #   api       Laravel: Pint, Larastan, fresh migrate on MySQL 8, PHPUnit
-#   frontend  web + admin (matrix): typecheck, lint, tests, build
+#   frontend  web (includes the /admin panel): typecheck, lint, tests, build
 #   format    Prettier
 #   deploy-backend   Laravel API -> FTPS backend/ folder (push to main/master)
 #   deploy-frontend  web static export -> FTPS public_html (after deploy-backend)
@@ -110,7 +110,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [web, admin]
+        app: [web]
     steps:
       - uses: actions/checkout@v4
 
@@ -274,6 +274,14 @@ jobs:
       # so never upload a build that is missing it.
       - name: Verify .htaccess is in the build
         run: test -f apps/web/out/.htaccess
+
+      # The admin panel ships inside the same export (no Node on the host): the sign-in page and the
+      # placeholder page for every detail route must exist, or the .htaccess rewrites point nowhere.
+      - name: Verify the admin panel is in the build
+        run: |
+          for f in admin/index.html admin/login/index.html             admin/cards/_/index.html admin/customers/_/index.html admin/memberships/_/index.html             admin/offers/_/index.html admin/partners/_/index.html; do
+            test -f "apps/web/out/$f" || { echo "::error::missing $f in the export"; exit 1; }
+          done
 
       - name: Install lftp
         run: sudo apt-get update && sudo apt-get install -y lftp

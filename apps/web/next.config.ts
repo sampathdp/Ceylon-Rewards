@@ -52,6 +52,24 @@ function contentSecurityPolicy(): string {
   ].join("; ");
 }
 
+/**
+ * Admin panel CSP, ENFORCED: it only ever talks to its own origin (the Laravel API is reached at
+ * /api/v1 on the same domain). Keep in sync with the /admin block in public/.htaccess.
+ * Next.js needs inline scripts/styles today ('unsafe-inline').
+ */
+const adminContentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 /** next/image only optimises hosts it is told about; the media origin comes from the environment. */
 function mediaPatterns(): RemotePattern[] {
   try {
@@ -78,14 +96,16 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }, ...mediaPatterns()],
   },
-  // Same-origin admin panel: the admin app (basePath /admin) runs separately and is proxied here.
+  // Local dev only: the browser calls /api/v1 on this origin (as it does on the live host, where
+  // Apache routes it to Laravel), so the admin session cookie stays same-origin. See
+  // docs/deployment for the production equivalent in public/.htaccess.
   ...(!isExport && {
     async rewrites() {
-      const admin = (process.env.ADMIN_ORIGIN ?? "http://localhost:3001").replace(/\/+$/, "");
-      return [
-        { source: "/admin", destination: `${admin}/admin` },
-        { source: "/admin/:path*", destination: `${admin}/admin/:path*` },
-      ];
+      const api = (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8000/api/v1").replace(
+        /\/+$/,
+        "",
+      );
+      return [{ source: "/api/v1/:path*", destination: `${api}/:path*` }];
     },
   }),
   // Response headers need a server; the static export gets the same ones from public/.htaccess.
@@ -102,6 +122,25 @@ const nextConfig: NextConfig = {
             { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
             { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
             { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy() },
+          ],
+        },
+        // The admin panel is stricter: same-origin only, enforced, never cached or indexed.
+        {
+          source: "/admin/:path*",
+          headers: [
+            { key: "Referrer-Policy", value: "no-referrer" },
+            { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+            { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+            { key: "X-Robots-Tag", value: "noindex, nofollow" },
+            { key: "Cache-Control", value: "no-store" },
+            {
+              // `next dev` needs eval for hot reload, so it only reports; builds enforce.
+              key:
+                process.env.NODE_ENV === "production"
+                  ? "Content-Security-Policy"
+                  : "Content-Security-Policy-Report-Only",
+              value: adminContentSecurityPolicy,
+            },
           ],
         },
       ];
