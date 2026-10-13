@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Console;
 
+use App\Modules\Access\Enums\Ability;
 use App\Modules\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithSecurity;
@@ -23,7 +24,7 @@ class CreateSuperAdminTest extends TestCase
             ->assertSuccessful();
 
         $user = User::query()->where('email', 'owner@example.test')->firstOrFail();
-        $this->assertTrue($user->hasAbility(\App\Modules\Access\Enums\Ability::UsersManage));
+        $this->assertTrue($user->hasAbility(Ability::UsersManage));
     }
 
     public function test_refuses_a_duplicate_email(): void

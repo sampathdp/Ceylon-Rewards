@@ -8,6 +8,7 @@ use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\InteractsWithSecurity;
 use Tests\TestCase;
 
@@ -25,7 +26,7 @@ class AdminPasswordResetTest extends TestCase
         $this->seedAccess();
     }
 
-    private function reset(User $target, string $password = self::NEW_PASSWORD): \Illuminate\Testing\TestResponse
+    private function reset(User $target, string $password = self::NEW_PASSWORD): TestResponse
     {
         return $this->putJson("/api/v1/admin/users/{$target->public_id}/password", ['password' => $password, 'password_confirmation' => $password]);
     }
