@@ -10,9 +10,8 @@ return [
 
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
-    'allowed_origins' => array_values(array_filter([
-        env('FRONTEND_WEB_URL', 'http://localhost:3000'),
-    ])),
+    // The admin panel is served by the web app on the same origin, so one origin is all there is.
+    'allowed_origins' => [env('FRONTEND_WEB_URL', 'http://localhost:3000')],
 
     'allowed_origins_patterns' => [],
 
