@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Cards\Actions;
+
+use App\Modules\Cards\Enums\CardKind;
+use App\Modules\Cards\Enums\CardStatus;
+use App\Modules\Cards\Models\MembershipCard;
+use App\Modules\Identity\Models\User;
+use App\Modules\Membership\Enums\MembershipStatus;
+use App\Modules\Membership\Models\Membership;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Gives a membership the next UNASSIGNED card from the manufactured stock (lowest id first, which is
+ * generation order: CR-0001, CR-0002, ...). This is the only way a sale gets a physical card: nothing is
+ * minted with a new number, so every card a member holds is one that came out of a batch.
+ *
+ * Returns the outcome so the caller can tell staff what happened: `assigned`, `already_has_card`,
+ * or `out_of_stock` (the membership is fine, there is simply no card to give yet).
+ */
+final class AssignNextStockCard
+{
+    public const ASSIGNED = 'assigned';
+
+    public const ALREADY_HAS_CARD = 'already_has_card';
+
+    public const OUT_OF_STOCK = 'out_of_stock';
+
+    public function __construct(private readonly AssignCard $assign) {}
+
+    /** @return array{outcome: string, card: MembershipCard|null} */
+    public function __invoke(User $actor, Membership $membership, string $reason = 'Assigned from stock when the membership was created'): array
+    {
+        return DB::transaction(function () use ($actor, $membership, $reason): array {
+            $locked = Membership::query()->lockForUpdate()->findOrFail($membership->id);
+
+            if ($locked->status === MembershipStatus::Cancelled) {
+                return ['outcome' => self::OUT_OF_STOCK, 'card' => null];
+            }
+
+            $current = MembershipCard::query()->where('membership_id', $locked->id)->where('kind', CardKind::Physical->value)
+                ->whereIn('status', [CardStatus::Active->value, CardStatus::Pending->value, CardStatus::Blocked->value])->first();
+            if ($current !== null) {
+                return ['outcome' => self::ALREADY_HAS_CARD, 'card' => $current];
+            }
+
+            // SKIP LOCKED: two sales at the same moment take two different cards instead of waiting on one.
+            $next = MembershipCard::query()
+                ->where('kind', CardKind::Physical->value)
+                ->where('status', CardStatus::Unassigned->value)
+                ->whereNotNull('card_batch_id')
+                ->orderBy('id')
+                ->lock('for update skip locked')
+                ->first();
+
+            if ($next === null) {
+                return ['outcome' => self::OUT_OF_STOCK, 'card' => null];
+            }
+
+            return ['outcome' => self::ASSIGNED, 'card' => ($this->assign)($actor, $next, $locked, $reason)];
+        });
+    }
+}

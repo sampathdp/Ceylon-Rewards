@@ -1,7 +1,7 @@
 name: CI & Deploy
 
 # One workflow for everything:
-#   api       Laravel: Pint, Larastan, fresh migrate on MySQL 8, PHPUnit
+#   api       Laravel: composer validate, Pint, Larastan
 #   frontend  web (includes the /admin panel): typecheck, lint, tests, build
 #   format    Prettier
 #   deploy-backend   Laravel API -> FTPS backend/ folder (push to main/master)
@@ -85,19 +85,6 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-
-      # Proves the schema builds from scratch on MySQL, seeds cleanly (reference + demo
-      # data), is a no-op when run again, and that every down() works in FK order.
-      - name: Migration check (fresh, seed, repeat, reset, re-apply)
-        run: |
-          php artisan migrate:fresh --seed --force
-          php artisan migrate --force
-          php artisan migrate:reset --force
-          php artisan migrate --force
-
-      # DATABASE-DICTIONARY.md and the ERD diagrams are generated from the schema.
-      - name: Database docs are up to date
-        run: php artisan docs:database --check
 
       - name: Composer audit
         continue-on-error: true

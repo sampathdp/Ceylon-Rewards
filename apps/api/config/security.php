@@ -60,6 +60,12 @@ return [
         'require_photo' => (bool) env('REGISTRATION_REQUIRE_PHOTO', true),
     ],
 
+    'cards' => [
+        // Members hold the physical cards from the manufactured stock. The self-service DIGITAL card (a QR
+        // minted with its own random number when a member opens "My card") is off unless switched on.
+        'digital_enabled' => (bool) env('DIGITAL_CARD_ENABLED', false),
+    ],
+
     'password' => [
         'min_length' => 8,
         // Have I Been Pwned k-anonymity lookup (sends only a 5-char hash prefix). On in production.

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Membership\Http\Controllers\Admin;
 
+use App\Modules\Cards\Actions\AssignNextStockCard;
+use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Actions\CreateMembership;
+use App\Modules\Membership\Enums\MembershipStatus;
 use App\Modules\Membership\Http\Requests\ListMembershipsRequest;
 use App\Modules\Membership\Http\Requests\StoreMembershipRequest;
 use App\Modules\Membership\Http\Resources\MembershipAdminResource;
@@ -23,7 +26,7 @@ final class MembershipController
 
     public function index(ListMembershipsRequest $request): AnonymousResourceCollection
     {
-        $query = Membership::query()->with(self::WITH);
+        $query = Membership::query()->with([...self::WITH, 'cards:id,membership_id,card_number,kind,status']);
 
         if (($status = $request->status()) !== null) {
             $query->where('status', $status->value);
@@ -57,12 +60,13 @@ final class MembershipController
 
         return new MembershipAdminResource($membership->load([
             ...self::WITH,
+            'cards:id,membership_id,card_number,kind,status',
             'statusHistory' => static fn ($q) => $q->orderByDesc('id'),
             'renewals' => static fn ($q) => $q->orderByDesc('id'),
         ]));
     }
 
-    public function store(StoreMembershipRequest $request, CreateMembership $create): JsonResponse
+    public function store(StoreMembershipRequest $request, CreateMembership $create, AssignNextStockCard $assignCard): JsonResponse
     {
         /** @var User $actor */
         $actor = $request->user();
@@ -74,9 +78,28 @@ final class MembershipController
             $request->validated('plan_id'),
             is_string($startsAt) ? Carbon::parse($startsAt) : null,
             $request->validated('status', 'active') !== 'pending',
-        )->load(self::WITH);
+        );
 
-        return (new MembershipAdminResource($membership))->response()->setStatusCode(201)
+        // A sale that is live now gets the next card from stock right away; a pending one gets it at activation.
+        $card = $membership->status === MembershipStatus::Active ? $assignCard($actor, $membership) : null;
+        $membership->load([...self::WITH, 'cards:id,membership_id,card_number,kind,status']);
+
+        return (new MembershipAdminResource($membership))->additional(['card_assignment' => self::cardAssignment($card)])
+            ->response()->setStatusCode(201)
             ->header('Location', route('admin.memberships.show', $membership));
+    }
+
+    /**
+     * What happened to the card on a sale, for the admin screen: which card was given, or that stock is empty.
+     *
+     * @param  array{outcome: string, card: MembershipCard|null}|null  $result
+     * @return array{outcome: string, card_number: string|null}
+     */
+    public static function cardAssignment(?array $result): array
+    {
+        return [
+            'outcome' => $result['outcome'] ?? 'not_applicable',
+            'card_number' => ($result['card'] ?? null)?->card_number,
+        ];
     }
 }

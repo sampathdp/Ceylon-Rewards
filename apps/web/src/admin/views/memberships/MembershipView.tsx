@@ -103,11 +103,33 @@ function MembershipDetail({ id, m }: { id: string; m: MembershipRow }) {
               ),
             ],
             ["Plan", m.plan?.name ?? "-"],
+            [
+              "Card",
+              m.card_number ? (
+                <span key="n" className="font-mono">
+                  {m.card_number}
+                </span>
+              ) : (
+                <span key="n" className="text-muted">
+                  None
+                </span>
+              ),
+            ],
             ["Starts", formatDateTime(m.starts_at)],
             ["Expires", formatDateTime(m.expires_at)],
             ["ID (for card assignment)", <code key="i">{m.id}</code>],
           ]}
         />
+        {!m.card_number && (m.status === "active" || m.status === "pending") && (
+          <p
+            role="status"
+            className="mt-3 max-w-xl rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
+          >
+            {m.status === "pending"
+              ? "No card yet. The next unassigned card is given when this membership is activated."
+              : "No card was assigned: there was no unassigned card in stock. Generate a card batch, then assign one from the Cards page."}
+          </p>
+        )}
         <p className="mt-3 text-sm">
           <Link
             href={`/cards?q=${encodeURIComponent(m.membership_number)}`}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Membership\Http\Resources;
 
+use App\Modules\Cards\Enums\CardKind;
+use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Membership\Models\Membership;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,6 +29,9 @@ class MembershipAdminResource extends JsonResource
             'starts_at' => $this->starts_at->toIso8601ZuluString(),
             'expires_at' => $this->expires_at->toIso8601ZuluString(),
             'created_at' => $this->created_at->toIso8601ZuluString(),
+            // The working physical card (a number printed on a card from a batch), when `cards` was loaded.
+            'card_number' => $this->whenLoaded('cards', fn () => $this->cards
+                ->first(static fn ($c): bool => $c->kind === CardKind::Physical && in_array($c->status, [CardStatus::Active, CardStatus::Pending, CardStatus::Blocked], true))?->card_number),
             'plan' => $this->whenLoaded('plan', fn () => [
                 'id' => $this->plan->public_id,
                 'code' => $this->plan->code,

@@ -32,12 +32,17 @@ final class IssueCardCredential
 
     public const CARD_UNAVAILABLE = 'card_not_active';
 
+    public const DISABLED = 'digital_card_disabled';
+
     /**
      * Why no QR can be shown for this membership right now, or null when one can.
      * The single source of the rule, shared by the card view and the issue action.
      */
     public static function blockedReason(Membership $membership): ?string
     {
+        if (config('security.cards.digital_enabled') !== true) {
+            return self::DISABLED;
+        }
         if (! self::entitled($membership)) {
             return self::NOT_ENTITLED;
         }
@@ -63,9 +68,11 @@ final class IssueCardCredential
 
             $reason = self::blockedReason($locked);
             if ($reason !== null) {
-                throw ProblemException::conflict($reason, $reason === self::NOT_ENTITLED
-                    ? 'Your membership is not active, so your card cannot be shown.'
-                    : 'Your card is not available for digital use. Please contact support.');
+                throw ProblemException::conflict($reason, match ($reason) {
+                    self::NOT_ENTITLED => 'Your membership is not active, so your card cannot be shown.',
+                    self::DISABLED => 'Digital cards are not available. Use your Ceylon Rewards card.',
+                    default => 'Your card is not available for digital use. Please contact support.',
+                });
             }
 
             $credential = CardCredentials::generate();

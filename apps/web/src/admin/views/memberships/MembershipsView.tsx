@@ -82,6 +82,15 @@ export function MembershipsView() {
                     ),
                 },
                 { header: "Plan", cell: (m) => m.plan?.name ?? "-" },
+                {
+                  header: "Card",
+                  cell: (m) =>
+                    m.card_number ? (
+                      <span className="font-mono">{m.card_number}</span>
+                    ) : (
+                      <span className="text-muted">None</span>
+                    ),
+                },
                 { header: "Status", cell: (m) => <StatusBadge status={m.status} /> },
                 { header: "Starts", cell: (m) => formatDateTime(m.starts_at) },
                 { header: "Expires", cell: (m) => formatDateTime(m.expires_at) },

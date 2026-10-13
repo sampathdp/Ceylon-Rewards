@@ -14,6 +14,8 @@ export type MembershipRow = {
   starts_at: string;
   expires_at: string;
   created_at: string;
+  /** The physical card from stock this membership holds, when one was loaded and assigned. */
+  card_number?: string | null;
   plan?: { id: string; code: string; name: string };
   customer?: { id: string; name: string | null; email: string };
   history?: { from: string | null; to: string; reason: string | null; at: string }[];
