@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Membership\Http\Controllers\Admin;
 
-use App\Modules\Identity\Models\User;
 use App\Modules\Cards\Actions\AssignNextStockCard;
+use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Actions\ActivateMembership;
 use App\Modules\Membership\Http\Requests\ActivateMembershipRequest;
 use App\Modules\Membership\Http\Resources\MembershipAdminResource;
