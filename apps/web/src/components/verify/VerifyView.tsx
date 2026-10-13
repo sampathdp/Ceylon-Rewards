@@ -139,7 +139,9 @@ export function VerifyView() {
         <ShieldAlert aria-hidden className="size-20 text-gold" strokeWidth={1.25} />
         <h1 className="mt-6 text-3xl font-semibold">Ceylon Rewards Card</h1>
         <p className="mt-3 max-w-xs text-lg text-white/70">This card has not been activated yet.</p>
-        <p className="mt-2 max-w-xs text-sm text-white/50">Please contact Ceylon Rewards to activate this card.</p>
+        <p className="mt-2 max-w-xs text-sm text-white/50">
+          Please contact Ceylon Rewards to activate this card.
+        </p>
       </Screen>
     );
   }
