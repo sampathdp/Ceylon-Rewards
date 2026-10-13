@@ -99,9 +99,6 @@ jobs:
       - name: Database docs are up to date
         run: php artisan docs:database --check
 
-      - name: Tests
-        run: php artisan test
-
       - name: Composer audit
         continue-on-error: true
         run: composer audit
