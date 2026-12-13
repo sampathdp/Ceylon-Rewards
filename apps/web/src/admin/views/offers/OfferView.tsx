@@ -1,6 +1,9 @@
 "use client";
 
-import Link from "@/admin/components/ui/Link";
+import { Store } from "lucide-react";
+import { LinkButton } from "@/admin/components/ui/Button";
+import { Panel } from "@/admin/components/ui/Card";
+import { BackLink } from "@/admin/components/ui/Detail";
 import { ActionPanel, type PanelAction } from "@/admin/components/ui/ActionPanel";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
@@ -60,37 +63,40 @@ export function OfferView() {
         }
 
         return (
-          <section className="space-y-8">
-            <div>
-              <Link href="/offers" className="text-xs text-muted hover:text-foreground">
-                ← All offers
-              </Link>
-              <PageHeader title={row.title} />
-              <p className="flex flex-wrap items-center gap-3 text-sm">
-                <StatusBadge status={row.status} />
-                {row.partner && (
-                  <Link href={`/partners/${row.partner.id}`} className="text-accent underline">
+          <section>
+            <BackLink href="/offers">All offers</BackLink>
+            <PageHeader
+              title={row.title}
+              description={
+                <span className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={row.status} />
+                  {row.summary && <span>{row.summary}</span>}
+                </span>
+              }
+              actions={
+                row.partner && (
+                  <LinkButton href={`/partners/${row.partner.id}`} variant="secondary">
+                    <Store className="size-4" aria-hidden />
                     {row.partner.business_name}
-                  </Link>
+                  </LinkButton>
+                )
+              }
+            />
+
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="min-w-0 lg:order-1">
+                {canUpdate ? (
+                  <OfferForm action={updateOfferAction.bind(null, id)} submitLabel="Save changes" offer={row} />
+                ) : (
+                  <Panel title="Details">
+                    <p className="text-[13px] text-[var(--tx-1)]">{row.description ?? "No description."}</p>
+                  </Panel>
                 )}
-              </p>
-            </div>
-
-            <div>
-              <h2 className="mb-3 text-base font-semibold">Status</h2>
-              <ActionPanel actions={actions} />
-            </div>
-
-            {canUpdate && (
-              <div>
-                <h2 className="mb-3 text-base font-semibold">Details</h2>
-                <OfferForm
-                  action={updateOfferAction.bind(null, id)}
-                  submitLabel="Save changes"
-                  offer={row}
-                />
               </div>
-            )}
+              <Panel title="Status" sub="Publish, pause or end this offer." className="lg:order-2">
+                <ActionPanel actions={actions} empty="No status changes available." />
+              </Panel>
+            </div>
           </section>
         );
       }}

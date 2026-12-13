@@ -21,6 +21,7 @@ class VerificationLogResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id' => hash_hmac('sha256', 'verification-log:'.$this->getKey(), (string) config('app.key')),
             'result' => $this->result->value,
             'channel' => $this->channel->value,
             'verified_at' => $this->verified_at->toIso8601ZuluString(),

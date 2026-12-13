@@ -1,0 +1,1126 @@
+"use client";
+
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import Image from "next/image";
+import {
+  BarChart3,
+  Building2,
+  CalendarClock,
+  Check,
+  ClipboardList,
+  Clock,
+  Download,
+  ExternalLink,
+  FileUp,
+  Settings2,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { Button, buttonClass } from "@/admin/components/ui/Button";
+import { CATEGORICAL, Card, Kpi, Panel } from "@/admin/components/ui/Card";
+import { HBars, StackBar } from "@/admin/components/ui/charts";
+import { DataTable, rowLink, subLine } from "@/admin/components/ui/DataTable";
+import { BackLink, StatStrip } from "@/admin/components/ui/Detail";
+import { Field as FieldInput, inputClass, labelClass } from "@/admin/components/ui/Field";
+import { Alert, CheckField, Full, SelectField, TextareaField } from "@/admin/components/ui/Form";
+import { Modal, ModalFooter } from "@/admin/components/ui/Modal";
+import { PageHeader } from "@/admin/components/ui/PageHeader";
+import { StatusBadge } from "@/admin/components/ui/StatusBadge";
+import { adminApi } from "@/admin/lib/api/client";
+import { can, useAdminSession } from "@/admin/lib/auth/session";
+
+type Field = {
+  key: string;
+  label: string;
+  type: "text" | "date" | "number" | "document";
+  required: boolean;
+};
+type Programme = {
+  id: string;
+  slug: string;
+  code: string;
+  name: string;
+  description: string | null;
+  organization: { id: string; name: string } | null;
+  status: string;
+  registration_enabled: boolean;
+  primary_color: string;
+  secondary_color: string;
+  logo_url: string | null;
+  landing_content: { heading?: string; body?: string } | null;
+  eligibility_fields: Field[];
+  number_prefix: string;
+  number_padding: number;
+  validity_months: number;
+  approval_sla_working_hours: number;
+  memberships_count: number;
+};
+type Report = {
+  memberships: Record<string, number>;
+  applications: Record<string, number>;
+  employees: Record<string, number>;
+  status_changes: Record<string, number>;
+  expiring_in_30_days: number;
+  mean_review_working_hours: number | null;
+  reviewed_within_sla: number;
+  approval_sla_working_hours: number;
+};
+type Import = {
+  id: string;
+  status: string;
+  success_count: number;
+  skipped_count: number;
+  failed_count: number;
+  rows: { row: number; status: string; error_code: string | null }[];
+};
+type Plan = { public_id: string; code: string; name: string; is_active: boolean };
+type Assignments = {
+  partners: string[];
+  offers: string[];
+  admins: { user_id: string; role: string }[];
+};
+type ProgrammeMembership = {
+  id: string;
+  membership_number: string;
+  status: string;
+  expires_at: string;
+  customer: { name: string; email: string } | null;
+};
+type MembershipPage = {
+  data: ProgrammeMembership[];
+  meta: { current_page: number; last_page: number; total: number };
+};
+
+export function ProgrammeDetailView() {
+  const session = useAdminSession();
+  const id = usePathname().split("/").filter(Boolean).at(-1);
+  const [programme, setProgramme] = useState<Programme | null>(null);
+  const [fields, setFields] = useState("[]");
+  const [report, setReport] = useState<Report | null>(null);
+  const [preview, setPreview] = useState<Import | null>(null);
+  const [importHistory, setImportHistory] = useState<Omit<Import, "rows">[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [planCode, setPlanCode] = useState("");
+  const [planName, setPlanName] = useState("");
+  const [planPrice, setPlanPrice] = useState("");
+  const [planCurrency, setPlanCurrency] = useState("");
+  const [assignments, setAssignments] = useState<Assignments | null>(null);
+  const [partnerIds, setPartnerIds] = useState("");
+  const [offerIds, setOfferIds] = useState("");
+  const [adminIds, setAdminIds] = useState("");
+  const [memberStatus, setMemberStatus] = useState("");
+  const [memberPage, setMemberPage] = useState(1);
+  const [members, setMembers] = useState<MembershipPage | null>(null);
+  const [memberError, setMemberError] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [modal, setModal] = useState<"settings" | "plans" | "assignments" | "import" | null>(null);
+  const [tab, setTab] = useState<"overview" | "memberships">("overview");
+  async function refresh() {
+    if (!id) return;
+    const result = await adminApi.get<{ data: Programme }>(`/admin/programmes/${id}`);
+    setProgramme(result.data);
+    setFields(JSON.stringify(result.data.eligibility_fields, null, 2));
+    if (can(session, "programmes.manage")) {
+      const [planResult, assignmentResult] = await Promise.all([
+        adminApi.get<{ data: Plan[] }>(`/admin/programmes/${id}/plans`),
+        adminApi.get<{ data: Assignments }>(`/admin/programmes/${id}/assignments`),
+      ]);
+      setPlans(planResult.data);
+      setAssignments(assignmentResult.data);
+      setPartnerIds(assignmentResult.data.partners.join("\n"));
+      setOfferIds(assignmentResult.data.offers.join("\n"));
+      setAdminIds(assignmentResult.data.admins.map((a) => `${a.user_id},${a.role}`).join("\n"));
+    }
+    if (can(session, "corporate-reports.view")) {
+      const metrics = await adminApi.get<{ data: Report }>(`/admin/programmes/${id}/report`);
+      setReport(metrics.data);
+    }
+    if (can(session, "employee-imports.manage")) {
+      const history = await adminApi.get<{ data: Omit<Import, "rows">[] }>(
+        `/admin/programmes/${id}/imports`,
+      );
+      setImportHistory(history.data);
+    }
+  }
+  useEffect(() => {
+    void Promise.resolve()
+      .then(refresh)
+      .catch((cause: unknown) => setError(String(cause)));
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!id || !can(session, "corporate-memberships.view")) return;
+    let active = true;
+    const params = new URLSearchParams({ page: String(memberPage) });
+    if (memberStatus) params.set("status", memberStatus);
+    adminApi
+      .get<MembershipPage>(`/admin/programmes/${id}/memberships?${params}`)
+      .then((result) => {
+        if (active) {
+          setMembers(result);
+          setMemberError("");
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) setMemberError(String(cause));
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, memberPage, memberStatus, session]);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!programme) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const parsed: unknown = JSON.parse(fields);
+      if (!Array.isArray(parsed)) throw new Error("Eligibility fields must be a JSON array.");
+      await adminApi.put(`/admin/programmes/${programme.id}`, {
+        organization_id: programme.organization?.id ?? null,
+        slug: programme.slug,
+        code: programme.code,
+        name: programme.name,
+        description: programme.description,
+        status: programme.status,
+        registration_enabled: programme.registration_enabled,
+        primary_color: programme.primary_color,
+        secondary_color: programme.secondary_color,
+        landing_content: programme.landing_content,
+        eligibility_fields: parsed,
+        number_prefix: programme.number_prefix,
+        number_padding: programme.number_padding,
+        validity_months: programme.validity_months,
+        approval_sla_working_hours: programme.approval_sla_working_hours,
+      });
+      await refresh();
+      setSuccess("Programme saved.");
+      setModal(null);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function logo(file: File) {
+    if (!programme) return;
+    setBusy(true);
+    setError("");
+    const form = new FormData();
+    form.append("logo", file);
+    try {
+      await adminApi.post(`/admin/programmes/${programme.id}/logo`, form);
+      await refresh();
+      setSuccess("Logo updated.");
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function importCsv(file: File) {
+    if (!programme) return;
+    setBusy(true);
+    setError("");
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      const result = await adminApi.post<{ data: Import }>(
+        `/admin/programmes/${programme.id}/imports`,
+        form,
+      );
+      setPreview(result.data);
+      setImportHistory((current) => [result.data, ...current]);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function commit() {
+    if (!programme || !preview) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await adminApi.post<{ data: Import }>(
+        `/admin/programmes/${programme.id}/imports/${preview.id}/commit`,
+      );
+      setPreview(result.data);
+      setImportHistory((current) =>
+        current.map((item) => (item.id === result.data.id ? result.data : item)),
+      );
+      setSuccess("Import committed. Employees remain pending verification.");
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function createPlan(event: FormEvent) {
+    event.preventDefault();
+    if (!programme) return;
+    setBusy(true);
+    setError("");
+    try {
+      await adminApi.post(`/admin/programmes/${programme.id}/plans`, {
+        code: planCode,
+        name: planName,
+        price_minor: Number(planPrice),
+        currency: planCurrency,
+      });
+      setPlanCode("");
+      setPlanName("");
+      setPlanPrice("");
+      await refresh();
+      setSuccess("Plan created.");
+      setModal(null);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveAssignments(event: FormEvent) {
+    event.preventDefault();
+    if (!programme || !assignments) return;
+    setBusy(true);
+    setError("");
+    const lines = (value: string) =>
+      value
+        .split(/[\n,]/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+    try {
+      await adminApi.put(`/admin/programmes/${programme.id}/assignments`, {
+        partner_ids: lines(partnerIds),
+        offer_ids: lines(offerIds),
+        admins: adminIds
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => {
+            const [user_id, role] = line.split(",").map((part) => part.trim());
+            return { user_id, role };
+          }),
+      });
+      await refresh();
+      setSuccess("Assignments saved.");
+      setModal(null);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!programme)
+    return (
+      <section>
+        <BackLink href="/programmes">All programmes</BackLink>
+        <PageHeader title="Programme" />
+        {error ? <Alert>{error}</Alert> : <Spinner label="Loading…" />}
+      </section>
+    );
+  const manage = can(session, "programmes.manage");
+  const counts = (record: Record<string, number>) =>
+    Object.entries(record).map(([label, value], i) => ({
+      label,
+      value,
+      color: CATEGORICAL[i % CATEGORICAL.length],
+    }));
+  return (
+    <section>
+      <BackLink href="/programmes">All programmes</BackLink>
+      <PageHeader
+        title={programme.name}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={programme.status} />
+            <StatusBadge
+              status={programme.registration_enabled ? "registration open" : "registration closed"}
+              tone={programme.registration_enabled ? "good" : "neutral"}
+            />
+            <span>{programme.organization?.name ?? "General"}</span>
+          </span>
+        }
+        actions={
+          manage && (
+            <>
+              <Button type="button" variant="secondary" onClick={() => setModal("settings")}>
+                <Settings2 className="size-4" aria-hidden /> Configure
+              </Button>
+              <Button type="button" onClick={() => setModal("plans")}>
+                <ClipboardList className="size-4" aria-hidden /> Manage plans
+              </Button>
+            </>
+          )
+        }
+      />
+      {error && <Alert className="mb-4">{error}</Alert>}
+      {success && (
+        <Alert tone="ok" className="mb-4">
+          {success}
+        </Alert>
+      )}
+
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {(
+          [
+            ["overview", "Overview", BarChart3],
+            ["memberships", "Memberships", Users],
+          ] as const
+        ).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={tab === key}
+            onClick={() => setTab(key)}
+            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-semibold transition ${
+              tab === key
+                ? "border-[var(--ac-line)] bg-[var(--ac-dim)] text-[var(--ac-bright)]"
+                : "border-[var(--line)] bg-[var(--bg-1)] text-[var(--tx-1)] hover:border-[var(--ac-line)]"
+            }`}
+          >
+            <Icon className="size-4" aria-hidden />
+            {label}
+            {key === "memberships" && (
+              <span className="num rounded bg-[var(--bg-3)] px-1.5 py-px text-[10.5px] text-[var(--tx-2)]">
+                {programme.memberships_count.toLocaleString("en-LK")}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && (
+        <>
+          <Card className="mb-4">
+            <div className="flex flex-wrap items-start gap-4">
+              {programme.logo_url ? (
+                <Image
+                  src={programme.logo_url}
+                  alt=""
+                  width={64}
+                  height={64}
+                  unoptimized
+                  className="size-16 rounded-xl border border-[var(--line)] object-cover"
+                />
+              ) : (
+                <div
+                  className="grid size-16 place-items-center rounded-xl text-2xl font-bold"
+                  style={{ background: programme.primary_color, color: programme.secondary_color }}
+                >
+                  {programme.name.charAt(0)}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="num text-xs tracking-[0.06em] text-[var(--tx-2)]">
+                  {programme.code} · /{programme.slug}
+                </p>
+                <p className="mt-1 max-w-2xl text-[13px] leading-6 text-[var(--tx-1)]">
+                  {programme.description || "No programme description has been added yet."}
+                </p>
+                <a
+                  href={`/register?programme=${programme.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--ac-bright)] hover:underline"
+                >
+                  Open registration page <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              </div>
+            </div>
+            <div className="mt-5 border-t border-[var(--line)] pt-5">
+              <StatStrip
+                items={[
+                  {
+                    label: "Members",
+                    value: (
+                      <span className="num">
+                        {programme.memberships_count.toLocaleString("en-LK")}
+                      </span>
+                    ),
+                  },
+                  { label: "Validity", value: `${programme.validity_months} months` },
+                  { label: "Approval SLA", value: `${programme.approval_sla_working_hours} hours` },
+                  {
+                    label: "Member number",
+                    value: (
+                      <span className="num">
+                        {`${programme.number_prefix}${"0".repeat(Math.max(0, programme.number_padding - 1))}1`}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          </Card>
+
+          {report && (
+            <>
+              <div
+                className="mb-4 grid gap-4"
+                style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}
+              >
+                <Kpi
+                  icon={CalendarClock}
+                  label="Expiring in 30 days"
+                  value={report.expiring_in_30_days}
+                  tone={report.expiring_in_30_days ? "amber" : "green"}
+                />
+                <Kpi
+                  icon={Clock}
+                  label="Mean review time"
+                  value={
+                    report.mean_review_working_hours === null
+                      ? "—"
+                      : `${report.mean_review_working_hours} h`
+                  }
+                  tone="blue"
+                  note={`SLA ${report.approval_sla_working_hours} working hours`}
+                />
+                <Kpi
+                  icon={Check}
+                  label="Reviewed within SLA"
+                  value={report.reviewed_within_sla}
+                  tone="green"
+                />
+              </div>
+              <div
+                className="mb-4 grid gap-4"
+                style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}
+              >
+                <Panel title="Memberships" sub="By status">
+                  <StackBar parts={counts(report.memberships)} />
+                </Panel>
+                <Panel title="Applications" sub="By status">
+                  <StackBar parts={counts(report.applications)} />
+                </Panel>
+                <Panel title="Employees" sub="Eligibility records">
+                  <StackBar parts={counts(report.employees)} />
+                </Panel>
+                <Panel
+                  title="Status changes"
+                  right={
+                    <a
+                      href={`/api/v1/admin/programmes/${programme.id}/report.csv`}
+                      className={buttonClass("secondary", "sm")}
+                    >
+                      <Download className="size-3.5" aria-hidden />
+                      CSV
+                    </a>
+                  }
+                >
+                  <HBars
+                    rows={Object.entries(report.status_changes).map(([name, value]) => ({
+                      name,
+                      value,
+                    }))}
+                  />
+                </Panel>
+              </div>
+            </>
+          )}
+
+          {manage && (
+            <div
+              className="grid gap-4"
+              style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}
+            >
+              <ManageTile
+                icon={Building2}
+                title="Assignments"
+                text="Partners, offers and administrators"
+                cta="Manage"
+                onClick={() => setModal("assignments")}
+              />
+              {can(session, "employee-imports.manage") && (
+                <ManageTile
+                  icon={FileUp}
+                  title="Employee import"
+                  text="Preview and commit employee CSV files"
+                  cta="Open importer"
+                  onClick={() => setModal("import")}
+                />
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {tab === "memberships" && can(session, "corporate-memberships.view") && (
+        <>
+          <Card pad="p-3" className="mb-4 flex flex-wrap gap-1.5">
+            {["", "pending", "active", "expired", "suspended", "cancelled"].map((value) => (
+              <button
+                key={value || "all"}
+                type="button"
+                aria-pressed={memberStatus === value}
+                onClick={() => {
+                  if (value === memberStatus) return;
+                  setMemberStatus(value);
+                  setMemberPage(1);
+                  setMembers(null);
+                }}
+                className={`inline-flex min-h-8 items-center rounded-lg border px-2.5 text-[12.5px] font-semibold capitalize transition-colors ${
+                  memberStatus === value
+                    ? "border-[var(--ac-line)] bg-[var(--ac-dim)] text-[var(--ac-bright)]"
+                    : "border-[var(--line-soft)] text-[var(--tx-1)] hover:bg-[var(--bg-2)] hover:text-[var(--tx-0)]"
+                }`}
+              >
+                {value || "All"}
+              </button>
+            ))}
+          </Card>
+          {memberError && <Alert className="mb-4">{memberError}</Alert>}
+          {!members && !memberError && <Spinner label="Loading memberships…" />}
+          {members && (
+            <DataTable
+              rows={members.data}
+              rowKey={(m) => m.id}
+              empty="No memberships match this status."
+              footer={
+                members.meta.last_page > 1 && (
+                  <div className="flex items-center justify-end gap-2 border-t border-[var(--line)] px-4 py-2.5 text-[12px]">
+                    <span className="mr-2 tabular-nums text-[var(--tx-2)]">
+                      {members.meta.total.toLocaleString("en-LK")} total · page{" "}
+                      {members.meta.current_page} of {members.meta.last_page}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={memberPage <= 1}
+                      onClick={() => {
+                        setMemberPage(memberPage - 1);
+                        setMembers(null);
+                      }}
+                    >
+                      ← Prev
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={memberPage >= members.meta.last_page}
+                      onClick={() => {
+                        setMemberPage(memberPage + 1);
+                        setMembers(null);
+                      }}
+                    >
+                      Next →
+                    </Button>
+                  </div>
+                )
+              }
+              columns={[
+                {
+                  header: "Number",
+                  cell: (m) => (
+                    <span className="num font-semibold text-[var(--tx-0)]">
+                      {m.membership_number}
+                    </span>
+                  ),
+                },
+                {
+                  header: "Member",
+                  cell: (m) => (
+                    <span>
+                      <span className="text-[var(--tx-0)]">{m.customer?.name ?? "—"}</span>
+                      <span className={subLine}>{m.customer?.email}</span>
+                    </span>
+                  ),
+                },
+                { header: "Status", cell: (m) => <StatusBadge status={m.status} /> },
+                {
+                  header: "Expires",
+                  cell: (m) => new Date(m.expires_at).toLocaleDateString("en-LK"),
+                },
+              ]}
+            />
+          )}
+        </>
+      )}
+
+      {modal === "settings" && manage && (
+        <Modal
+          open
+          onClose={() => setModal(null)}
+          title="Programme settings"
+          description="Update how this programme appears and operates."
+          wide
+        >
+          <form onSubmit={save} className="space-y-6">
+            <ModalSection title="General">
+              <FieldInput
+                label="Name"
+                value={programme.name}
+                onChange={(e) => setProgramme({ ...programme, name: e.target.value })}
+                required
+              />
+              <SelectField
+                label="Status"
+                value={programme.status}
+                onChange={(e) => setProgramme({ ...programme, status: e.target.value })}
+              >
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+                <option value="inactive">Inactive</option>
+              </SelectField>
+              <Full>
+                <TextareaField
+                  label="Description"
+                  rows={3}
+                  value={programme.description ?? ""}
+                  onChange={(e) => setProgramme({ ...programme, description: e.target.value })}
+                />
+              </Full>
+              <Full>
+                <CheckField
+                  label="Registration enabled"
+                  description="Members can apply through the public registration page."
+                  checked={programme.registration_enabled}
+                  onChange={(e) =>
+                    setProgramme({ ...programme, registration_enabled: e.target.checked })
+                  }
+                />
+              </Full>
+            </ModalSection>
+            <ModalSection title="Branding">
+              <ColorField
+                label="Primary colour"
+                value={programme.primary_color}
+                onChange={(v) => setProgramme({ ...programme, primary_color: v })}
+              />
+              <ColorField
+                label="Secondary colour"
+                value={programme.secondary_color}
+                onChange={(v) => setProgramme({ ...programme, secondary_color: v })}
+              />
+              <FieldInput
+                label="Landing heading"
+                value={programme.landing_content?.heading ?? ""}
+                onChange={(e) =>
+                  setProgramme({
+                    ...programme,
+                    landing_content: { ...programme.landing_content, heading: e.target.value },
+                  })
+                }
+              />
+              <FieldInput
+                label="Programme logo"
+                type="file"
+                accept="image/*"
+                disabled={busy}
+                hint="Uploads straight away."
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void logo(file);
+                }}
+                className="file:mr-3 file:rounded-md file:border-0 file:bg-[var(--bg-2)] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--tx-0)]"
+              />
+              <Full>
+                <TextareaField
+                  label="Landing body"
+                  rows={3}
+                  value={programme.landing_content?.body ?? ""}
+                  onChange={(e) =>
+                    setProgramme({
+                      ...programme,
+                      landing_content: { ...programme.landing_content, body: e.target.value },
+                    })
+                  }
+                />
+              </Full>
+            </ModalSection>
+            <ModalSection title="Membership rules">
+              <FieldInput
+                label="Membership number prefix"
+                value={programme.number_prefix}
+                onChange={(e) =>
+                  setProgramme({ ...programme, number_prefix: e.target.value.toUpperCase() })
+                }
+              />
+              <FieldInput
+                label="Number padding"
+                type="number"
+                min={3}
+                max={8}
+                value={programme.number_padding}
+                onChange={(e) =>
+                  setProgramme({ ...programme, number_padding: Number(e.target.value) })
+                }
+              />
+              <FieldInput
+                label="Validity (months)"
+                type="number"
+                min={1}
+                max={120}
+                value={programme.validity_months}
+                onChange={(e) =>
+                  setProgramme({ ...programme, validity_months: Number(e.target.value) })
+                }
+              />
+              <FieldInput
+                label="Approval SLA (working hours)"
+                type="number"
+                min={1}
+                max={720}
+                value={programme.approval_sla_working_hours}
+                onChange={(e) =>
+                  setProgramme({ ...programme, approval_sla_working_hours: Number(e.target.value) })
+                }
+              />
+              <Full>
+                <TextareaField
+                  label="Eligibility fields (JSON array)"
+                  rows={8}
+                  value={fields}
+                  onChange={(e) => setFields(e.target.value)}
+                  className="num text-[12.5px]"
+                />
+              </Full>
+            </ModalSection>
+            <ModalFooter>
+              <Button type="button" variant="ghost" onClick={() => setModal(null)}>
+                Close
+              </Button>
+              <Button type="submit" loading={busy}>
+                Save configuration
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
+      )}
+
+      {modal === "plans" && manage && (
+        <Modal
+          open
+          onClose={() => setModal(null)}
+          title="Membership plans"
+          description="Create and review plans available to members."
+          wide
+        >
+          <div className="space-y-5">
+            <DataTable
+              rows={plans}
+              rowKey={(p) => p.public_id}
+              empty="No plans yet."
+              columns={[
+                {
+                  header: "Plan",
+                  cell: (p) => <span className="font-semibold text-[var(--tx-0)]">{p.name}</span>,
+                },
+                { header: "Code", cell: (p) => <span className="num">{p.code}</span> },
+                {
+                  header: "Status",
+                  cell: (p) => <StatusBadge status={p.is_active ? "active" : "inactive"} />,
+                },
+              ]}
+            />
+            <form onSubmit={createPlan}>
+              <ModalSection
+                title="New plan"
+                sub="Confirm the duration, currency and recorded price before creating a plan."
+              >
+                <FieldInput
+                  label="Plan code"
+                  required
+                  pattern="[A-Z0-9_-]+"
+                  placeholder="PLAN_CODE"
+                  value={planCode}
+                  onChange={(e) => setPlanCode(e.target.value.toUpperCase())}
+                />
+                <FieldInput
+                  label="Plan name"
+                  required
+                  placeholder="Plan name"
+                  value={planName}
+                  onChange={(e) => setPlanName(e.target.value)}
+                />
+                <FieldInput
+                  label="Price (minor units)"
+                  type="number"
+                  required
+                  min={0}
+                  placeholder="e.g. 250000 = 2,500.00"
+                  value={planPrice}
+                  onChange={(e) => setPlanPrice(e.target.value)}
+                />
+                <FieldInput
+                  label="Currency code"
+                  required
+                  pattern="[A-Z]{3}"
+                  maxLength={3}
+                  placeholder="LKR"
+                  value={planCurrency}
+                  onChange={(e) => setPlanCurrency(e.target.value.toUpperCase())}
+                />
+              </ModalSection>
+              <ModalFooter>
+                <Button type="button" variant="ghost" onClick={() => setModal(null)}>
+                  Close
+                </Button>
+                <Button type="submit" loading={busy}>
+                  Create plan
+                </Button>
+              </ModalFooter>
+            </form>
+          </div>
+        </Modal>
+      )}
+
+      {modal === "assignments" && manage && assignments && (
+        <Modal
+          open
+          onClose={() => setModal(null)}
+          title="Programme assignments"
+          description="Control which partners, offers and administrators can use this programme."
+          wide
+        >
+          <form onSubmit={saveAssignments} className="space-y-4">
+            <Alert tone="info">
+              Enter one public ID per line. Administrator lines use user ID,role where role is
+              corporate_admin or hr. Every offer must belong to an assigned partner.
+            </Alert>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextareaField
+                label="Partner IDs"
+                rows={6}
+                value={partnerIds}
+                onChange={(e) => setPartnerIds(e.target.value)}
+                className="num text-[12.5px]"
+              />
+              <TextareaField
+                label="Offer IDs"
+                rows={6}
+                value={offerIds}
+                onChange={(e) => setOfferIds(e.target.value)}
+                className="num text-[12.5px]"
+              />
+            </div>
+            <TextareaField
+              label="Administrator IDs and roles"
+              rows={4}
+              value={adminIds}
+              onChange={(e) => setAdminIds(e.target.value)}
+              className="num text-[12.5px]"
+            />
+            <ModalFooter>
+              <Button type="button" variant="ghost" onClick={() => setModal(null)}>
+                Close
+              </Button>
+              <Button type="submit" loading={busy}>
+                Save assignments
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
+      )}
+
+      {modal === "import" && can(session, "employee-imports.manage") && (
+        <Modal
+          open
+          onClose={() => setModal(null)}
+          title="Import employees"
+          description="Upload a CSV to preview employee eligibility records."
+          wide
+        >
+          <div className="space-y-5">
+            <Alert tone="info">
+              Header: <code className="num">email,employee_number</code>. Preview validates up to
+              1,000 rows. Import creates pending eligibility records only.
+            </Alert>
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--line)] bg-[var(--bg-3)] px-4 py-7 text-center text-[13px] text-[var(--tx-2)] transition hover:border-[var(--ac-line)]">
+              <FileUp className="size-6 text-[var(--ac-bright)]" aria-hidden />
+              <span className="font-semibold text-[var(--tx-0)]">Choose a CSV file</span>
+              <span className="text-xs">
+                It is validated and previewed before anything is saved.
+              </span>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                disabled={busy}
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void importCsv(file);
+                }}
+              />
+            </label>
+            {preview && (
+              <Card pad="p-4" className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status={preview.status} tone="info" />
+                    <StatusBadge status={`${preview.success_count} imported`} tone="good" />
+                    <StatusBadge status={`${preview.skipped_count} skipped`} tone="warn" />
+                    <StatusBadge status={`${preview.failed_count} failed`} tone="bad" />
+                  </div>
+                  {preview.status === "preview" && (
+                    <Button size="sm" loading={busy} onClick={commit}>
+                      Commit import
+                    </Button>
+                  )}
+                </div>
+                <ul className="max-h-48 divide-y divide-[var(--line-soft)] overflow-auto text-[12.5px]">
+                  {preview.rows.map((r) => (
+                    <li key={r.row} className="flex items-center justify-between gap-3 py-1.5">
+                      <span className="num text-[var(--tx-2)]">Row {r.row}</span>
+                      <span className="flex items-center gap-2">
+                        {r.error_code && (
+                          <code className="num text-xs text-[var(--bad)]">{r.error_code}</code>
+                        )}
+                        <StatusBadge status={r.status} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+            <div>
+              <h3 className="eyebrow mb-2">Import history</h3>
+              <DataTable
+                rows={importHistory}
+                rowKey={(item) => item.id}
+                empty="No imports yet."
+                columns={[
+                  {
+                    header: "Import",
+                    cell: (item) => (
+                      <button
+                        type="button"
+                        className={`num text-xs ${rowLink}`}
+                        onClick={() => {
+                          void adminApi
+                            .get<{ data: Import }>(
+                              `/admin/programmes/${programme.id}/imports/${item.id}`,
+                            )
+                            .then((result) => setPreview(result.data))
+                            .catch((cause: unknown) => setError(String(cause)));
+                        }}
+                      >
+                        {item.id}
+                      </button>
+                    ),
+                  },
+                  { header: "Status", cell: (item) => <StatusBadge status={item.status} /> },
+                  {
+                    header: "Imported",
+                    cell: (item) => <span className="num">{item.success_count}</span>,
+                  },
+                  {
+                    header: "Skipped",
+                    cell: (item) => <span className="num">{item.skipped_count}</span>,
+                  },
+                  {
+                    header: "Failed",
+                    cell: (item) => <span className="num">{item.failed_count}</span>,
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+function Spinner({ label }: { label: string }) {
+  return (
+    <div
+      className="flex flex-col items-center gap-3 py-12 text-[13px] text-[var(--tx-2)]"
+      aria-live="polite"
+    >
+      <span
+        className="size-7 animate-spin rounded-full border-[3px] border-[var(--line)] border-t-[var(--ac)]"
+        aria-hidden
+      />
+      {label}
+    </div>
+  );
+}
+
+function ManageTile({
+  icon: Icon,
+  title,
+  text,
+  cta,
+  onClick,
+}: {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  cta: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="adm-card rounded-2xl border border-[var(--line)] bg-[var(--bg-1)] p-5 text-left shadow-[var(--sh-1)] transition hover:-translate-y-0.5 hover:border-[var(--ac-line)]"
+    >
+      <Icon className="size-5 text-[var(--ac-bright)]" aria-hidden />
+      <p className="mt-3 font-semibold">{title}</p>
+      <p className="mt-1 text-[12.5px] text-[var(--tx-2)]">{text}</p>
+      <span className="mt-3 inline-flex text-[13px] font-semibold text-[var(--ac-bright)]">
+        {cta} →
+      </span>
+    </button>
+  );
+}
+
+/** Titled block inside a dialog form, two-column grid like FormSection. */
+function ModalSection({
+  title,
+  sub,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ac-bright)]">
+        {title}
+      </legend>
+      {sub && <p className="mt-1 text-[12px] text-[var(--tx-2)]">{sub}</p>}
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
+/** Colour swatch plus hex text, kept in sync. */
+function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <span className={labelClass}>{label}</span>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-[38px] w-12 shrink-0 cursor-pointer rounded-lg border border-[var(--line)] bg-[var(--bg-3)] p-1"
+        />
+        <input
+          aria-label={`${label} hex`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          pattern="#[0-9a-fA-F]{6}"
+          className={`${inputClass} num border-[var(--line)] uppercase`}
+        />
+      </div>
+    </div>
+  );
+}

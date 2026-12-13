@@ -14,3 +14,5 @@ Schedule::command('verification:prune')->daily()->onOneServer()->withoutOverlapp
 // Keep stored statuses truthful: expired memberships, agreements, offers, discounts and banners.
 // Reads never depend on this (active() scopes check dates), so a missed run is harmless.
 Schedule::command('records:expire')->hourly()->onOneServer()->withoutOverlapping();
+
+Schedule::command('memberships:notify-expiring')->daily()->onOneServer()->withoutOverlapping();

@@ -1,0 +1,431 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Building2, Pencil, Plus } from "lucide-react";
+import { Button } from "@/admin/components/ui/Button";
+import { DataTable, rowLink, subLine } from "@/admin/components/ui/DataTable";
+import { Field } from "@/admin/components/ui/Field";
+import { Alert, SelectField, TextareaField } from "@/admin/components/ui/Form";
+import Link from "@/admin/components/ui/Link";
+import { Modal, ModalFooter } from "@/admin/components/ui/Modal";
+import { StatusBadge } from "@/admin/components/ui/StatusBadge";
+import { PageHeader } from "@/admin/components/ui/PageHeader";
+import { adminApi } from "@/admin/lib/api/client";
+import { can, useAdminSession } from "@/admin/lib/auth/session";
+
+type Organization = {
+  public_id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  status: string;
+};
+type Programme = {
+  id: string;
+  name: string;
+  slug: string;
+  code: string;
+  status: string;
+  organization: { id: string; name: string } | null;
+  memberships_count: number;
+  registration_enabled: boolean;
+};
+type List<T> = { data: T[] };
+
+export function ProgrammesView() {
+  const session = useAdminSession();
+  const [programmes, setProgrammes] = useState<Programme[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [code, setCode] = useState("");
+  const [organization, setOrganization] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
+  const [organizationSlug, setOrganizationSlug] = useState("");
+  const [editingOrganization, setEditingOrganization] = useState<Organization | null>(null);
+  const [success, setSuccess] = useState("");
+  const [dialog, setDialog] = useState<"organization" | "programme" | null>(null);
+
+  async function refresh() {
+    const [p, o] = await Promise.all([
+      adminApi.get<List<Programme>>("/admin/programmes"),
+      can(session, "programmes.manage")
+        ? adminApi.get<List<Organization>>("/admin/corporate-organizations")
+        : Promise.resolve({ data: [] }),
+    ]);
+    setProgrammes(p.data);
+    setOrganizations(o.data);
+  }
+
+  useEffect(() => {
+    void Promise.resolve()
+      .then(refresh)
+      .catch((cause: unknown) => setError(String(cause)));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Resolves true when the programme was created, so the dialog can close. */
+  async function create(event: FormEvent): Promise<boolean> {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await adminApi.post("/admin/programmes", {
+        organization_id: organization || null,
+        name,
+        slug,
+        code,
+        status: "active",
+        registration_enabled: false,
+        primary_color: "#14263D",
+        secondary_color: "#F2D59B",
+        number_prefix: `CR/${code}/`,
+        number_padding: 4,
+        approval_sla_working_hours: 48,
+        validity_months: 12,
+        eligibility_fields: [],
+      });
+      setName("");
+      setSlug("");
+      setCode("");
+      await refresh();
+      setSuccess("Programme created. Registration remains closed until configured.");
+      return true;
+    } catch (cause) {
+      setError(String(cause));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createOrganization(event: FormEvent): Promise<boolean> {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await adminApi.post("/admin/corporate-organizations", {
+        name: organizationName,
+        slug: organizationSlug,
+        status: "active",
+      });
+      setOrganizationName("");
+      setOrganizationSlug("");
+      await refresh();
+      setSuccess("Organization created.");
+      return true;
+    } catch (cause) {
+      setError(String(cause));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateOrganization(event: FormEvent) {
+    event.preventDefault();
+    if (!editingOrganization) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await adminApi.put(`/admin/corporate-organizations/${editingOrganization.public_id}`, {
+        slug: editingOrganization.slug,
+        name: editingOrganization.name,
+        description: editingOrganization.description,
+        status: editingOrganization.status,
+      });
+      setEditingOrganization(null);
+      await refresh();
+      setSuccess("Organization updated.");
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const manage = can(session, "programmes.manage");
+
+  return (
+    <section>
+      <PageHeader
+        title="Membership programmes"
+        description="Corporate brands, registration and membership statistics."
+        actions={
+          manage && (
+            <>
+              <Button type="button" variant="secondary" onClick={() => setDialog("organization")}>
+                <Building2 className="size-4" aria-hidden />
+                New organization
+              </Button>
+              <Button type="button" onClick={() => setDialog("programme")}>
+                <Plus className="size-4" aria-hidden />
+                New programme
+              </Button>
+            </>
+          )
+        }
+      />
+      {error && <Alert className="mb-4">{error}</Alert>}
+      {success && (
+        <Alert tone="ok" className="mb-4">
+          {success}
+        </Alert>
+      )}
+
+      <DataTable
+        rows={programmes}
+        rowKey={(p) => p.id}
+        empty={
+          error
+            ? "Programmes could not be loaded."
+            : "No programmes are available for your account."
+        }
+        columns={[
+          {
+            header: "Programme",
+            cell: (p) => (
+              <Link href={`/programmes/${p.id}`} prefetch={false} className={rowLink}>
+                {p.name}
+                <span className={subLine}>/{p.slug}</span>
+              </Link>
+            ),
+          },
+          { header: "Organization", cell: (p) => p.organization?.name ?? "General" },
+          { header: "Code", cell: (p) => <span className="num text-[var(--tx-0)]">{p.code}</span> },
+          {
+            header: "Members",
+            align: "right",
+            cell: (p) => p.memberships_count.toLocaleString("en-LK"),
+          },
+          {
+            header: "Registration",
+            cell: (p) => (
+              <StatusBadge
+                status={p.registration_enabled ? "open" : "closed"}
+                tone={p.registration_enabled ? "good" : "neutral"}
+              />
+            ),
+          },
+          { header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
+        ]}
+      />
+
+      {manage && (
+        <div className="mt-6">
+          <h2 className="eyebrow mb-3">Corporate organizations</h2>
+          <DataTable
+            rows={organizations}
+            rowKey={(o) => o.public_id}
+            empty="No corporate organizations yet."
+            columns={[
+              {
+                header: "Organization",
+                cell: (o) => (
+                  <span>
+                    <span className="font-semibold text-[var(--tx-0)]">{o.name}</span>
+                    <span className={subLine}>/{o.slug}</span>
+                  </span>
+                ),
+              },
+              {
+                header: "Description",
+                cell: (o) => (
+                  <span className="block max-w-md truncate">{o.description ?? "—"}</span>
+                ),
+              },
+              { header: "Status", cell: (o) => <StatusBadge status={o.status} /> },
+              {
+                header: "",
+                align: "right",
+                cell: (o) => (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setEditingOrganization({ ...o })}
+                  >
+                    <Pencil className="size-3.5" aria-hidden />
+                    Edit
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        </div>
+      )}
+
+      {editingOrganization && (
+        <Modal
+          open
+          title="Edit organization"
+          description={editingOrganization.name}
+          onClose={() => setEditingOrganization(null)}
+        >
+          <form onSubmit={updateOrganization} className="space-y-4">
+            <Field
+              label="Name"
+              required
+              maxLength={150}
+              value={editingOrganization.name}
+              onChange={(e) =>
+                setEditingOrganization({ ...editingOrganization, name: e.target.value })
+              }
+            />
+            <Field
+              label="Slug"
+              required
+              maxLength={80}
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              value={editingOrganization.slug}
+              onChange={(e) =>
+                setEditingOrganization({ ...editingOrganization, slug: e.target.value })
+              }
+            />
+            <TextareaField
+              label="Description"
+              maxLength={1000}
+              rows={3}
+              value={editingOrganization.description ?? ""}
+              onChange={(e) =>
+                setEditingOrganization({ ...editingOrganization, description: e.target.value })
+              }
+            />
+            <SelectField
+              label="Status"
+              value={editingOrganization.status}
+              onChange={(e) =>
+                setEditingOrganization({ ...editingOrganization, status: e.target.value })
+              }
+            >
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="inactive">Inactive</option>
+            </SelectField>
+            <ModalFooter>
+              <Button type="button" variant="ghost" onClick={() => setEditingOrganization(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy}>
+                Save organization
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
+      )}
+
+      {dialog === "organization" && (
+        <Modal open title="New corporate organization" onClose={() => setDialog(null)}>
+          <form
+            onSubmit={async (event) => {
+              if (await createOrganization(event)) setDialog(null);
+            }}
+            className="space-y-4"
+          >
+            {error && <Alert>{error}</Alert>}
+            <Field
+              label="Organization name"
+              required
+              placeholder="Organization name"
+              value={organizationName}
+              onChange={(e) => setOrganizationName(e.target.value)}
+            />
+            <Field
+              label="Slug"
+              required
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              placeholder="organization-slug"
+              value={organizationSlug}
+              onChange={(e) => setOrganizationSlug(e.target.value)}
+            />
+            <ModalFooter>
+              <Button type="button" variant="ghost" onClick={() => setDialog(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy}>
+                Create organization
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
+      )}
+
+      {dialog === "programme" && (
+        <Modal
+          open
+          title="New programme"
+          description="Registration starts closed. Confirm eligibility and validity rules before opening it."
+          onClose={() => setDialog(null)}
+        >
+          <form
+            onSubmit={async (event) => {
+              if (await create(event)) setDialog(null);
+            }}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            {error && (
+              <div className="sm:col-span-2">
+                <Alert>{error}</Alert>
+              </div>
+            )}
+            <div className="sm:col-span-2">
+              <SelectField
+                label="Corporate organization"
+                value={organization}
+                onChange={(e) => setOrganization(e.target.value)}
+              >
+                <option value="">General</option>
+                {organizations.map((o) => (
+                  <option key={o.public_id} value={o.public_id}>
+                    {o.name}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <div className="sm:col-span-2">
+              <Field
+                label="Programme name"
+                required
+                maxLength={120}
+                placeholder="Programme name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <Field
+              label="URL slug"
+              required
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              placeholder="url-slug"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+            />
+            <Field
+              label="Number code"
+              required
+              pattern="[A-Z0-9]+"
+              maxLength={6}
+              placeholder="CODE"
+              hint={code ? `Numbers look like CR/${code}/0001` : undefined}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+            />
+            <div className="sm:col-span-2">
+              <ModalFooter>
+                <Button type="button" variant="ghost" onClick={() => setDialog(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" loading={busy}>
+                  Create programme
+                </Button>
+              </ModalFooter>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </section>
+  );
+}

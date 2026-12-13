@@ -234,6 +234,8 @@ erDiagram
         datetime consented_at
         timestamp created_at
         timestamp updated_at
+        bigint membership_programme_id FK
+        bigint organization_id FK
     }
     admin_profiles {
         bigint user_id PK,FK
@@ -246,6 +248,7 @@ erDiagram
         datetime mfa_confirmed_at
         timestamp created_at
         timestamp updated_at
+        int mfa_version
     }
     password_reset_tokens {
         varchar_255_ email PK
@@ -262,6 +265,8 @@ erDiagram
         datetime created_at
     }
     users ||--o{ admin_profiles : "user_id+user_type"
+    users |o--o{ application_documents : "reviewed_by_user_id"
+    users |o--o{ application_vehicle_records : "verified_by_user_id"
     users |o--o{ audit_logs : "actor_user_id"
     users |o--o{ authentication_events : "user_id"
     users |o--o{ card_assignments : "assigned_by_user_id"
@@ -270,19 +275,38 @@ erDiagram
     users |o--o{ card_batches : "exported_by_user_id"
     users |o--o{ contact_messages : "handled_by_user_id"
     districts |o--o{ customer_profiles : "district_id"
+    membership_programmes |o--o{ customer_profiles : "membership_programme_id"
+    organizations |o--o{ customer_profiles : "organization_id"
     media_files |o--o{ customer_profiles : "photo_media_file_id"
     users ||--o{ customer_profiles : "user_id+user_type"
     users |o--o{ media_files : "uploaded_by_user_id"
+    users |o--o{ membership_application_events : "actor_user_id"
+    customer_profiles ||--o{ membership_applications : "customer_id"
     users |o--o{ membership_card_events : "actor_user_id"
     users |o--o{ membership_renewals : "recorded_by_user_id"
     users |o--o{ membership_status_history : "changed_by_user_id"
     customer_profiles ||--o{ memberships : "customer_id"
     users ||--o{ notifications : "user_id"
+    users ||--o{ organization_employee_imports : "uploaded_by_user_id"
+    customer_profiles ||--o{ organization_employee_records : "customer_id"
+    users |o--o{ organization_employee_records : "verified_by_user_id"
+    users |o--o{ organization_media : "uploaded_by_user_id"
+    users |o--o{ organization_pages : "updated_by_user_id"
+    admin_profiles ||--o{ organization_user_assignments : "admin_user_id"
+    users ||--o{ organization_user_assignments : "assigned_by_user_id"
+    users |o--o{ organization_websites : "published_by_user_id"
+    users |o--o{ organizations : "created_by_user_id"
     users |o--o{ partner_agreement_events : "actor_user_id"
     users |o--o{ user_roles : "assigned_by_user_id"
     admin_profiles ||--o{ user_roles : "user_id"
     users |o--o{ website_pages : "updated_by_user_id"
     users |o--o{ website_settings : "updated_by_user_id"
+    application_documents {
+        bigint id PK
+    }
+    application_vehicle_records {
+        bigint id PK
+    }
     audit_logs {
         bigint id PK
     }
@@ -301,7 +325,19 @@ erDiagram
     districts {
         bigint id PK
     }
+    membership_programmes {
+        bigint id PK
+    }
+    organizations {
+        bigint id PK
+    }
     media_files {
+        bigint id PK
+    }
+    membership_application_events {
+        bigint id PK
+    }
+    membership_applications {
         bigint id PK
     }
     membership_card_events {
@@ -317,6 +353,24 @@ erDiagram
         bigint id PK
     }
     notifications {
+        bigint id PK
+    }
+    organization_employee_imports {
+        bigint id PK
+    }
+    organization_employee_records {
+        bigint id PK
+    }
+    organization_media {
+        bigint id PK
+    }
+    organization_pages {
+        bigint id PK
+    }
+    organization_user_assignments {
+        bigint id PK
+    }
+    organization_websites {
         bigint id PK
     }
     partner_agreement_events {
@@ -399,22 +453,34 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    media_files ||--o{ application_documents : "media_file_id"
     media_files |o--o{ customer_profiles : "photo_media_file_id"
     users |o--o{ media_files : "uploaded_by_user_id"
+    media_files |o--o{ membership_programmes : "logo_media_file_id"
     media_files ||--o{ offer_media : "media_file_id"
+    media_files ||--o| organization_media : "media_file_id"
     media_files |o--o{ partner_agreements : "document_media_file_id"
     media_files ||--o{ partner_gallery_media : "media_file_id"
     media_files |o--o{ partners : "cover_media_file_id"
     media_files |o--o{ partners : "logo_media_file_id"
     media_files |o--o{ website_banners : "media_file_id"
     media_files |o--o{ website_sections : "media_file_id"
+    application_documents {
+        bigint id PK
+    }
     customer_profiles {
         bigint id PK
     }
     users {
         bigint id PK
     }
+    membership_programmes {
+        bigint id PK
+    }
     offer_media {
+        bigint id PK
+    }
+    organization_media {
         bigint id PK
     }
     partner_agreements {
@@ -451,6 +517,8 @@ erDiagram
         smallint sort_order
         timestamp created_at
         timestamp updated_at
+        bigint membership_programme_id FK
+        bigint organization_id FK
     }
     membership_plan_benefits {
         bigint id PK
@@ -470,6 +538,8 @@ erDiagram
         datetime expires_at
         timestamp created_at
         timestamp updated_at
+        bigint membership_programme_id FK
+        bigint organization_id FK
     }
     membership_status_history {
         bigint id PK
@@ -495,8 +565,11 @@ erDiagram
         timestamp created_at
     }
     memberships ||--o{ card_assignments : "membership_id"
+    memberships |o--o{ membership_applications : "membership_id"
     memberships |o--o{ membership_cards : "membership_id"
     membership_plans ||--o{ membership_plan_benefits : "membership_plan_id"
+    membership_programmes |o--o{ membership_plans : "membership_programme_id"
+    organizations ||--o{ membership_plans : "organization_id"
     memberships ||--o{ membership_renewals : "membership_id"
     membership_plans ||--o{ membership_renewals : "membership_plan_id"
     users |o--o{ membership_renewals : "recorded_by_user_id"
@@ -504,16 +577,448 @@ erDiagram
     memberships ||--o{ membership_status_history : "membership_id"
     customer_profiles ||--o{ memberships : "customer_id"
     membership_plans ||--o{ memberships : "membership_plan_id"
+    membership_programmes |o--o{ memberships : "membership_programme_id"
+    organizations ||--o{ memberships : "organization_id"
     card_assignments {
         bigint id PK
     }
+    membership_applications {
+        bigint id PK
+    }
     membership_cards {
+        bigint id PK
+    }
+    membership_programmes {
+        bigint id PK
+    }
+    organizations {
         bigint id PK
     }
     users {
         bigint id PK
     }
     customer_profiles {
+        bigint id PK
+    }
+```
+
+#### Organizations
+
+```mermaid
+erDiagram
+    organizations {
+        bigint id PK
+        char_26_ public_id UK
+        varchar_80_ slug UK
+        varchar_150_ name
+        varchar_200_ legal_name
+        varchar_1000_ description
+        varchar_190_ email
+        varchar_40_ phone
+        varchar_255_ website_url
+        varchar_500_ address
+        varchar_20_ status
+        tinyint_1_ is_platform
+        bigint created_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_membership_settings {
+        bigint id PK
+        bigint organization_id FK,UK
+        tinyint_1_ registration_enabled
+        varchar_12_ number_prefix UK
+        tinyint number_padding
+        bigint next_number
+        smallint validity_months
+        smallint approval_sla_working_hours
+        json eligibility_fields
+        json landing_content
+        json benefits
+        text terms
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_user_assignments {
+        bigint id PK
+        bigint organization_id FK
+        bigint membership_programme_id FK
+        bigint admin_user_id FK
+        varchar_20_ role
+        bigint assigned_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_partner_assignments {
+        bigint id PK
+        bigint organization_id FK
+        bigint membership_programme_id FK
+        bigint partner_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_offer_assignments {
+        bigint id PK
+        bigint organization_id FK
+        bigint membership_programme_id FK
+        bigint partner_offer_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_employee_records {
+        bigint id PK
+        bigint organization_id FK
+        bigint membership_programme_id FK
+        bigint customer_id FK
+        varchar_80_ employee_number
+        varchar_20_ status
+        bigint verified_by_user_id FK
+        datetime verified_at
+        datetime terminated_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_employee_imports {
+        bigint id PK
+        bigint organization_id FK
+        char_26_ public_id UK
+        bigint membership_programme_id FK
+        bigint uploaded_by_user_id FK
+        varchar_20_ status
+        int success_count
+        int skipped_count
+        int failed_count
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_employee_import_rows {
+        bigint id PK
+        bigint programme_import_id FK
+        int row_number
+        varchar_80_ employee_number
+        text email
+        varchar_20_ status
+        varchar_80_ error_code
+        timestamp created_at
+        timestamp updated_at
+    }
+    membership_programmes {
+        bigint id PK
+        bigint organization_id FK,UK
+        char_26_ public_id UK
+        bigint corporate_organization_id FK
+        varchar_80_ slug UK
+        varchar_20_ code UK
+        varchar_150_ name
+        varchar_1000_ description
+        varchar_20_ status
+        tinyint_1_ registration_enabled
+        bigint logo_media_file_id FK
+        char_7_ primary_color
+        char_7_ secondary_color
+        json landing_content
+        json eligibility_fields
+        varchar_12_ number_prefix UK
+        tinyint number_padding
+        bigint next_number
+        smallint validity_months
+        smallint approval_sla_working_hours
+        timestamp created_at
+        timestamp updated_at
+    }
+    membership_programmes |o--o{ customer_profiles : "membership_programme_id"
+    organizations |o--o{ customer_profiles : "organization_id"
+    membership_programmes |o--o{ membership_applications : "membership_programme_id"
+    organizations ||--o{ membership_applications : "organization_id"
+    membership_programmes |o--o{ membership_plans : "membership_programme_id"
+    organizations ||--o{ membership_plans : "organization_id"
+    organizations |o--o{ membership_programmes : "corporate_organization_id"
+    media_files |o--o{ membership_programmes : "logo_media_file_id"
+    organizations |o--o| membership_programmes : "organization_id"
+    membership_programmes |o--o{ memberships : "membership_programme_id"
+    organizations ||--o{ memberships : "organization_id"
+    organizations ||--o| organization_branding : "organization_id"
+    organization_employee_imports ||--o{ organization_employee_import_rows : "programme_import_id"
+    organizations ||--o{ organization_employee_imports : "organization_id"
+    membership_programmes |o--o{ organization_employee_imports : "membership_programme_id"
+    users ||--o{ organization_employee_imports : "uploaded_by_user_id"
+    organizations ||--o{ organization_employee_records : "organization_id"
+    customer_profiles ||--o{ organization_employee_records : "customer_id"
+    membership_programmes |o--o{ organization_employee_records : "membership_programme_id"
+    users |o--o{ organization_employee_records : "verified_by_user_id"
+    organizations ||--o{ organization_media : "organization_id"
+    organizations ||--o| organization_membership_settings : "organization_id"
+    organizations ||--o{ organization_navigation_items : "organization_id"
+    organizations ||--o{ organization_offer_assignments : "organization_id"
+    membership_programmes |o--o{ organization_offer_assignments : "membership_programme_id"
+    partner_offers ||--o{ organization_offer_assignments : "partner_offer_id"
+    organizations ||--o{ organization_pages : "organization_id"
+    organizations ||--o{ organization_partner_assignments : "organization_id"
+    membership_programmes |o--o{ organization_partner_assignments : "membership_programme_id"
+    partners ||--o{ organization_partner_assignments : "partner_id"
+    organizations ||--o{ organization_user_assignments : "organization_id"
+    admin_profiles ||--o{ organization_user_assignments : "admin_user_id"
+    users ||--o{ organization_user_assignments : "assigned_by_user_id"
+    membership_programmes |o--o{ organization_user_assignments : "membership_programme_id"
+    organizations ||--o| organization_websites : "organization_id"
+    users |o--o{ organizations : "created_by_user_id"
+    customer_profiles {
+        bigint id PK
+    }
+    membership_applications {
+        bigint id PK
+    }
+    membership_plans {
+        bigint id PK
+    }
+    media_files {
+        bigint id PK
+    }
+    memberships {
+        bigint id PK
+    }
+    organization_branding {
+        bigint id PK
+    }
+    users {
+        bigint id PK
+    }
+    organization_media {
+        bigint id PK
+    }
+    organization_navigation_items {
+        bigint id PK
+    }
+    partner_offers {
+        bigint id PK
+    }
+    organization_pages {
+        bigint id PK
+    }
+    partners {
+        bigint id PK
+    }
+    admin_profiles {
+        bigint id PK
+    }
+    organization_websites {
+        bigint id PK
+    }
+```
+
+#### Organization websites
+
+```mermaid
+erDiagram
+    organization_websites {
+        bigint id PK
+        bigint organization_id FK,UK
+        varchar_20_ status
+        varchar_150_ display_name
+        varchar_200_ tagline
+        varchar_10_ default_language
+        varchar_190_ contact_email
+        varchar_40_ contact_phone
+        varchar_500_ contact_address
+        json social_links
+        varchar_150_ seo_title
+        varchar_320_ seo_description
+        int content_version
+        datetime published_at
+        bigint published_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_branding {
+        bigint id PK
+        bigint organization_id FK,UK
+        bigint logo_media_id FK
+        bigint logo_alt_media_id FK
+        bigint logo_dark_media_id FK
+        bigint favicon_media_id FK
+        char_7_ color_primary
+        char_7_ color_secondary
+        char_7_ color_accent
+        char_7_ color_background
+        char_7_ color_surface
+        char_7_ color_text
+        char_7_ color_text_muted
+        char_7_ color_button
+        char_7_ color_link
+        varchar_40_ heading_font
+        varchar_40_ body_font
+        varchar_40_ nav_font
+        tinyint base_font_size
+        decimal_3_2_ heading_scale
+        smallint heading_weight
+        smallint body_weight
+        varchar_20_ header_style
+        varchar_20_ footer_style
+        varchar_20_ button_style
+        tinyint border_radius
+        varchar_20_ card_style
+        varchar_20_ container_width
+        varchar_20_ nav_layout
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_pages {
+        bigint id PK
+        char_26_ public_id UK
+        bigint organization_id FK
+        varchar_60_ slug
+        varchar_20_ template
+        varchar_150_ title
+        varchar_150_ seo_title
+        varchar_320_ meta_description
+        bigint og_image_media_id FK
+        json blocks
+        json published_blocks
+        varchar_150_ published_title
+        varchar_20_ status
+        tinyint_1_ has_unpublished_changes
+        tinyint_1_ is_visible
+        smallint sort_order
+        int lock_version
+        datetime published_at
+        bigint updated_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_navigation_items {
+        bigint id PK
+        char_26_ public_id UK
+        bigint organization_id FK
+        varchar_10_ placement
+        varchar_40_ label
+        bigint organization_page_id FK
+        varchar_500_ url
+        tinyint_1_ open_in_new_tab
+        tinyint_1_ is_visible
+        smallint sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_media {
+        bigint id PK
+        char_26_ public_id UK
+        bigint organization_id FK
+        bigint media_file_id FK,UK
+        varchar_120_ title
+        varchar_250_ alt_text
+        bigint uploaded_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    organization_media |o--o{ organization_branding : "favicon_media_id"
+    organization_media |o--o{ organization_branding : "logo_alt_media_id"
+    organization_media |o--o{ organization_branding : "logo_dark_media_id"
+    organization_media |o--o{ organization_branding : "logo_media_id"
+    organizations ||--o| organization_branding : "organization_id"
+    media_files ||--o| organization_media : "media_file_id"
+    organizations ||--o{ organization_media : "organization_id"
+    users |o--o{ organization_media : "uploaded_by_user_id"
+    organizations ||--o{ organization_navigation_items : "organization_id"
+    organization_pages |o--o{ organization_navigation_items : "organization_page_id"
+    organization_media |o--o{ organization_pages : "og_image_media_id"
+    organizations ||--o{ organization_pages : "organization_id"
+    users |o--o{ organization_pages : "updated_by_user_id"
+    organizations ||--o| organization_websites : "organization_id"
+    users |o--o{ organization_websites : "published_by_user_id"
+    organizations {
+        bigint id PK
+    }
+    media_files {
+        bigint id PK
+    }
+    users {
+        bigint id PK
+    }
+```
+
+#### Applications
+
+```mermaid
+erDiagram
+    membership_applications {
+        bigint id PK
+        char_26_ public_id UK
+        varchar_32_ reference UK
+        bigint membership_programme_id FK
+        bigint organization_id FK
+        bigint customer_id FK
+        bigint membership_id FK
+        varchar_35_ status
+        text answers
+        varchar_500_ reason
+        datetime submitted_at
+        datetime reviewed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    membership_application_events {
+        bigint id PK
+        bigint membership_application_id FK
+        varchar_40_ event
+        varchar_35_ from_status
+        varchar_35_ to_status
+        varchar_1000_ note
+        bigint actor_user_id FK
+        datetime created_at
+    }
+    application_documents {
+        bigint id PK
+        char_26_ public_id UK
+        bigint membership_application_id FK
+        bigint media_file_id FK
+        varchar_40_ kind
+        varchar_20_ status
+        bigint replaces_document_id FK
+        bigint reviewed_by_user_id FK
+        varchar_500_ review_note
+        datetime reviewed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    application_vehicle_records {
+        bigint id PK
+        bigint membership_application_id FK
+        varchar_30_ registration_number
+        varchar_20_ status
+        datetime valid_from
+        datetime valid_until
+        bigint verified_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    media_files ||--o{ application_documents : "media_file_id"
+    membership_applications ||--o{ application_documents : "membership_application_id"
+    application_documents |o--o{ application_documents : "replaces_document_id"
+    users |o--o{ application_documents : "reviewed_by_user_id"
+    membership_applications ||--o{ application_vehicle_records : "membership_application_id"
+    users |o--o{ application_vehicle_records : "verified_by_user_id"
+    users |o--o{ membership_application_events : "actor_user_id"
+    membership_applications ||--o{ membership_application_events : "membership_application_id"
+    customer_profiles ||--o{ membership_applications : "customer_id"
+    memberships |o--o{ membership_applications : "membership_id"
+    membership_programmes |o--o{ membership_applications : "membership_programme_id"
+    organizations ||--o{ membership_applications : "organization_id"
+    media_files {
+        bigint id PK
+    }
+    users {
+        bigint id PK
+    }
+    customer_profiles {
+        bigint id PK
+    }
+    memberships {
+        bigint id PK
+    }
+    membership_programmes {
+        bigint id PK
+    }
+    organizations {
         bigint id PK
     }
 ```
@@ -692,6 +1197,7 @@ erDiagram
         bigint media_file_id PK,FK
         smallint sort_order
     }
+    partners ||--o{ organization_partner_assignments : "partner_id"
     partners ||--o{ partner_agreements : "partner_id"
     partner_categories ||--o{ partner_category_assignments : "partner_category_id"
     partners ||--o{ partner_category_assignments : "partner_id"
@@ -710,6 +1216,9 @@ erDiagram
     partners ||--o{ special_offer_partners : "partner_id"
     partners |o--o{ verification_logs : "partner_id"
     partner_locations |o--o{ verification_logs : "partner_location_id"
+    organization_partner_assignments {
+        bigint id PK
+    }
     partner_agreements {
         bigint id PK
     }
@@ -841,11 +1350,15 @@ erDiagram
     media_files ||--o{ offer_media : "media_file_id"
     partner_offers |o--o{ offer_media : "partner_offer_id"
     special_offers |o--o{ offer_media : "special_offer_id"
+    partner_offers ||--o{ organization_offer_assignments : "partner_offer_id"
     partner_discounts |o--o{ partner_offers : "partner_discount_id"
     partners ||--o{ partner_offers : "partner_id"
     partners ||--o{ special_offer_partners : "partner_id"
     special_offers ||--o{ special_offer_partners : "special_offer_id"
     media_files {
+        bigint id PK
+    }
+    organization_offer_assignments {
         bigint id PK
     }
     partner_discounts {
@@ -1041,6 +1554,13 @@ erDiagram
         varchar_500_ failure_reason
         datetime sent_at
         datetime read_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    newsletter_subscriptions {
+        bigint id PK
+        varchar_254_ email UK
+        datetime subscribed_at
         timestamp created_at
         timestamp updated_at
     }

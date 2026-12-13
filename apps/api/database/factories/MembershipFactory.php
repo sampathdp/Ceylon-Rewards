@@ -23,6 +23,8 @@ class MembershipFactory extends Factory
             'membership_number' => MembershipNumber::generate(),
             'customer_id' => CustomerProfile::factory(),
             'membership_plan_id' => MembershipPlan::factory(),
+            // Always the plan's organization, as CreateMembership records it.
+            'organization_id' => static fn (array $attributes): int => (int) MembershipPlan::query()->whereKey($attributes['membership_plan_id'])->value('organization_id'),
             'status' => MembershipStatus::Active,
             'starts_at' => now()->subDay(),
             'expires_at' => now()->addMonths(12),

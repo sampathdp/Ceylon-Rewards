@@ -122,7 +122,7 @@ class CsrfProtectionTest extends TestCase
 
         $this->browser($adminHandshake['cookies'])
             ->postJson('/api/v1/admin/auth/login', ['email' => $admin->email, 'password' => self::PASSWORD], $adminHandshake['header'])
-            ->assertOk();
+            ->assertStatus(202);
     }
 
     public function test_public_endpoints_without_a_session_are_not_cookie_authenticated_so_need_no_csrf(): void

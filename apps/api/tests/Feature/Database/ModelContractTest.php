@@ -38,7 +38,7 @@ class ModelContractTest extends TestCase
     {
         $tables = array_map(fn (string $class) => (new $class)->getTable(), $this->models());
 
-        $this->assertCount(41, $tables);
+        $this->assertCount(53, $tables);
         foreach ($tables as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} does not exist");
         }
@@ -93,7 +93,7 @@ class ModelContractTest extends TestCase
     {
         $appendOnly = [
             'MembershipStatusHistory', 'MembershipRenewal', 'MembershipCardEvent', 'PartnerAgreementEvent',
-            'VerificationLog', 'AuditLog', 'AuthenticationEvent',
+            'VerificationLog', 'AuditLog', 'AuthenticationEvent', 'ApplicationEvent',
         ];
 
         foreach ($this->models() as $class) {

@@ -2,7 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "@/admin/components/ui/Link";
-import { DataTable } from "@/admin/components/ui/DataTable";
+import { Plus, X } from "lucide-react";
+import { LinkButton } from "@/admin/components/ui/Button";
+import { DataTable, rowLink, subLine } from "@/admin/components/ui/DataTable";
+import { ListFilters } from "@/admin/components/ui/ListFilters";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { Pagination } from "@/admin/components/ui/Pagination";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
@@ -32,50 +35,41 @@ export function OffersView() {
         actions={
           <>
             {partner && (
-              <Link href="/offers" className="text-sm text-muted underline">
+              <LinkButton href="/offers" variant="secondary">
+                <X className="size-4" aria-hidden />
                 Clear partner filter
-              </Link>
+              </LinkButton>
             )}
             {can(session, "offers.create") && (
-              <Link
-                href={`/offers/new${query({ partner })}`}
-                className="rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-black hover:brightness-110"
-              >
+              <LinkButton href={`/offers/new${query({ partner })}`}>
+                <Plus className="size-4" aria-hidden />
                 Add offer
-              </Link>
+              </LinkButton>
             )}
           </>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
-        {["", ...OFFER_STATUSES].map((s) => (
-          <Link
-            key={s || "all"}
-            href={`/offers${query({ status: s, partner })}`}
-            prefetch={false}
-            className={`rounded-full border px-3 py-1 text-xs capitalize ${(status ?? "") === s ? "border-accent text-accent" : "border-border text-muted hover:text-foreground"}`}
-          >
-            {s || "All"}
-          </Link>
-        ))}
-      </div>
+      <ListFilters
+        basePath="/offers"
+        statuses={OFFER_STATUSES}
+        current={{ status }}
+        keep={{ partner }}
+        search={false}
+      />
       <QueryBoundary query={result}>
         {(page) => (
-          <>
             <DataTable
               rows={page.data}
               rowKey={(o) => o.id}
               empty="No offers match these filters."
+              footer={<Pagination meta={page.meta} basePath="/offers" params={filters} />}
               columns={[
                 {
                   header: "Offer",
                   cell: (o) => (
-                    <Link
-                      href={`/offers/${o.id}`}
-                      prefetch={false}
-                      className="text-accent hover:underline"
-                    >
+                    <Link href={`/offers/${o.id}`} prefetch={false} className={rowLink}>
                       {o.title}
+                      {o.summary && <span className={`${subLine} max-w-xs truncate`}>{o.summary}</span>}
                     </Link>
                   ),
                 },
@@ -85,8 +79,6 @@ export function OffersView() {
                 { header: "Ends", cell: (o) => formatDateTime(o.ends_at) },
               ]}
             />
-            <Pagination meta={page.meta} basePath="/offers" params={filters} />
-          </>
         )}
       </QueryBoundary>
     </section>

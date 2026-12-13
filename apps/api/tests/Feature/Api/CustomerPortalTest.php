@@ -391,6 +391,11 @@ class CustomerPortalTest extends TestCase
             'status' => 'active',
             'expires_at' => $m->expires_at->toIso8601ZuluString(),
             'qr_available' => true,
+            'organization' => $platform = [
+                'name' => 'Ceylon Rewards', 'is_platform' => true,
+                'primary_color' => '#DFB74A', 'secondary_color' => '#060608', 'logo_url' => null,
+            ],
+            'programme' => $platform,
         ], $response->json('data'));
 
         $body = (string) $response->getContent();

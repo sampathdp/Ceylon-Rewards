@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { KeyRound } from "lucide-react";
 import { Button } from "@/admin/components/ui/Button";
+import { Alert, FormCard, FormSection } from "@/admin/components/ui/Form";
 import { Field } from "@/admin/components/ui/Field";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import { changeMyPasswordAction } from "./actions";
@@ -14,16 +16,24 @@ export function ChangePasswordForm() {
   const err = (name: string) => state.fieldErrors?.[name]?.[0];
 
   return (
-    <form
+    <FormCard
       action={action}
-      className="max-w-md space-y-4 rounded-lg border border-border bg-surface p-5"
+      width="sm"
+      banner={
+        state.error ? (
+          <Alert>{state.error}</Alert>
+        ) : state.ok ? (
+          <Alert tone="ok">Password changed.</Alert>
+        ) : undefined
+      }
+      footer={
+        <Button type="submit" loading={pending}>
+          {!pending && <KeyRound className="size-4" aria-hidden />}
+          Change password
+        </Button>
+      }
     >
-      {state.error && (
-        <p role="alert" className="text-sm text-red-400">
-          {state.error}
-        </p>
-      )}
-      {state.ok && <p className="text-sm text-emerald-300">Password changed.</p>}
+      <FormSection title="Password" cols={1}>
       <Field
         label="Current password"
         name="current_password"
@@ -48,9 +58,7 @@ export function ChangePasswordForm() {
         autoComplete="new-password"
         error={err("password_confirmation")}
       />
-      <Button type="submit" loading={pending}>
-        Change password
-      </Button>
-    </form>
+      </FormSection>
+    </FormCard>
   );
 }

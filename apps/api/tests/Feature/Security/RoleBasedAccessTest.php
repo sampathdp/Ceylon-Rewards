@@ -272,7 +272,8 @@ class RoleBasedAccessTest extends TestCase
             ->assertJsonMissingPath('data.password');
 
         $this->flushSession();
-        $this->postJson('/api/v1/admin/auth/login', ['email' => 'fresh.admin@example.test', 'password' => 'a long enough passphrase'])->assertOk();
+        $this->postJson('/api/v1/admin/auth/login', ['email' => 'fresh.admin@example.test', 'password' => 'a long enough passphrase'])
+            ->assertStatus(202)->assertJsonPath('data.mfa_state', 'enroll');
     }
 
     public function test_admin_route_bindings_are_type_scoped(): void
@@ -293,7 +294,7 @@ class RoleBasedAccessTest extends TestCase
     {
         $this->actingAsAdmin($this->admin('admin'))->getJson('/api/v1/admin/roles')
             ->assertOk()
-            ->assertJsonCount(3, 'data')
+            ->assertJsonCount(7, 'data')
             ->assertJsonPath('data.0.name', 'admin')
             ->assertJsonMissingPath('data.0.id');
     }

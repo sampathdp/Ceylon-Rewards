@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Security;
 
+use App\Modules\Access\Services\Totp;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,10 +29,9 @@ class AdminSessionSecurityTest extends TestCase
         $admin = $this->admin('content_manager');
 
         $response = $this->postJson('/api/v1/admin/auth/login', ['email' => $admin->email, 'password' => self::PASSWORD])
-            ->assertOk()
-            ->assertJsonPath('data.id', $admin->public_id)
-            ->assertJsonPath('data.type', 'admin')
-            ->assertJsonFragment(['abilities' => $admin->abilities()]);
+            ->assertStatus(202)
+            ->assertJsonPath('data.mfa_state', 'challenge')
+            ->assertJsonMissingPath('data.abilities');
 
         $names = collect($response->headers->getCookies())->map->getName()->all();
         $this->assertContains('cr_admin_session', $names);
@@ -42,6 +42,14 @@ class AdminSessionSecurityTest extends TestCase
         $this->assertSame('lax', $cookie->getSameSite());
         // Idle lifetime is 30 minutes for admins (customers get 120).
         $this->assertEqualsWithDelta(now()->addMinutes(30)->timestamp, $cookie->getExpiresTime(), 5);
+        $pending = $this->cookiesFrom($response);
+        $this->browser($pending)->getJson('/api/v1/admin/auth/me')->assertForbidden();
+        $verified = $this->browser($pending)->postJson('/api/v1/admin/auth/mfa/verify', [
+            'code' => Totp::at(self::MFA_SECRET, intdiv(now()->timestamp, 30)),
+        ])->assertOk();
+        $this->browser($this->cookiesFrom($verified) + $pending)->getJson('/api/v1/admin/auth/me')
+            ->assertOk()->assertJsonPath('data.id', $admin->public_id)
+            ->assertJsonFragment(['abilities' => $admin->abilities()]);
     }
 
     public function test_customer_cookie_lifetime_is_longer_than_the_admin_one(): void
@@ -127,7 +135,7 @@ class AdminSessionSecurityTest extends TestCase
     {
         $admin = $this->admin('admin');
 
-        $response = $this->postJson('/api/v1/admin/auth/login', ['email' => $admin->email, 'password' => self::PASSWORD, 'remember' => true])->assertOk();
+        $response = $this->postJson('/api/v1/admin/auth/login', ['email' => $admin->email, 'password' => self::PASSWORD, 'remember' => true])->assertStatus(202);
 
         $names = collect($response->headers->getCookies())->map->getName()->implode(',');
         $this->assertStringNotContainsString('remember_', $names);
@@ -194,6 +202,6 @@ class AdminSessionSecurityTest extends TestCase
 
         $this->browser($cookies)->postJson('/api/v1/admin/auth/logout')->assertNoContent();
         $this->browser($cookies)->getJson('/api/v1/admin/auth/me')->assertUnauthorized();
-        $this->postJson('/api/v1/admin/auth/login', ['email' => $admin->email, 'password' => $new])->assertOk();
+        $this->postJson('/api/v1/admin/auth/login', ['email' => $admin->email, 'password' => $new])->assertStatus(202);
     }
 }

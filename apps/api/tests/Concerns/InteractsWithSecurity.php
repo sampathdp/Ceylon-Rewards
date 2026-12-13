@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Concerns;
 
 use App\Modules\Access\Models\Role;
+use App\Modules\Access\Services\Totp;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\PhoneProof;
 use App\Shared\Http\Middleware\EnforceAdminSessionLifetime;
+use App\Shared\Http\Middleware\RequireAdminMfa;
 use App\Shared\Support\PhoneNumber;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +22,8 @@ use Illuminate\Testing\TestResponse;
 trait InteractsWithSecurity
 {
     public const PASSWORD = 'correct horse battery staple';
+
+    public const MFA_SECRET = 'JBSWY3DPEHPK3PXP';
 
     protected function seedAccess(): void
     {
@@ -43,6 +47,11 @@ trait InteractsWithSecurity
     protected function admin(string ...$roles): User
     {
         $admin = User::factory()->admin()->create(['password' => Hash::make(self::PASSWORD)]);
+        $admin->adminProfile->forceFill([
+            'mfa_secret' => self::MFA_SECRET,
+            'mfa_recovery_codes' => '[]',
+            'mfa_confirmed_at' => now(),
+        ])->save();
 
         if ($roles !== []) {
             $admin->adminProfile->roles()->attach(Role::query()->whereIn('name', $roles)->pluck('id'));
@@ -56,7 +65,10 @@ trait InteractsWithSecurity
         $this->flushSession();
 
         return $this->actingAs($admin, 'admin')
-            ->withSession([EnforceAdminSessionLifetime::SESSION_KEY => now()->timestamp]);
+            ->withSession([
+                EnforceAdminSessionLifetime::SESSION_KEY => now()->timestamp,
+                RequireAdminMfa::SESSION_KEY => $admin->id.':'.($admin->adminProfile?->mfa_version ?? 0),
+            ]);
     }
 
     protected function actingAsCustomer(User $customer): static
@@ -105,6 +117,15 @@ trait InteractsWithSecurity
         $this->browser([]);
         $path = $surface === 'admin' ? '/api/v1/admin/auth/login' : '/api/v1/auth/login';
         $response = $this->postJson($path, ['email' => $email, 'password' => $password] + $extra);
+        if ($surface === 'admin') {
+            $response->assertStatus(202)->assertJsonPath('data.mfa_state', 'challenge');
+            $cookies = $this->cookiesFrom($response);
+            $verified = $this->browser($cookies)->postJson('/api/v1/admin/auth/mfa/verify', [
+                'code' => Totp::at(self::MFA_SECRET, intdiv(now()->timestamp, 30)),
+            ])->assertOk();
+
+            return $this->cookiesFrom($verified) + $cookies;
+        }
         $response->assertOk();
 
         return $this->cookiesFrom($response);

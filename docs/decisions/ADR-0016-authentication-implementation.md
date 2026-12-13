@@ -32,7 +32,7 @@ Phase 3 delivers customer and admin authentication, RBAC, policies, rate limitin
 **Production safety.** `ProductionGuard` refuses to boot a production web process with debug on, no app key, insecure/non-HttpOnly cookies, wildcard or non-HTTPS CORS origins, or no hash key.
 
 ## Known gaps (explicit, tracked)
-- **Admin MFA (TOTP) is not implemented yet.** ADR-0005 makes it mandatory for admins. The columns exist (`admin_profiles.mfa_*`), the guard and session lifetime rules are in place, but there is no enrolment or challenge flow. Until it ships, admin accounts must not be created in production. Next security step.
+- **Admin MFA update (Phase 1 hardening):** the existing encrypted `admin_profiles.mfa_*` columns now back TOTP enrollment and login challenge. Password login creates a pending admin session; `admin.mfa` middleware blocks all privileged routes until a valid TOTP or one-time recovery code completes the session. Recovery-code hashes are encrypted at rest. A verified manager can reset another admin's MFA after password re-entry; the reset increments `mfa_version` and invalidates that admin's prior MFA sessions. Deployment still requires migrations and an end-to-end smoke test.
 - Customer email verification is available but not yet required by any endpoint (the `verified` middleware exists and is tested); Membership phases will apply it.
 - CSP on the Next.js apps is report-only until checked in a browser.
 - No account lockout beyond rate limiting; no "new device" notification; no session listing UI.

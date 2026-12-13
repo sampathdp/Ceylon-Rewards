@@ -141,6 +141,7 @@ class SchemaIntegrityTest extends TestCase
             'membership_plan_benefits->membership_plans',
             'offer_media->partner_offers',
             'offer_media->special_offers',
+            'organization_navigation_items->organization_pages', // a menu link to a deleted page goes with it
             'partner_category_assignments->partners',
             'partner_contacts->partners',
             'partner_discount_locations->partner_discounts',

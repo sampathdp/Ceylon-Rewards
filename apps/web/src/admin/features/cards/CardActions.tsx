@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { Button } from "@/admin/components/ui/Button";
 import { Field } from "@/admin/components/ui/Field";
+import { Alert } from "@/admin/components/ui/Form";
+import { Modal, ModalFooter } from "@/admin/components/ui/Modal";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import { cardAction } from "./actions";
 import type { CardActionName, CardStatusValue } from "./types";
@@ -35,34 +37,36 @@ export function CardActions({ cardId, status, canAssign, canBlock }: Props) {
   const [open, setOpen] = useState<CardActionName | null>(null);
 
   if (entries.length === 0) {
-    return <p className="text-sm text-muted">No actions available for a {status} card.</p>;
+    return <p className="text-[12.5px] text-[var(--tx-2)]">No actions available for a {status} card.</p>;
   }
 
   const current = entries.find((entry) => entry.action === open);
 
   return (
-    <div className="space-y-4">
+    <>
       <div className="flex flex-wrap gap-2">
         {entries.map((entry) => (
           <Button
             key={entry.action}
             type="button"
             variant={entry.danger ? "danger" : "secondary"}
-            onClick={() => setOpen(entry.action === open ? null : entry.action)}
+            onClick={() => setOpen(entry.action)}
           >
             {entry.label}
           </Button>
         ))}
       </div>
       {current && (
-        <ActionForm
-          key={current.action}
-          cardId={cardId}
-          entry={current}
-          onDone={() => setOpen(null)}
-        />
+        <Modal open title={current.label} onClose={() => setOpen(null)}>
+          <ActionForm
+            key={current.action}
+            cardId={cardId}
+            entry={current}
+            onDone={() => setOpen(null)}
+          />
+        </Modal>
       )}
-    </div>
+    </>
   );
 }
 
@@ -83,16 +87,8 @@ function ActionForm({
   const [state, action, pending] = useActionState(bound, {});
 
   return (
-    <form
-      action={action}
-      className="max-w-md space-y-3 rounded-lg border border-border bg-surface p-4"
-    >
-      <p className="text-sm font-medium">{entry.label}</p>
-      {state.error && (
-        <p role="alert" className="text-sm text-red-400">
-          {state.error}
-        </p>
-      )}
+    <form action={action} className="space-y-4">
+      {state.error && <Alert>{state.error}</Alert>}
       {entry.needsMembership && (
         <Field
           label="Membership ID"
@@ -109,14 +105,14 @@ function ActionForm({
         maxLength={500}
         error={state.fieldErrors?.reason?.[0]}
       />
-      <div className="flex gap-2">
-        <Button type="submit" loading={pending} variant={entry.danger ? "danger" : "primary"}>
-          Confirm
-        </Button>
+      <ModalFooter>
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+        <Button type="submit" loading={pending} variant={entry.danger ? "danger" : "primary"}>
+          Confirm
+        </Button>
+      </ModalFooter>
     </form>
   );
 }

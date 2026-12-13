@@ -69,10 +69,29 @@ AddType application/octet-stream .task
   # id from the address and loads it from the API. Real folders (e.g. partners/new) win.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^admin/(cards|customers|memberships|offers|partners)/[^/]+/?$ admin/$1/_/index.html [L]
+    RewriteRule ^admin/(applications|cards|customers|memberships|offers|partners|programmes|organizations)/[^/]+/?$ admin/$1/_/index.html [L]
+
+  # Organization page editor and draft preview (/admin/organizations/<id>/pages/<page>/ ...).
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^admin/organizations/[^/]+/(pages|preview)/[^/]+/?$ admin/organizations/_/$1/_/index.html [L]
 
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_FILENAME}.html -f
   RewriteRule ^(.+?)/?$ $1.html [L]
+
+  # Organization websites (/{organization}/ and /{organization}/{page}/). Last, so every real file,
+  # folder and global page wins; organization slugs can never be a reserved top-level path
+  # (config/organizations.php). The placeholder page loads the published site from the API, which
+  # answers 404 for unknown, draft and suspended websites.
+  RewriteCond %{REQUEST_URI} !^/(api|admin|backend|_next)(/|$)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^[a-z0-9]+(?:-[a-z0-9]+)*/?$ _/index.html [L]
+
+  RewriteCond %{REQUEST_URI} !^/(api|admin|backend|_next)(/|$)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*/?$ _/_/index.html [L]
 </IfModule>

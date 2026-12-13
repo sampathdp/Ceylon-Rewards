@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminBoot } from "@/admin/components/shell/AdminBoot";
+import { AdminThemeScript } from "@/admin/components/shell/AdminThemeScript";
 
 export const metadata: Metadata = {
   title: { default: "Ceylon Rewards Admin", template: "%s | Ceylon Rewards Admin" },
@@ -14,7 +15,8 @@ export const metadata: Metadata = {
  */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="admin-theme min-h-dvh bg-background text-foreground">
+    <div className="admin-theme min-h-dvh" suppressHydrationWarning>
+      <AdminThemeScript />
       <AdminBoot />
       <Suspense fallback={null}>{children}</Suspense>
     </div>

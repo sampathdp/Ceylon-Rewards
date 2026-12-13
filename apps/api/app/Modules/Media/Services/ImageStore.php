@@ -43,7 +43,7 @@ final class ImageStore
      *
      * @throws ValidationException when the upload is not an acceptable image
      */
-    public function storeSquare(UploadedFile $file, string $directory, int $size, ?User $uploader, string $field = 'photo'): MediaFile
+    public function storeSquare(UploadedFile $file, string $directory, int $size, ?User $uploader, string $field = 'photo', MediaVisibility $visibility = MediaVisibility::Private): MediaFile
     {
         $bytes = $this->read($file, $field);
         $jpeg = $this->encode($bytes, $size, $field);
@@ -63,12 +63,79 @@ final class ImageStore
                 'width' => $size,
                 'height' => $size,
                 'alt_text' => null,
-                'visibility' => MediaVisibility::Private,
+                'visibility' => $visibility,
                 'uploaded_by_user_id' => $uploader?->id,
             ]);
         } catch (Throwable $e) {
             // Compensating delete: never leave a file nobody points to.
             Storage::disk($this->disk)->delete($path);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Stores `$file` keeping its aspect ratio, scaled down to fit `$maxSide` (website images and logos).
+     * Same guarantees as storeSquare: sniffed, decoded, re-encoded, metadata dropped. PNG sources stay
+     * PNG so logo transparency survives; JPEG and WebP become JPEG.
+     *
+     * @throws ValidationException when the upload is not an acceptable image
+     */
+    public function storeContained(UploadedFile $file, string $directory, int $maxSide, ?User $uploader, string $field = 'file', MediaVisibility $visibility = MediaVisibility::Public, int $maxBytes = 5_242_880): MediaFile
+    {
+        $path = $file->getRealPath();
+        $size = $path === false ? false : filesize($path);
+        if ($path === false || $size === false || $size === 0 || $size > $maxBytes) {
+            throw $this->invalid($field, sprintf('The image must be a non-empty file of at most %d MB.', intdiv($maxBytes, 1_048_576)));
+        }
+        $bytes = (string) file_get_contents($path);
+        $info = @getimagesizefromstring($bytes);
+        if ($info === false || ! in_array($info[2], self::ALLOWED, true)) {
+            throw $this->invalid($field, 'The image must be a JPEG, PNG or WebP picture.');
+        }
+        [$width, $height, $type] = $info;
+        if ($width < 16 || $height < 16 || $width > self::MAX_SIDE || $height > self::MAX_SIDE) {
+            throw $this->invalid($field, sprintf('The image must be between 16 and %d pixels on each side.', self::MAX_SIDE));
+        }
+        $source = @imagecreatefromstring($bytes);
+        if (! $source instanceof GdImage) {
+            throw $this->invalid($field, 'The file is not a valid image.');
+        }
+        $source = $this->orient($source, $bytes, $type);
+        $scale = min(1, $maxSide / max(imagesx($source), imagesy($source)));
+        $w = max(1, (int) round(imagesx($source) * $scale));
+        $h = max(1, (int) round(imagesy($source) * $scale));
+        $canvas = imagecreatetruecolor($w, $h);
+        $png = $type === IMAGETYPE_PNG;
+        if ($png) {
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+            imagefill($canvas, 0, 0, (int) imagecolorallocatealpha($canvas, 0, 0, 0, 127));
+        } else {
+            imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255));
+        }
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $w, $h, imagesx($source), imagesy($source));
+
+        ob_start();
+        $png ? imagepng($canvas, null, 7) : imagejpeg($canvas, null, 85);
+        $encoded = (string) ob_get_clean();
+        if ($encoded === '') {
+            throw $this->invalid($field, 'The image could not be processed.');
+        }
+        $extension = $png ? 'png' : 'jpg';
+        $key = trim($directory, '/').'/'.Str::ulid().'.'.$extension;
+        Storage::disk($this->disk)->put($key, $encoded);
+
+        try {
+            return MediaFile::create([
+                'disk' => $this->disk, 'path' => $key, 'original_name' => 'image.'.$extension,
+                'mime_type' => $png ? 'image/png' : 'image/jpeg', 'extension' => $extension,
+                'size_bytes' => strlen($encoded), 'sha256' => hash('sha256', $encoded),
+                'width' => $w, 'height' => $h, 'alt_text' => null,
+                'visibility' => $visibility, 'uploaded_by_user_id' => $uploader?->id,
+            ]);
+        } catch (Throwable $e) {
+            Storage::disk($this->disk)->delete($key);
 
             throw $e;
         }

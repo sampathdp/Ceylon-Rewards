@@ -31,6 +31,23 @@ class MyMembershipResource extends JsonResource
                 'name' => $this->plan->name,
                 'description' => $this->plan->description,
             ]),
+            'organization' => $this->whenLoaded('organization', fn () => $this->ownerView()),
+            'programme' => $this->whenLoaded('organization', fn () => $this->ownerView()), // deprecated alias
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function ownerView(): ?array
+    {
+        $organization = $this->organization;
+
+        return $organization === null ? null : [
+            'name' => $organization->name,
+            'slug' => $organization->slug,
+            'is_platform' => $organization->is_platform,
+            'primary_color' => $organization->branding->color_primary ?? '#DFB74A',
+            'secondary_color' => $organization->branding->color_secondary ?? '#060608',
+            'logo_url' => $organization->branding?->logo?->url(),
         ];
     }
 }

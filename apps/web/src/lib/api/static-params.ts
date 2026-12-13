@@ -7,9 +7,10 @@
  */
 export const PLACEHOLDER_SLUG = "_";
 
-/** Slugs known at build time, plus the placeholder. A build with the API down still succeeds. */
+/** Slugs known at build time, plus the placeholder. Production exports require the catalogue. */
 export async function slugParams(load: () => Promise<string[]>): Promise<{ slug: string }[]> {
   const slugs = await load().catch((error: unknown) => {
+    if (process.env.STATIC_EXPORT === "1") throw error;
     console.warn(`[build] could not list slugs: ${(error as Error).message}`);
     return [] as string[];
   });

@@ -13,6 +13,7 @@ import type { CursorPage } from "@/admin/lib/api/types";
 import { formatDateTime } from "@/admin/lib/format";
 
 type VerificationEntry = {
+  id: string;
   result: string;
   channel: string;
   verified_at: string;
@@ -66,30 +67,26 @@ export function VerificationLogsView() {
       />
       <QueryBoundary query={result}>
         {(result) => (
-          <>
             <DataTable
               rows={result.data}
-              rowKey={(e) => `${e.verified_at}-${e.card?.id}-${e.channel}-${e.result}`}
+              rowKey={(e) => e.id}
               empty="No verification attempts match these filters."
+              footer={<CursorPager meta={result.meta} basePath="/verification-logs" params={filters} cursor={cursor} />}
               columns={[
-                { header: "When", cell: (e) => formatDateTime(e.verified_at) },
+                { header: "When", cell: (e) => <span className="num text-xs">{formatDateTime(e.verified_at)}</span> },
                 { header: "Result", cell: (e) => <StatusBadge status={e.result} /> },
-                { header: "Channel", cell: (e) => <span className="uppercase">{e.channel}</span> },
+                { header: "Channel", cell: (e) => (
+                    <span className="rounded-md bg-[var(--bg-3)] px-1.5 py-0.5 text-[11px] font-semibold uppercase text-[var(--tx-1)]">{e.channel}</span>
+                  ),
+                },
                 {
                   header: "Card",
-                  cell: (e) => (e.card ? <span className="font-mono">…{e.card.last4}</span> : "-"),
+                  cell: (e) => (e.card ? <span className="num text-[var(--tx-0)]">•••• {e.card.last4}</span> : "-"),
                 },
                 { header: "Partner", cell: (e) => e.partner?.name ?? "-" },
                 { header: "Location", cell: (e) => e.location?.name ?? "-" },
               ]}
             />
-            <CursorPager
-              meta={result.meta}
-              basePath="/verification-logs"
-              params={filters}
-              cursor={cursor}
-            />
-          </>
         )}
       </QueryBoundary>
     </section>

@@ -1,21 +1,24 @@
 type Tone = "good" | "warn" | "bad" | "neutral" | "info";
 
-const tones: Record<Tone, string> = {
-  good: "bg-emerald-500/15 text-emerald-300",
-  warn: "bg-amber-500/15 text-amber-300",
-  bad: "bg-red-500/15 text-red-300",
-  info: "bg-sky-500/15 text-sky-300",
-  neutral: "bg-white/10 text-muted",
+const tones: Record<Tone, { bg: string; fg: string }> = {
+  good: { bg: "var(--ok-dim)", fg: "var(--ok)" },
+  warn: { bg: "var(--warn-dim)", fg: "var(--warn)" },
+  bad: { bg: "var(--bad-dim)", fg: "var(--bad)" },
+  info: { bg: "var(--info-dim)", fg: "var(--info)" },
+  neutral: { bg: "var(--bg-3)", fg: "var(--tx-1)" },
 };
 
 /** Status values across modules mapped to a tone. Unknown statuses fall back to neutral. */
 const STATUS_TONE: Record<string, Tone> = {
   active: "good",
+  approved: "good",
   published: "good",
   assigned: "good",
   success: "good",
   valid: "good",
   pending: "warn",
+  submitted: "warn",
+  additional_information_required: "warn",
   draft: "warn",
   paused: "warn",
   unassigned: "info",
@@ -23,6 +26,7 @@ const STATUS_TONE: Record<string, Tone> = {
   blocked: "bad",
   lost: "bad",
   failed: "bad",
+  rejected: "bad",
   inactive_membership: "warn",
   card_not_active: "warn",
   not_found: "bad",
@@ -38,11 +42,15 @@ export function toneFor(status: string): Tone {
   return STATUS_TONE[status.toLowerCase()] ?? "neutral";
 }
 
+/** Pill with a status dot, tinted by tone. */
 export function StatusBadge({ status, tone }: { status: string; tone?: Tone }) {
+  const t = tones[tone ?? toneFor(status)];
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ${tones[tone ?? toneFor(status)]}`}
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11.5px] font-semibold capitalize"
+      style={{ background: t.bg, color: t.fg }}
     >
+      <span className="size-1.5 rounded-full" style={{ background: t.fg }} aria-hidden />
       {status.replace(/[_-]/g, " ")}
     </span>
   );

@@ -22,6 +22,20 @@ export type MyMembership = {
   expires_at: string;
   days_remaining: number;
   plan?: { name: string; description: string | null };
+  /** The organization the membership belongs to (the platform organization for general members). */
+  organization?: {
+    name: string;
+    logo_url: string | null;
+    primary_color: string;
+    secondary_color: string;
+  } | null;
+  /** @deprecated alias of `organization`, kept by the API for older clients. */
+  programme?: {
+    name: string;
+    logo_url: string | null;
+    primary_color: string;
+    secondary_color: string;
+  } | null;
 };
 
 export type MyCard = {
@@ -31,4 +45,18 @@ export type MyCard = {
   status: MembershipStatus;
   expires_at: string;
   qr_available: boolean;
+  /** The organization the membership belongs to (the platform organization for general members). */
+  organization?: {
+    name: string;
+    logo_url: string | null;
+    primary_color: string;
+    secondary_color: string;
+  } | null;
+  /** @deprecated alias of `organization`, kept by the API for older clients. */
+  programme?: {
+    name: string;
+    logo_url: string | null;
+    primary_color: string;
+    secondary_color: string;
+  } | null;
 };

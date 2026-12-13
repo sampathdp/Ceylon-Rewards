@@ -13,6 +13,7 @@ Route::get('public/membership-plans', [MembershipPlanController::class, 'index']
 
 // The signed-in customer's own membership.
 Route::get('me/membership', [MyMembershipController::class, 'show'])->middleware(RouteGroups::CUSTOMER)->name('customer.membership.show');
+Route::get('me/memberships', [MyMembershipController::class, 'index'])->middleware(RouteGroups::CUSTOMER)->name('customer.memberships.index');
 
 Route::prefix('admin/memberships')->middleware(RouteGroups::ADMIN)->group(function (): void {
     Route::get('/', [MembershipController::class, 'index'])->middleware('can:memberships.view')->name('admin.memberships.index');

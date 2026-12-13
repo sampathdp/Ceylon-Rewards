@@ -2,7 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "@/admin/components/ui/Link";
-import { DataTable } from "@/admin/components/ui/DataTable";
+import { Plus } from "lucide-react";
+import { LinkButton } from "@/admin/components/ui/Button";
+import { DataTable, rowLink, subLine } from "@/admin/components/ui/DataTable";
 import { ListFilters } from "@/admin/components/ui/ListFilters";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { Pagination } from "@/admin/components/ui/Pagination";
@@ -33,12 +35,10 @@ export function CustomersView() {
         description="People who registered on the public site, or were added by staff."
         actions={
           can(session, "customers.create") && (
-            <Link
-              href="/customers/new"
-              className="rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-black hover:brightness-110"
-            >
+            <LinkButton href="/customers/new">
+              <Plus className="size-4" aria-hidden />
               Add customer
-            </Link>
+            </LinkButton>
           )
         }
       />
@@ -50,33 +50,27 @@ export function CustomersView() {
       />
       <QueryBoundary query={result}>
         {(page) => (
-          <>
             <DataTable
               rows={page.data}
               rowKey={(c) => c.id}
               empty="No customers match these filters."
+              footer={<Pagination meta={page.meta} basePath="/customers" params={filters} />}
               columns={[
                 {
                   header: "Customer",
                   cell: (c) => (
-                    <Link
-                      href={`/customers/${c.id}`}
-                      prefetch={false}
-                      className="text-accent hover:underline"
-                    >
+                    <Link href={`/customers/${c.id}`} prefetch={false} className={rowLink}>
                       {[c.first_name, c.last_name].filter(Boolean).join(" ") || c.email}
+                      <span className={subLine}>{c.email}</span>
                     </Link>
                   ),
                 },
-                { header: "Email", cell: (c) => c.email },
-                { header: "Phone", cell: (c) => c.phone ?? "-" },
+                { header: "Phone", cell: (c) => <span className="num">{c.phone ?? "—"}</span> },
                 { header: "Status", cell: (c) => <StatusBadge status={c.status} /> },
                 { header: "Last sign-in", cell: (c) => formatDateTime(c.last_login_at) },
                 { header: "Joined", cell: (c) => formatDateTime(c.created_at) },
               ]}
             />
-            <Pagination meta={page.meta} basePath="/customers" params={filters} />
-          </>
         )}
       </QueryBoundary>
     </section>

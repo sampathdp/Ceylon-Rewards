@@ -99,12 +99,17 @@ export type Paged<T> = { items: T[]; meta: PageMeta };
 type Query = Record<string, string | number | boolean | null | undefined>;
 
 const REVALIDATE_SECONDS = 60;
+// Next caches build-time fetches across local builds. A fresh URL for each export makes a
+// failed catalogue API visible even when the previous export populated the fetch cache.
+const STATIC_BUILD_STAMP =
+  process.env.STATIC_EXPORT === "1" && typeof window === "undefined" ? String(Date.now()) : null;
 
 function qs(query: Query): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
   }
+  if (STATIC_BUILD_STAMP) params.set("_export_build", STATIC_BUILD_STAMP);
   const s = params.toString();
   return s ? `?${s}` : "";
 }

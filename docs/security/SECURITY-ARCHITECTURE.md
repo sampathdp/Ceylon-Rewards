@@ -10,7 +10,7 @@ How each part of this document maps to code. Decisions and rationale: [ADR-0015]
 | --- | --- | --- |
 | Customer register / login / logout / verify email / forgot + reset password | Done | `app/Modules/Identity` |
 | Admin login / logout / password change, separate cookie + guard | Done | `app/Modules/Access`, `SurfaceSession` |
-| Admin MFA (TOTP) | **Not done** (ADR-0016 "Known gaps"); do not create production admins before it ships | `admin_profiles.mfa_*` columns reserved |
+| Admin MFA (TOTP) | Implemented in Phase 1 hardening; deployment needs the new migration and end-to-end smoke test | `Access/Services/Totp`, `AdminMfaController`, `RequireAdminMfa`, `admin_profiles.mfa_*` |
 | RBAC: roles, permissions, role_permissions, user_roles; 33 granular abilities | Done | `Access\Enums\Ability`, `ReferenceDataSeeder` |
 | Gates per ability, policies, scoped route binding by public id | Done | `SecurityServiceProvider`, `UserPolicy`, `NotificationPolicy` |
 | Privilege-escalation rules (no self change, hold-what-you-grant, last Super Admin) | Done | `SyncAdminRoles` |

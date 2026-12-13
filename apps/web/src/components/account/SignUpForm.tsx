@@ -30,6 +30,7 @@ import { firstFieldError } from "@/lib/account/format";
 
 type Props = {
   onNameChange?: (name: string) => void;
+  organization?: string;
 };
 
 type Errors = Record<string, string[]>;
@@ -105,7 +106,7 @@ const phoneProblem = (country: string) =>
     ? "Enter a valid mobile number, for example 077 123 4567."
     : "Enter a valid mobile number for the selected country.";
 
-export function SignUpForm({ onNameChange }: Props) {
+export function SignUpForm({ onNameChange, organization }: Props) {
   const termsId = useId();
   const marketingId = useId();
   const tabsId = useId();
@@ -215,6 +216,7 @@ export function SignUpForm({ onNameChange }: Props) {
           password_confirmation: confirmPassword,
           terms_accepted: true,
           marketing_opt_in: marketing,
+          ...(organization ? { organization } : {}),
         },
         selfie ? dataUrlToBlob(selfie) : null,
       );

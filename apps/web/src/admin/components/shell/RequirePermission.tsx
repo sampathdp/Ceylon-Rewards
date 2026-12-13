@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "@/admin/components/ui/Link";
+import { ShieldX } from "lucide-react";
+import { LinkButton } from "@/admin/components/ui/Button";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import type { Permission } from "@/admin/lib/auth/permissions";
 import { can, useAdminSession } from "@/admin/lib/auth/session";
@@ -23,11 +24,13 @@ export function RequirePermission({
     <section>
       <PageHeader
         title="You do not have access to this page"
+        icon={ShieldX}
+        crumbs="Access"
         description="Your role does not include the permission this page needs. Ask a Super Admin if you think that is a mistake."
       />
-      <Link href="/" className="text-sm text-accent underline">
+      <LinkButton href="/" variant="secondary">
         Back to the dashboard
-      </Link>
+      </LinkButton>
     </section>
   );
 }

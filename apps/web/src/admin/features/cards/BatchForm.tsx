@@ -1,7 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button } from "@/admin/components/ui/Button";
+import { Download, Layers } from "lucide-react";
+import { Button, LinkButton } from "@/admin/components/ui/Button";
+import { Alert, FormCard, FormSection, Full } from "@/admin/components/ui/Form";
+import { Card } from "@/admin/components/ui/Card";
 import { Field } from "@/admin/components/ui/Field";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import { adminDownload } from "@/admin/lib/api/client";
@@ -36,20 +39,25 @@ export function BatchForm({ maxQuantity }: { maxQuantity: number }) {
   if (state.ok && state.data) {
     const { batch, ticket } = state.data;
     return (
-      <div className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5">
-        <h2 className="text-base font-semibold">
-          {batch.batch_code} generated: {batch.generated_count} cards
-        </h2>
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+      <Card className="max-w-2xl space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl border border-[var(--ok)] bg-[var(--ok-dim)] text-[var(--ok)]">
+            <Layers className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="eyebrow">Batch generated</p>
+            <h2 className="text-lg font-semibold">
+              <span className="num">{batch.batch_code}</span> ·{" "}
+              {batch.generated_count.toLocaleString("en-LK")} cards
+            </h2>
+          </div>
+        </div>
+        <Alert tone="warn">
           Download the manufacturer file now. Card secrets are shown once and cannot be exported
           again. The download link works for 30 minutes and only for you. If you lose the file,
           generate a new batch.
-        </p>
-        {downloadError && (
-          <p role="alert" className="text-sm text-red-400">
-            {downloadError}
-          </p>
-        )}
+        </Alert>
+        {downloadError && <Alert>{downloadError}</Alert>}
         <Button
           type="button"
           loading={downloading}
@@ -67,22 +75,30 @@ export function BatchForm({ maxQuantity }: { maxQuantity: number }) {
             }
           }}
         >
+          {!downloading && <Download className="size-4" aria-hidden />}
           Download {batch.batch_code}.csv
         </Button>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <form
+    <FormCard
       action={action}
-      className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5"
+      banner={state.error && <Alert>{state.error}</Alert>}
+      footer={
+        <>
+          <LinkButton href="/card-batches" variant="ghost">
+            Cancel
+          </LinkButton>
+          <Button type="submit" loading={pending}>
+            {!pending && <Layers className="size-4" aria-hidden />}
+            Generate batch
+          </Button>
+        </>
+      }
     >
-      {state.error && (
-        <p role="alert" className="text-sm text-red-400">
-          {state.error}
-        </p>
-      )}
+      <FormSection title="Production run">
       <Field
         label="Quantity"
         name="quantity"
@@ -100,15 +116,15 @@ export function BatchForm({ maxQuantity }: { maxQuantity: number }) {
         maxLength={120}
         error={state.fieldErrors?.manufacturer?.[0]}
       />
+      <Full>
       <Field
         label="Notes (optional)"
         name="notes"
         maxLength={1000}
         error={state.fieldErrors?.notes?.[0]}
       />
-      <Button type="submit" loading={pending}>
-        Generate batch
-      </Button>
-    </form>
+      </Full>
+      </FormSection>
+    </FormCard>
   );
 }

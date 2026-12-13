@@ -14,8 +14,81 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
+| GET | `/api/v1/public/organizations` | public | Active organizations accepting registration, with public branding and eligibility fields. |
+| GET | `/api/v1/public/programmes` | public | Deprecated alias of `/api/v1/public/organizations`. |
+| GET | `/api/v1/public/sites` | public | Published organization websites and their published pages (sitemap source). |
+| GET | `/api/v1/public/sites/{site}` | public | Published website shell: organization, website settings, branding, navigation, page list. 404 unless published. |
+| GET | `/api/v1/public/sites/{site}/pages/{page}` | public | Published content blocks of one page (published snapshot). |
+| GET | `/api/v1/public/sites/{site}/membership` | public | Membership settings, plans and eligibility labels of the organization. |
+| GET | `/api/v1/public/sites/{site}/partners` | public | Partners assigned to the organization (paginated). |
+| GET | `/api/v1/public/sites/{site}/offers` | public | Offers assigned to the organization (paginated). |
+| GET | `/api/v1/me/organization` | customer | Own organization and registration field configuration. |
+| GET | `/api/v1/me/programme` | customer | Deprecated alias of `/api/v1/me/organization`. |
+| GET | `/api/v1/me/memberships` | customer | Own current and historical memberships. |
+| GET | `/api/v1/me/organization/partners` | customer | Organization-scoped partner catalogue. |
+| GET | `/api/v1/me/organization/offers` | customer | Organization-scoped offer catalogue. |
+| GET | `/api/v1/me/programme/partners` | customer | Deprecated alias of `/api/v1/me/organization/partners`. |
+| GET | `/api/v1/me/programme/offers` | customer | Deprecated alias of `/api/v1/me/organization/offers`. |
+| GET | `/api/v1/me/applications` | customer | Own application history. |
+| POST | `/api/v1/me/applications` | customer | Submit an application to the account's organization. |
+| GET | `/api/v1/me/applications/{application}` | customer | Own application detail. |
+| PUT | `/api/v1/me/applications/{application}` | customer | Resubmit requested information. |
+| POST | `/api/v1/me/applications/{application}/documents` | customer | Upload private supporting evidence. |
+| GET | `/api/v1/me/applications/{application}/documents/{document}` | customer | Download own private evidence. |
+| GET | `/api/v1/admin/organizations` | admin `organizations.view` | List organizations in scope (all with `organizations.manage`, otherwise assigned ones); filters `q`, `status`, `website_status`. |
+| POST | `/api/v1/admin/organizations` | admin `organizations.create` | Create an organization; provisions membership settings and a draft website with default pages. |
+| GET | `/api/v1/admin/organization-websites` | admin `organization-websites.view` | Organization websites dashboard (status, pages, last publish). |
+| GET | `/api/v1/admin/organizations/{organization}` | admin `organizations.view` | Organization detail with counts. |
+| PUT | `/api/v1/admin/organizations/{organization}` | admin `organizations.update` | Update details; slug needs `organizations.manage`, status needs `organizations.suspend`. |
+| GET | `/api/v1/admin/organizations/{organization}/membership-settings` | admin `organizations.view` | Membership settings (registration, number format, validity, eligibility). |
+| PUT | `/api/v1/admin/organizations/{organization}/membership-settings` | admin `organizations.manage` | Replace membership settings. |
+| GET | `/api/v1/admin/organizations/{organization}/plans` | admin `organizations.view` | Membership plans of the organization. |
+| POST | `/api/v1/admin/organizations/{organization}/plans` | admin `organizations.manage` | Create a plan for the organization. |
+| PUT | `/api/v1/admin/organizations/{organization}/plans/{plan}` | admin `organizations.manage` | Update a plan of the organization. |
+| GET | `/api/v1/admin/organizations/{organization}/assignments` | admin `organizations.view` | Partner, offer and administrator assignments. |
+| PUT | `/api/v1/admin/organizations/{organization}/assignments` | admin `organizations.manage` | Replace assignments. |
+| GET | `/api/v1/admin/organizations/{organization}/memberships` | admin `organization-memberships.view` | Memberships of the organization. |
+| GET | `/api/v1/admin/organizations/{organization}/report` | admin `organization-reports.view` | Scoped counts and SLA metrics. |
+| GET | `/api/v1/admin/organizations/{organization}/report.csv` | admin `organization-reports.view` | Export the scoped application report. |
+| GET | `/api/v1/admin/organizations/{organization}/activity` | admin `audit-logs.view` | Audit trail of the organization and its website. |
+| GET | `/api/v1/admin/organizations/{organization}/imports` | admin `employee-imports.manage` | List employee imports. |
+| POST | `/api/v1/admin/organizations/{organization}/imports` | admin `employee-imports.manage` | Preview an employee CSV import. |
+| GET | `/api/v1/admin/organizations/{organization}/imports/{import}` | admin `employee-imports.manage` | View import rows and outcomes. |
+| POST | `/api/v1/admin/organizations/{organization}/imports/{import}/commit` | admin `employee-imports.manage` | Commit validated rows as pending evidence. |
+| GET | `/api/v1/admin/organizations/{organization}/website` | admin `organization-websites.view` | Website settings and status. |
+| PUT | `/api/v1/admin/organizations/{organization}/website` | admin `organization-websites.manage` | Update website settings (name, tagline, contact, SEO, social links). |
+| POST | `/api/v1/admin/organizations/{organization}/website/publish` | admin `organization-websites.publish` | Publish the website (the home page must be published). |
+| POST | `/api/v1/admin/organizations/{organization}/website/unpublish` | admin `organization-websites.publish` | Take a published website back to draft. |
+| POST | `/api/v1/admin/organizations/{organization}/website/status` | admin `organizations.suspend` | Suspend, archive or restore (to draft) the website. |
+| GET | `/api/v1/admin/organizations/{organization}/website/preview` | admin `organization-pages.view` | Draft preview of a page with the site shell (`?page=`), never cached. |
+| GET | `/api/v1/admin/organizations/{organization}/branding` | admin `organization-branding.view` | Branding: colours, logos, typography, appearance, allowed fonts. |
+| PUT | `/api/v1/admin/organizations/{organization}/branding` | admin `organization-branding.manage` | Replace branding; logos must be the organization's own media. |
+| GET | `/api/v1/admin/organizations/{organization}/pages` | admin `organization-pages.view` | Pages with status and unpublished-change flags. |
+| POST | `/api/v1/admin/organizations/{organization}/pages` | admin `organization-pages.create` | Create a custom page (draft). |
+| PUT | `/api/v1/admin/organizations/{organization}/pages-order` | admin `organization-pages.update` | Reorder pages. |
+| GET | `/api/v1/admin/organizations/{organization}/pages/{page}` | admin `organization-pages.view` | Page draft, SEO fields and `lock_version`. |
+| PUT | `/api/v1/admin/organizations/{organization}/pages/{page}` | admin `organization-pages.update` | Save the draft; validated blocks only; stale `lock_version` answers 409 `page_conflict`. |
+| DELETE | `/api/v1/admin/organizations/{organization}/pages/{page}` | admin `organization-pages.delete` | Delete a custom page (never the home page). |
+| POST | `/api/v1/admin/organizations/{organization}/pages/{page}/publish` | admin `organization-pages.publish` | Publish the draft as the public snapshot. |
+| POST | `/api/v1/admin/organizations/{organization}/pages/{page}/unpublish` | admin `organization-pages.publish` | Withdraw a page (not the home page of a published site). |
+| GET | `/api/v1/admin/organizations/{organization}/navigation` | admin `organization-navigation.view` | Header and footer menus. |
+| PUT | `/api/v1/admin/organizations/{organization}/navigation` | admin `organization-navigation.manage` | Replace menus (each item links a page or a safe address). |
+| GET | `/api/v1/admin/organizations/{organization}/media` | admin `organization-media.view` | Organization media library with in-use flags. |
+| POST | `/api/v1/admin/organizations/{organization}/media` | admin `organization-media.manage` | Upload an image (re-encoded, metadata stripped). |
+| PUT | `/api/v1/admin/organizations/{organization}/media/{media}` | admin `organization-media.manage` | Update title and alt text. |
+| DELETE | `/api/v1/admin/organizations/{organization}/media/{media}` | admin `organization-media.manage` | Delete unused media (409 `media_in_use` otherwise). |
+| GET | `/api/v1/admin/applications` | admin `applications.view` | List assigned applications. |
+| GET | `/api/v1/admin/applications/{application}` | admin `applications.view` | View scoped application detail and history. |
+| POST | `/api/v1/admin/applications/{application}/review` | admin `applications.review` | Central approve, reject or request information. |
+| GET | `/api/v1/admin/applications/{application}/documents/{document}` | admin `applications.view` | Download scoped private evidence. |
+| POST | `/api/v1/admin/applications/{application}/documents/{document}/review` | admin `eligibility.verify` | Accept or reject evidence. |
+| POST | `/api/v1/admin/applications/{application}/employee-verification` | admin `eligibility.verify` | Verify employee eligibility. |
+| POST | `/api/v1/admin/applications/{application}/employee-termination` | admin `applications.review` | Record termination and suspend an active membership. |
+| POST | `/api/v1/admin/applications/{application}/vehicle-change-review` | admin `applications.review` | Record a vehicle ownership dispute for manual review. |
+| POST | `/api/v1/admin/applications/{application}/vehicle-verification` | admin `eligibility.verify` | Verify latest vehicle record. |
 | GET | `/api/v1/health` | public | Readiness probe (database, cache). |
 | POST | `/api/v1/public/contact` | public | Submit the contact form. |
+| POST | `/api/v1/public/newsletter` | public | Accept and store a normalized newsletter email; repeat submissions are idempotent. |
 | GET | `/api/v1/public/partners` | public | Partner directory: active partners only. Filters `category`, `district`, `featured`, `q`. |
 | GET | `/api/v1/public/partners/{slug}` | public | One active partner with its active outlets. |
 | GET | `/api/v1/public/categories` | public | Active partner categories with their active-partner counts. |
@@ -50,14 +123,20 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | GET | `/api/v1/me/notifications` | customer | Own in-app notifications. |
 | POST | `/api/v1/me/notifications/{notification}/read` | customer | Mark an own notification read. |
 | GET | `/api/v1/admin/auth/csrf` | public | Start the admin session and set the XSRF cookie. |
-| POST | `/api/v1/admin/auth/login` | public | Admin login. |
+| POST | `/api/v1/admin/auth/login` | public | Password step; returns 202 with `mfa_state` and a pending admin session. |
 | POST | `/api/v1/admin/auth/logout` | admin session | Admin logout. |
+| GET | `/api/v1/admin/auth/mfa` | admin session | MFA state: enroll, challenge or ready. |
+| POST | `/api/v1/admin/auth/mfa/enroll` | admin session | Start TOTP enrollment and return a one-time provisioning URI and secret. |
+| POST | `/api/v1/admin/auth/mfa/confirm` | admin session | Confirm TOTP enrollment; show one-time recovery codes. |
+| POST | `/api/v1/admin/auth/mfa/verify` | admin session | Complete login with TOTP. |
+| POST | `/api/v1/admin/auth/mfa/recover` | admin session | Complete login with one unused recovery code. |
 | GET | `/api/v1/admin/auth/me` | admin session | The signed-in admin and their abilities. |
 | PUT | `/api/v1/admin/auth/password` | admin session | Change own password. |
 | GET | `/api/v1/admin/users` | `users.view` | List admin users. |
 | POST | `/api/v1/admin/users` | `users.manage` | Create an admin user. |
 | PUT | `/api/v1/admin/users/{adminUser}/roles` | `users.manage` | Replace an admin's roles. |
 | PUT | `/api/v1/admin/users/{adminUser}/password` | `users.manage` | Set another admin's password. Only for admins whose permissions you fully hold; ends their sessions. |
+| DELETE | `/api/v1/admin/users/{adminUser}/mfa` | `users.manage` | Reset a colleague's MFA after verified-manager password re-entry; invalidates prior MFA sessions. |
 | GET | `/api/v1/admin/roles` | `users.view` | List roles. |
 | GET | `/api/v1/admin/customers` | `customers.view` | List customers. Filters `status`, `q` (email prefix). |
 | POST | `/api/v1/admin/customers` | `customers.create` | Create a customer (registration details, no SMS check of the mobile number). The ID is generated. Multipart when a `photo` is sent. |
@@ -101,7 +180,7 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | POST | `/api/v1/admin/cards/{card}/lost` | `cards.block` | Mark a card lost. |
 | GET | `/api/v1/admin/dashboard` | `dashboard.view` | Headline counts for the admin home: customers, memberships (incl. expiring in 30 days), cards by status, partners, offers, scans in the last 24 hours and 7 days. Counts only, no personal data. |
 | GET | `/api/v1/admin/audit-logs` | `audit-logs.view` | Audit trail, cursor-paginated. Filters `action`, `subject_type`, `actor`, `from`, `to`. |
-| GET | `/api/v1/admin/verification-logs` | `verification-logs.view` | Card verification attempts, cursor-paginated. Filters `result`, `channel`, `partner`, `from`, `to`. |
+| GET | `/api/v1/admin/verification-logs` | `verification-logs.view` | Card verification attempts with opaque row IDs, cursor-paginated. Filters `result`, `channel`, `partner`, `from`, `to`. |
 
 ## 2. Response shapes
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLink } from "@/admin/components/ui/Detail";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { AdminUserForm } from "@/admin/features/admin-users/AdminUserForm";
@@ -11,6 +12,7 @@ export function NewAdminUserView() {
 
   return (
     <section>
+      <BackLink href="/admin-users">Admin users</BackLink>
       <PageHeader
         title="Add admin"
         description="Creates a staff account with the roles you choose."

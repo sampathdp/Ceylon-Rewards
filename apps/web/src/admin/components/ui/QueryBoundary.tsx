@@ -19,9 +19,12 @@ type Props<T> = {
 export function QueryBoundary<T>({ query, children, notFound }: Props<T>) {
   if (query.notFound) {
     return (
-      <div className="space-y-2 text-sm">
-        <p>{notFound ?? "This item does not exist."}</p>
-        <Link href="/" className="text-accent underline">
+      <div className="flex flex-col items-center gap-3 py-14 text-center text-[13px] text-[var(--tx-2)]">
+        <p className="text-base font-semibold text-[var(--tx-0)]">{notFound ?? "This item does not exist."}</p>
+        <Link
+          href="/"
+          className="rounded-lg border border-[var(--line)] bg-[var(--bg-2)] px-3.5 py-2 text-[13px] font-semibold text-[var(--tx-0)] hover:bg-[var(--bg-3)]"
+        >
           Back to the dashboard
         </Link>
       </div>
@@ -32,7 +35,7 @@ export function QueryBoundary<T>({ query, children, notFound }: Props<T>) {
     return (
       <p
         role="alert"
-        className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+        className="rounded-lg border border-[var(--bad)] bg-[var(--bad-dim)] px-3 py-2 text-[12.5px] text-[var(--bad)]"
       >
         {query.error.message || "Could not load this page."}
       </p>
@@ -41,9 +44,16 @@ export function QueryBoundary<T>({ query, children, notFound }: Props<T>) {
 
   if (query.data === undefined) {
     return (
-      <p className="text-sm text-muted" aria-live="polite">
+      <div
+        className="flex flex-col items-center justify-center gap-3 py-12 text-[13px] text-[var(--tx-2)]"
+        aria-live="polite"
+      >
+        <span
+          className="size-7 animate-spin rounded-full border-[3px] border-[var(--line)] border-t-[var(--ac)]"
+          aria-hidden
+        />
         Loading…
-      </p>
+      </div>
     );
   }
 

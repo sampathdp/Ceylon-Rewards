@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QrCode, ShieldAlert } from "lucide-react";
 import QRCode from "qrcode";
+import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
 import { StatusBadge } from "@/components/account/StatusBadge";
@@ -21,6 +22,7 @@ const SHOW_SECONDS = 120;
  * memory, and hidden again after two minutes or when they leave.
  */
 export function DigitalCard({ card }: { card: MyCard }) {
+  const owner = card.organization ?? card.programme;
   const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +71,8 @@ export function DigitalCard({ card }: { card: MyCard }) {
   return (
     <div className="mx-auto max-w-xl">
       <article
-        aria-label="Ceylon Rewards digital card"
+        aria-label={`${owner?.name ?? "Ceylon Rewards"} digital card`}
+        style={owner ? { borderColor: owner.primary_color } : undefined}
         className="relative isolate overflow-hidden rounded-[24px] border border-gold/40 bg-gradient-to-br from-[#16130e] via-[#0b0a08] to-[#050505] p-6 shadow-[0_35px_80px_-25px_rgba(0,0,0,0.95),0_0_60px_-15px_rgba(212,175,55,0.22)] sm:p-8"
       >
         <div
@@ -77,11 +80,28 @@ export function DigitalCard({ card }: { card: MyCard }) {
           className="pointer-events-none absolute -right-16 -top-16 -z-10 size-56 rounded-full bg-gold/10 blur-3xl"
         />
         <header className="flex items-start justify-between gap-4">
-          <div>
-            <p className="font-serif text-2xl tracking-[0.2em] text-gold-light">CEYLON</p>
-            <p className="-mt-1 text-[10px] font-semibold uppercase tracking-[0.5em] text-gold/80">
-              Rewards
-            </p>
+          <div className="flex items-center gap-3">
+            {owner?.logo_url && (
+              <Image
+                src={owner.logo_url}
+                alt=""
+                width={48}
+                height={48}
+                className="size-12 rounded object-contain"
+                unoptimized
+              />
+            )}
+            <div>
+              <p
+                className="font-serif text-2xl text-gold-light"
+                style={owner ? { color: owner.secondary_color } : undefined}
+              >
+                {owner?.name ?? "Ceylon Rewards"}
+              </p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold/80">
+                Digital membership
+              </p>
+            </div>
           </div>
           <StatusBadge status={card.status} />
         </header>

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Membership\Actions;
 
+use App\Modules\Access\Enums\Ability;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Corporate\Models\MembershipApplication;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Enums\MembershipStatus;
@@ -14,6 +16,7 @@ use App\Modules\Membership\Models\Membership;
 use App\Modules\Membership\Models\MembershipRenewal;
 use App\Modules\Membership\Models\MembershipStatusHistory;
 use App\Modules\Membership\Support\Term;
+use App\Modules\Organizations\Models\Organization;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +47,15 @@ final class ActivateMembership
             }
 
             $plan = $locked->plan;
+            $organization = Organization::query()->findOrFail($locked->organization_id);
+            if (! $organization->is_platform) {
+                // Organization memberships: central staff only, after an approved application, while the organization is active.
+                if (! $actor->hasAbility(Ability::OrganizationsManage)
+                    || ! MembershipApplication::query()->where('membership_id', $locked->id)->where('status', 'approved')->exists()
+                    || ! $organization->isActive()) {
+                    throw ProblemException::conflict('corporate_activation_unavailable', 'This organization membership is not ready for activation.');
+                }
+            }
             if (! $plan->is_active) {
                 throw ProblemException::conflict('plan_not_active', 'This membership plan is no longer sold.');
             }

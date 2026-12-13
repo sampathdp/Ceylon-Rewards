@@ -30,6 +30,7 @@ return [
     'rate_limits' => [
         'login' => ['per_email_ip_per_minute' => 5, 'per_ip_per_minute' => 20, 'per_ip_per_hour' => 100],
         'admin_login' => ['per_email_ip_per_minute' => 3, 'per_ip_per_minute' => 10, 'per_ip_per_hour' => 40],
+        'admin_mfa' => ['per_user_per_minute' => 5, 'per_ip_per_hour' => 30],
         'register' => ['per_ip_per_hour' => 5, 'per_ip_per_day' => 20],
         'password' => ['per_email_ip_per_hour' => 3, 'per_ip_per_hour' => 10],
         'verification' => ['per_minute' => 6],
@@ -39,6 +40,7 @@ return [
         // after repeated WRONG tokens (unknown or malformed) within the window.
         'card_verify' => ['per_ip_per_minute' => 30, 'per_ip_per_hour' => 600, 'invalid_per_window' => 10, 'window_seconds' => 600],
         'contact' => ['per_ip_per_hour' => 5, 'per_ip_per_day' => 20],
+        'newsletter' => ['per_ip_per_hour' => 5, 'per_ip_per_day' => 20],
         'sensitive' => ['per_user_per_minute' => 30],
         'admin' => ['per_user_per_minute' => 600],
         'me' => ['per_user_per_minute' => 120],

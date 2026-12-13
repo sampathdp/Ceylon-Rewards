@@ -49,11 +49,10 @@ export default function AboutPage() {
       />
       <Container className="space-y-24 py-24 sm:space-y-32">
         {blocks.map((b, i) => (
-          <Reveal
-            key={b.eyebrow}
-            className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-20 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}
-          >
-            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-line sm:aspect-[5/4]">
+          <Reveal key={b.eyebrow} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
+            <div
+              className={`relative aspect-[4/5] overflow-hidden rounded-3xl border border-line sm:aspect-[5/4] ${i % 2 ? "lg:order-2" : ""}`}
+            >
               <Image
                 src={b.img}
                 alt=""

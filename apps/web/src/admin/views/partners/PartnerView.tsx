@@ -1,6 +1,9 @@
 "use client";
 
-import Link from "@/admin/components/ui/Link";
+import { Plus, Tag } from "lucide-react";
+import { LinkButton } from "@/admin/components/ui/Button";
+import { Panel } from "@/admin/components/ui/Card";
+import { BackLink, DetailGroups } from "@/admin/components/ui/Detail";
 import { ActionPanel, type PanelAction } from "@/admin/components/ui/ActionPanel";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
@@ -65,50 +68,66 @@ export function PartnerView() {
         }
 
         return (
-          <section className="space-y-8">
-            <div>
-              <Link href="/partners" className="text-xs text-muted hover:text-foreground">
-                ← All partners
-              </Link>
-              <PageHeader title={row.business_name} />
-              <p className="flex flex-wrap items-center gap-3 text-sm">
-                <StatusBadge status={row.status} />
-                <span className="text-muted">/{row.slug}</span>
-                <Link
-                  href={`/offers?partner=${row.id}`}
-                  prefetch={false}
-                  className="text-accent underline"
-                >
-                  {row.offers_count ?? 0} offers
-                </Link>
-                {can(session, "offers.create") && (
-                  <Link href={`/offers/new?partner=${row.id}`} className="text-accent underline">
-                    Add offer
-                  </Link>
-                )}
-              </p>
-            </div>
-
-            <div>
-              <h2 className="mb-3 text-base font-semibold">Status</h2>
-              <ActionPanel actions={actions} />
-            </div>
-
-            {canUpdate && (
-              <div>
-                <h2 className="mb-3 text-base font-semibold">Profile</h2>
-                <QueryBoundary query={categories}>
-                  {(list) => (
-                    <PartnerForm
-                      categories={list.data}
-                      partner={row}
-                      action={updatePartnerAction.bind(null, id)}
-                      submitLabel="Save changes"
-                    />
+          <section>
+            <BackLink href="/partners">All partners</BackLink>
+            <PageHeader
+              title={row.business_name}
+              description={
+                <span className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={row.status} />
+                  <span className="num">/{row.slug}</span>
+                </span>
+              }
+              actions={
+                <>
+                  <LinkButton href={`/offers?partner=${row.id}`} prefetch={false} variant="secondary">
+                    <Tag className="size-4" aria-hidden />
+                    {row.offers_count ?? 0} offers
+                  </LinkButton>
+                  {can(session, "offers.create") && (
+                    <LinkButton href={`/offers/new?partner=${row.id}`}>
+                      <Plus className="size-4" aria-hidden />
+                      Add offer
+                    </LinkButton>
                   )}
-                </QueryBoundary>
+                </>
+              }
+            />
+
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="min-w-0">
+                {canUpdate ? (
+                  <QueryBoundary query={categories}>
+                    {(list) => (
+                      <PartnerForm
+                        categories={list.data}
+                        partner={row}
+                        action={updatePartnerAction.bind(null, id)}
+                        submitLabel="Save changes"
+                      />
+                    )}
+                  </QueryBoundary>
+                ) : (
+                  <Panel title="Profile">
+                    <DetailGroups
+                      groups={[
+                        {
+                          title: "Business",
+                          items: [
+                            ["Legal name", row.legal_name ?? "—"],
+                            ["Website", row.website_url ?? "—"],
+                            ["Featured", row.is_featured ? "Yes" : "No"],
+                          ],
+                        },
+                      ]}
+                    />
+                  </Panel>
+                )}
               </div>
-            )}
+              <Panel title="Status" sub="Publish, pause or suspend this partner.">
+                <ActionPanel actions={actions} empty="No status changes available." />
+              </Panel>
+            </div>
           </section>
         );
       }}

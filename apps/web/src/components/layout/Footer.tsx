@@ -19,6 +19,7 @@ import {
 import { Container } from "@/components/ui/Container";
 import { Logo } from "./Logo";
 import { site } from "@/lib/data/site";
+import { subscribeNewsletter } from "@/lib/api/newsletter";
 
 const exploreLinks = [
   { href: "/partners", label: "Partners Directory" },
@@ -36,26 +37,31 @@ const supportLinks = [
   { href: "/privacy", label: "Privacy Policy" },
 ];
 
-const socialLinks = [
-  { name: "Instagram", href: site.social[0]?.href ?? "https://instagram.com", icon: Camera },
-  { name: "Facebook", href: site.social[1]?.href ?? "https://facebook.com", icon: Globe },
-  { name: "YouTube", href: site.social[2]?.href ?? "https://youtube.com", icon: Play },
-  { name: "LinkedIn", href: site.social[3]?.href ?? "https://linkedin.com", icon: Link2 },
-];
+const socialIcons = { Instagram: Camera, Facebook: Globe, YouTube: Play, LinkedIn: Link2 };
+const socialLinks = site.social.map((link) => ({
+  ...link,
+  icon: socialIcons[link.name as keyof typeof socialIcons],
+}));
 
 export function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [subscribeError, setSubscribeError] = useState("");
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes("@")) return;
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    setSubscribeError("");
+    try {
+      await subscribeNewsletter(email);
       setSubscribed(true);
-    }, 600);
+    } catch {
+      setSubscribeError("We could not save your subscription. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -127,6 +133,11 @@ export function Footer() {
                     {loading ? "Joining..." : "Subscribe"}
                     <ArrowRight className="size-4" />
                   </button>
+                  {subscribeError && (
+                    <p role="alert" className="text-sm text-red-300">
+                      {subscribeError}
+                    </p>
+                  )}
                 </form>
               )}
             </div>
@@ -213,23 +224,29 @@ export function Footer() {
               </p>
 
               <div className="space-y-2.5 pt-1 text-xs">
-                <a
-                  href={`mailto:${site.email}`}
-                  className="flex items-center gap-2.5 font-serif text-sm text-gold-light transition-colors hover:text-white hover:underline"
-                >
-                  <Mail className="size-4 text-gold shrink-0" />
-                  {site.email}
-                </a>
+                {site.email && (
+                  <a
+                    href={`mailto:${site.email}`}
+                    className="flex items-center gap-2.5 font-serif text-sm text-gold-light transition-colors hover:text-white hover:underline"
+                  >
+                    <Mail className="size-4 text-gold shrink-0" />
+                    {site.email}
+                  </a>
+                )}
 
-                <div className="flex items-center gap-2.5 text-foreground/80">
-                  <Phone className="size-4 text-gold/80 shrink-0" />
-                  <span>+94 11 200 LUXE (5893)</span>
-                </div>
+                {site.phone && (
+                  <div className="flex items-center gap-2.5 text-foreground/80">
+                    <Phone className="size-4 text-gold/80 shrink-0" />
+                    <span>{site.phone}</span>
+                  </div>
+                )}
 
-                <div className="flex items-center gap-2.5 text-muted">
-                  <MapPin className="size-4 text-gold/70 shrink-0" />
-                  <span>Colombo 03, Sri Lanka</span>
-                </div>
+                {site.address && (
+                  <div className="flex items-center gap-2.5 text-muted">
+                    <MapPin className="size-4 text-gold/70 shrink-0" />
+                    <span>{site.address}</span>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -1,6 +1,7 @@
+import { CheckField } from "@/admin/components/ui/Form";
 import type { RoleRow } from "./types";
 
-/** Role choices as checkboxes; works inside any form (no client state needed). */
+/** Role choices as checkbox tiles; works inside any form (no client state needed). */
 export function RoleCheckboxes({
   roles,
   selected = [],
@@ -11,30 +12,21 @@ export function RoleCheckboxes({
   idPrefix: string;
 }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">Roles (1 to 5)</legend>
-      {roles.map((role) => (
-        <label
-          key={role.name}
-          htmlFor={`${idPrefix}-${role.name}`}
-          className="flex items-start gap-2 text-sm"
-        >
-          <input
+    <fieldset>
+      <legend className="sr-only">Roles (1 to 5)</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {roles.map((role) => (
+          <CheckField
+            key={role.name}
             id={`${idPrefix}-${role.name}`}
-            type="checkbox"
             name="roles"
             value={role.name}
             defaultChecked={selected.includes(role.name)}
-            className="mt-1"
+            label={role.label}
+            description={role.description ?? undefined}
           />
-          <span>
-            {role.label}
-            {role.description && (
-              <span className="block text-xs text-muted">{role.description}</span>
-            )}
-          </span>
-        </label>
-      ))}
+        ))}
+      </div>
     </fieldset>
   );
 }

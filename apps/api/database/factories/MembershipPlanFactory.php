@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Modules\Membership\Models\MembershipPlan;
+use App\Modules\Organizations\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<MembershipPlan> */
@@ -26,6 +27,8 @@ class MembershipPlanFactory extends Factory
             'currency' => 'LKR',
             'is_active' => true,
             'sort_order' => 0,
+            // Plans belong to an organization; the default is the general Ceylon Rewards scheme.
+            'organization_id' => static fn (): int => Organization::platformId(),
         ];
     }
 

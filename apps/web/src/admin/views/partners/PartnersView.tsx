@@ -2,7 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "@/admin/components/ui/Link";
-import { DataTable } from "@/admin/components/ui/DataTable";
+import { Plus, Star } from "lucide-react";
+import { LinkButton } from "@/admin/components/ui/Button";
+import { DataTable, rowLink, subLine } from "@/admin/components/ui/DataTable";
 import { ListFilters } from "@/admin/components/ui/ListFilters";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { Pagination } from "@/admin/components/ui/Pagination";
@@ -33,12 +35,10 @@ export function PartnersView() {
         description="Businesses that offer member benefits."
         actions={
           can(session, "partners.create") && (
-            <Link
-              href="/partners/new"
-              className="rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-black hover:brightness-110"
-            >
+            <LinkButton href="/partners/new">
+              <Plus className="size-4" aria-hidden />
               Add partner
-            </Link>
+            </LinkButton>
           )
         }
       />
@@ -50,32 +50,35 @@ export function PartnersView() {
       />
       <QueryBoundary query={result}>
         {(page) => (
-          <>
             <DataTable
               rows={page.data}
               rowKey={(p) => p.id}
               empty="No partners match these filters."
+              footer={<Pagination meta={page.meta} basePath="/partners" params={filters} />}
               columns={[
                 {
                   header: "Partner",
                   cell: (p) => (
-                    <Link
-                      href={`/partners/${p.id}`}
-                      prefetch={false}
-                      className="text-accent hover:underline"
-                    >
+                    <Link href={`/partners/${p.id}`} prefetch={false} className={rowLink}>
                       {p.business_name}
+                      <span className={subLine}>/{p.slug}</span>
                     </Link>
                   ),
                 },
                 { header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
-                { header: "Featured", cell: (p) => (p.is_featured ? "Yes" : "-") },
+                {
+                  header: "Featured",
+                  cell: (p) =>
+                    p.is_featured ? (
+                      <Star className="size-4 fill-[var(--ac)] text-[var(--ac)]" aria-label="Featured" />
+                    ) : (
+                      <span className="text-[var(--tx-3)]">—</span>
+                    ),
+                },
                 { header: "Offers", align: "right", cell: (p) => p.offers_count ?? "-" },
                 { header: "Updated", cell: (p) => formatDateTime(p.updated_at) },
               ]}
             />
-            <Pagination meta={page.meta} basePath="/partners" params={filters} />
-          </>
         )}
       </QueryBoundary>
     </section>

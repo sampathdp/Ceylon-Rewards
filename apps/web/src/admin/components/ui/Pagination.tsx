@@ -19,28 +19,32 @@ function href(basePath: string, params: Props["params"], page: number): string {
 export function Pagination({ meta, basePath, params }: Props) {
   if (meta.last_page <= 1) return null;
   const { current_page: page, last_page: last } = meta;
-  const link = "rounded-md border border-border px-3 py-1.5 text-sm hover:bg-elevated";
-  const off = "rounded-md border border-border px-3 py-1.5 text-sm text-muted opacity-50";
+  const link =
+    "inline-flex min-h-8 items-center rounded-lg border border-[var(--line)] bg-[var(--bg-2)] px-2.5 text-[12.5px] font-semibold text-[var(--tx-0)] transition hover:bg-[var(--bg-3)]";
+  const off = `${link} pointer-events-none opacity-50`;
 
   return (
-    <nav aria-label="Pagination" className="mt-4 flex items-center justify-between gap-3 text-sm">
-      <p className="text-muted tabular-nums">
-        Page {page} of {last} · {meta.total} total
+    <nav
+      aria-label="Pagination"
+      className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] px-4 py-2.5 text-[12px]"
+    >
+      <p className="mr-2 tabular-nums text-[var(--tx-2)]">
+        {meta.total.toLocaleString("en-LK")} total — page {page} of {last}
       </p>
       <div className="flex gap-2">
         {page > 1 ? (
           <Link href={href(basePath, params, page - 1)} prefetch={false} className={link}>
-            Previous
+            ← Prev
           </Link>
         ) : (
-          <span className={off}>Previous</span>
+          <span className={off}>← Prev</span>
         )}
         {page < last ? (
           <Link href={href(basePath, params, page + 1)} prefetch={false} className={link}>
-            Next
+            Next →
           </Link>
         ) : (
-          <span className={off}>Next</span>
+          <span className={off}>Next →</span>
         )}
       </div>
     </nav>

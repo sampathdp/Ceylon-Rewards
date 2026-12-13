@@ -40,13 +40,15 @@
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
-            "@php artisan migrate --force"
+            "@php artisan migrate --force",
+            "@php artisan db:seed --class=ReferenceDataSeeder --force"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan serve"
         ],
         "test": [
+            "Composer\\Config::disableProcessTimeout",
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],

@@ -14,8 +14,9 @@ use App\Modules\Membership\Models\Membership;
 use App\Modules\Membership\Models\MembershipPlan;
 use App\Modules\Membership\Models\MembershipRenewal;
 use App\Modules\Membership\Models\MembershipStatusHistory;
-use App\Modules\Membership\Support\MembershipNumber;
 use App\Modules\Membership\Support\Term;
+use App\Modules\Organizations\Models\Organization;
+use App\Modules\Organizations\Services\OrganizationNumberAllocator;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class CreateMembership
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly OrganizationNumberAllocator $numbers) {}
 
     public function __invoke(User $actor, string $customerPublicId, string $planPublicId, ?Carbon $startsAt = null, bool $activate = true): Membership
     {
@@ -44,6 +45,15 @@ final class CreateMembership
             }
             if (! $plan->is_active) {
                 throw ProblemException::conflict('plan_not_active', 'This membership plan is no longer sold.');
+            }
+            // A customer account belongs to one organization (none recorded = the platform organization).
+            $organization = Organization::query()->findOrFail($plan->organization_id);
+            $assigned = (int) ($customer->customerProfile->organization_id ?? Organization::platformId());
+            if ($assigned !== (int) $organization->id) {
+                throw ProblemException::conflict('organization_mismatch', 'This customer account belongs to a different organization.');
+            }
+            if ($activate && ! $organization->is_platform) {
+                throw ProblemException::conflict('application_required', 'Organization memberships require an approved application.');
             }
             if (Membership::query()->live()->where('customer_id', $customer->id)->exists()) {
                 throw ProblemException::conflict('already_active_membership', 'The customer already has a current membership. Renew it instead.');
@@ -113,9 +123,10 @@ final class CreateMembership
         for ($attempt = 1; ; $attempt++) {
             try {
                 $membership = new Membership([
-                    'membership_number' => MembershipNumber::generate(),
+                    'membership_number' => $this->numbers->next((int) $plan->organization_id),
                     'customer_id' => $customer->id,
                     'membership_plan_id' => $plan->id,
+                    'organization_id' => $plan->organization_id,
                     'starts_at' => $starts,
                     'expires_at' => $expires,
                 ]);

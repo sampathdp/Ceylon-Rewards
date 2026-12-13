@@ -3,7 +3,7 @@
 import { runAction, type ActionState } from "@/admin/lib/api/action-state";
 import { adminApi } from "@/admin/lib/api/client";
 import { adminNavigate } from "@/admin/lib/api/navigate";
-import { clearSession, loadSession } from "./session";
+import { clearSession } from "./session";
 
 export type LoginState = ActionState;
 
@@ -13,7 +13,7 @@ export type LoginState = ActionState;
  */
 export async function loginAction(_: LoginState, form: FormData): Promise<LoginState> {
   const result = await runAction(() =>
-    adminApi.postPublic("/admin/auth/login", {
+    adminApi.postPublic<{ data: { mfa_state: "enroll" | "challenge" } }>("/admin/auth/login", {
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
     }),
@@ -22,8 +22,7 @@ export async function loginAction(_: LoginState, form: FormData): Promise<LoginS
     return { error: result.error ?? "Sign in failed.", fieldErrors: result.fieldErrors };
   }
 
-  await loadSession();
-  adminNavigate("/");
+  adminNavigate("/mfa");
   return { ok: true };
 }
 

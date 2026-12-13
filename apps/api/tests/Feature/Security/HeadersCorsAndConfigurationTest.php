@@ -159,6 +159,10 @@ class HeadersCorsAndConfigurationTest extends TestCase
             'session.secure' => true, 'session.http_only' => true, 'session.same_site' => 'lax',
             'cors.allowed_origins' => ['https://ceylonrewards.lk', 'https://admin.ceylonrewards.lk'],
             'cors.allowed_origins_patterns' => [], 'security.hash_key' => 'k',
+            'app.url' => 'https://example.test', 'database.default' => 'mysql',
+            'database.connections.mysql.database' => 'test_db',
+            'database.connections.mysql.username' => 'test_user',
+            'database.connections.mysql.password' => 'test-only-value',
         ]);
 
         return implode("\n", ProductionGuard::problems());
@@ -173,6 +177,8 @@ class HeadersCorsAndConfigurationTest extends TestCase
     {
         $this->assertStringContainsString('APP_DEBUG', $this->problemsWith(['app.debug' => true]));
         $this->assertStringContainsString('APP_KEY', $this->problemsWith(['app.key' => '']));
+        $this->assertStringContainsString('APP_URL', $this->problemsWith(['app.url' => 'http://example.test']));
+        $this->assertStringContainsString('MySQL password', $this->problemsWith(['database.connections.mysql.password' => '']));
         $this->assertStringContainsString('SESSION_SECURE_COOKIE', $this->problemsWith(['session.secure' => false]));
         $this->assertStringContainsString('SESSION_HTTP_ONLY', $this->problemsWith(['session.http_only' => false]));
         $this->assertStringContainsString('SESSION_SAME_SITE', $this->problemsWith(['session.same_site' => 'none']));

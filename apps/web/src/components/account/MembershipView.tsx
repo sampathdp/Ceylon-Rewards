@@ -10,6 +10,8 @@ import { StatusBadge } from "./StatusBadge";
 import { useMyMembership, useRequireCustomer } from "@/lib/auth/use-account";
 import { AccountLoading } from "./AccountLoading";
 import { STATUS, formatDate } from "@/lib/account/format";
+import { ApplicationPanel } from "./ApplicationPanel";
+import { OrganizationBenefits } from "./ProgrammeBenefits";
 
 export function MembershipView() {
   const { customer } = useRequireCustomer();
@@ -41,7 +43,7 @@ export function MembershipView() {
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 id="details" className="font-serif text-3xl">
-                {m.plan?.name ?? "Ceylon Rewards"}
+                {(m.organization ?? m.programme)?.name ?? m.plan?.name ?? "Ceylon Rewards"}
               </h2>
               <StatusBadge status={m.status} />
             </div>
@@ -108,6 +110,8 @@ export function MembershipView() {
             </div>
           </div>
         )}
+        <ApplicationPanel />
+        {m?.status === "active" && <OrganizationBenefits />}
       </Container>
     </>
   );

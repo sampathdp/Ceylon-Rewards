@@ -51,6 +51,9 @@ class RegisterRequest extends ApiFormRequest
             'photo' => UploadPhotoRequest::photoRules((bool) config('security.registration.require_photo')),
             'password' => PasswordPolicy::rules(),
             'district' => ['nullable', 'string', 'max:60', 'exists:districts,slug'],
+            'organization' => ['sometimes', 'string', 'max:80', 'exists:organizations,slug'],
+            // Deprecated: legacy programme slugs still resolve through the migration map.
+            'programme' => ['sometimes', 'string', 'max:80', 'exists:membership_programmes,slug'],
             'marketing_opt_in' => ['sometimes', 'boolean'],
             'terms_accepted' => ['required', 'accepted'],
         ];

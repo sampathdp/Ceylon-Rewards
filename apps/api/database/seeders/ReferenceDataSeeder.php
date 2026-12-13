@@ -40,6 +40,16 @@ class ReferenceDataSeeder extends Seeder
     private const CONTENT_MANAGER = [
         Ability::DashboardView, Ability::ContentView, Ability::ContentUpdate, Ability::MediaManage,
         Ability::PartnersView, Ability::OffersView, Ability::AgreementsView,
+        Ability::OrganizationsView, ...self::ORGANIZATION_WEBSITE,
+    ];
+
+    /** Website editing of an assigned organization (no whole-site publishing, no page deletion). */
+    private const ORGANIZATION_WEBSITE = [
+        Ability::OrganizationWebsitesView, Ability::OrganizationWebsitesManage,
+        Ability::OrganizationBrandingView, Ability::OrganizationBrandingManage,
+        Ability::OrganizationPagesView, Ability::OrganizationPagesCreate, Ability::OrganizationPagesUpdate,
+        Ability::OrganizationPagesPublish, Ability::OrganizationNavigationView, Ability::OrganizationNavigationManage,
+        Ability::OrganizationMediaView, Ability::OrganizationMediaManage,
     ];
 
     public function run(): void
@@ -73,9 +83,32 @@ class ReferenceDataSeeder extends Seeder
         $all = Ability::cases();
         $roles = [
             'super_admin' => ['Super Admin', 'Full access, including admin users, roles and settings.', $all],
-            'admin' => ['Admin', 'Day-to-day operations. Cannot manage admin users, roles or change settings.',
+            'admin' => ['Platform Admin', 'Day-to-day operations. Cannot manage admin users, roles, settings or create, suspend or centrally manage organizations.',
                 array_values(array_filter($all, static fn (Ability $a): bool => ! $a->isPrivileged()))],
             'content_manager' => ['Content Manager', 'Website content and media; read-only on the partner network.', self::CONTENT_MANAGER],
+            'membership_admin' => ['Membership Administrator', 'Central organization, membership and application operations.', [
+                Ability::DashboardView, Ability::CustomersView, Ability::MembershipsView,
+                Ability::MembershipsCreate, Ability::MembershipsRenew, Ability::MembershipsSuspend,
+                Ability::OrganizationsView, Ability::OrganizationsCreate, Ability::OrganizationsUpdate,
+                Ability::OrganizationsManage, Ability::ApplicationsView,
+                Ability::ApplicationsReview, Ability::EligibilityVerify, Ability::EmployeeImportsManage,
+                Ability::OrganizationReportsView, Ability::OrganizationMembershipsView, Ability::ReportsView,
+                Ability::OrganizationWebsitesView, Ability::OrganizationBrandingView, Ability::OrganizationPagesView,
+                Ability::OrganizationNavigationView, Ability::OrganizationMediaView,
+            ]],
+            'corporate_admin' => ['Organization Administrator', 'Assigned organizations only: website, members, applications and reports.', [
+                Ability::DashboardView, Ability::OrganizationsView, Ability::OrganizationsUpdate,
+                ...self::ORGANIZATION_WEBSITE, Ability::OrganizationWebsitesPublish, Ability::OrganizationPagesDelete,
+                Ability::ApplicationsView, Ability::EligibilityVerify,
+                Ability::OrganizationReportsView, Ability::OrganizationMembershipsView,
+            ]],
+            'organization_content_manager' => ['Organization Content Manager', 'Assigned organizations only: branding, pages, navigation and media.', [
+                Ability::DashboardView, Ability::OrganizationsView, ...self::ORGANIZATION_WEBSITE,
+            ]],
+            'hr_admin' => ['Organization HR Administrator', 'Assigned organizations only: employee verification and imports.', [
+                Ability::DashboardView, Ability::OrganizationsView, Ability::ApplicationsView,
+                Ability::EligibilityVerify, Ability::EmployeeImportsManage, Ability::OrganizationReportsView,
+            ]],
         ];
 
         foreach ($roles as $name => [$label, $description, $abilities]) {

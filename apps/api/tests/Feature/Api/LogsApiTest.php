@@ -170,6 +170,20 @@ class LogsApiTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/"(id|membership_card_id|partner_id)":\s*\d+/', $body);
     }
 
+    public function test_verification_logs_have_unique_opaque_ids_when_scans_share_visible_fields(): void
+    {
+        VerificationLog::factory()->notFound()->count(2)->create(['verified_at' => '2026-10-04 16:21:35']);
+        $this->actingAsAdmin($this->admin('admin'));
+
+        $rows = $this->getJson('/api/v1/admin/verification-logs')->assertOk()->json('data');
+        $this->assertCount(2, $rows);
+        $this->assertNotSame($rows[0]['id'], $rows[1]['id']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $rows[0]['id']);
+        $this->assertSame($rows[0]['verified_at'], $rows[1]['verified_at']);
+        $this->assertNull($rows[0]['card']);
+        $this->assertNull($rows[1]['card']);
+    }
+
     public function test_verification_log_filters_and_cursor_pagination(): void
     {
         $partnerA = Partner::factory()->create();

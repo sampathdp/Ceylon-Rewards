@@ -40,6 +40,14 @@ final class MyCardController
             'status' => $membership->effectiveStatus()->value,
             'expires_at' => $membership->expires_at->toIso8601ZuluString(),
             'qr_available' => IssueCardCredential::blockedReason($membership) === null,
+            'organization' => $owner = $membership->organization === null ? null : [
+                'name' => $membership->organization->name,
+                'is_platform' => $membership->organization->is_platform,
+                'primary_color' => $membership->organization->branding->color_primary ?? '#DFB74A',
+                'secondary_color' => $membership->organization->branding->color_secondary ?? '#060608',
+                'logo_url' => $membership->organization->branding?->logo?->url(),
+            ],
+            'programme' => $owner, // deprecated alias of `organization`
         ]]);
     }
 

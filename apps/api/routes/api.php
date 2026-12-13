@@ -16,6 +16,8 @@ require app_path('Modules/Communication/routes.php');
 require app_path('Modules/Partners/routes.php');
 require app_path('Modules/Offers/routes.php');
 require app_path('Modules/Membership/routes.php');
+require app_path('Modules/Organizations/routes.php');
+require app_path('Modules/Corporate/routes.php');
 require app_path('Modules/Verification/routes.php');
 require app_path('Modules/Geography/routes.php');
 require app_path('Modules/Cards/routes.php');

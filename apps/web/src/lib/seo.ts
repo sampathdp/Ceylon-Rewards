@@ -43,6 +43,6 @@ export const organizationLd = {
   url: site.url,
   logo: `${site.url}/brand/logo.png`,
   description: site.description,
-  email: site.email,
+  ...(site.email && { email: site.email }),
   sameAs: site.social.map((s) => s.href),
 };

@@ -17,5 +17,8 @@ enum AuthenticationEventType: string
     case PasswordChanged = 'password_changed';
     case MfaEnrolled = 'mfa_enrolled';
     case MfaFailed = 'mfa_failed';
+    case MfaVerified = 'mfa_verified';
+    case MfaRecoveryUsed = 'mfa_recovery_used';
+    case MfaReset = 'mfa_reset';
     case AccountLocked = 'account_locked';
 }

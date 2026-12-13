@@ -4,8 +4,9 @@ export const site = {
   tagline: "Discover. Belong. Enjoy.",
   description:
     "One membership. Exclusive privileges across Sri Lanka's finest restaurants, hotels, spas, salons and more.",
-  email: "hello@ceylonrewards.lk",
-  phone: "+94 11 000 0000",
+  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
+  phone: process.env.NEXT_PUBLIC_CONTACT_PHONE || "",
+  address: process.env.NEXT_PUBLIC_CONTACT_ADDRESS || "",
   nav: [
     { href: "/partners", label: "Partners" },
     { href: "/offers", label: "Offers" },
@@ -14,11 +15,11 @@ export const site = {
     { href: "/about", label: "About" },
   ],
   social: [
-    { name: "Instagram", href: "https://instagram.com" },
-    { name: "Facebook", href: "https://facebook.com" },
-    { name: "YouTube", href: "https://youtube.com" },
-    { name: "LinkedIn", href: "https://linkedin.com" },
-  ],
+    { name: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "" },
+    { name: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL || "" },
+    { name: "YouTube", href: process.env.NEXT_PUBLIC_YOUTUBE_URL || "" },
+    { name: "LinkedIn", href: process.env.NEXT_PUBLIC_LINKEDIN_URL || "" },
+  ].filter((link) => /^https:\/\//.test(link.href)),
   /** Standard terms shown on every partner page; partner-specific conditions come from the partner's own benefit text. */
   memberTerms: [
     "Present your Ceylon Rewards card or QR code before requesting the bill.",

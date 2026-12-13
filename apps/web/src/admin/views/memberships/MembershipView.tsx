@@ -1,8 +1,12 @@
 "use client";
 
+import { CreditCard } from "lucide-react";
 import Link from "@/admin/components/ui/Link";
+import { LinkButton } from "@/admin/components/ui/Button";
+import { Card, Panel } from "@/admin/components/ui/Card";
+import { BackLink, DetailGroups, StatStrip, Timeline } from "@/admin/components/ui/Detail";
+import { Alert } from "@/admin/components/ui/Form";
 import { ActionPanel, type PanelAction } from "@/admin/components/ui/ActionPanel";
-import { DetailList } from "@/admin/components/ui/DetailList";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { StatusBadge } from "@/admin/components/ui/StatusBadge";
@@ -15,6 +19,11 @@ import { formatDateTime, formatMoney } from "@/admin/lib/format";
 import { useSlug } from "@/lib/use-slug";
 
 const reasonField = [{ name: "reason", label: "Reason (optional)" }];
+
+/** Whole days from now until the given time; negative once it has passed. */
+function daysUntil(iso: string): number {
+  return Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
+}
 
 export function MembershipView() {
   const id = useSlug();
@@ -78,113 +87,125 @@ function MembershipDetail({ id, m }: { id: string; m: MembershipRow }) {
     }
   }
 
+  const daysLeft = daysUntil(m.expires_at);
+
   return (
-    <section className="space-y-8">
-      <div>
-        <Link href="/memberships" className="text-xs text-muted hover:text-foreground">
-          ← All memberships
-        </Link>
-        <PageHeader title={`Membership ${m.membership_number}`} />
-        <DetailList
-          items={[
-            ["Status", <StatusBadge key="s" status={m.status} />],
-            [
-              "Customer",
-              m.customer ? (
-                <Link
-                  key="c"
-                  href={`/customers/${m.customer.id}`}
-                  className="text-accent hover:underline"
-                >
-                  {m.customer.name ?? m.customer.email} · {m.customer.email}
-                </Link>
-              ) : (
-                "-"
-              ),
-            ],
-            ["Plan", m.plan?.name ?? "-"],
-            [
-              "Card",
-              m.card_number ? (
-                <span key="n" className="font-mono">
-                  {m.card_number}
-                </span>
-              ) : (
-                <span key="n" className="text-muted">
-                  None
-                </span>
-              ),
-            ],
-            ["Starts", formatDateTime(m.starts_at)],
-            ["Expires", formatDateTime(m.expires_at)],
-            ["ID (for card assignment)", <code key="i">{m.id}</code>],
-          ]}
-        />
-        {!m.card_number && (m.status === "active" || m.status === "pending") && (
-          <p
-            role="status"
-            className="mt-3 max-w-xl rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
-          >
-            {m.status === "pending"
-              ? "No card yet. The next unassigned card is given when this membership is activated."
-              : "No card was assigned: there was no unassigned card in stock. Generate a card batch, then assign one from the Cards page."}
-          </p>
-        )}
-        <p className="mt-3 text-sm">
-          <Link
+    <section>
+      <BackLink href="/memberships">All memberships</BackLink>
+      <PageHeader
+        title={`Membership ${m.membership_number}`}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={m.status} />
+            {m.plan && <span>{m.plan.name}</span>}
+          </span>
+        }
+        actions={
+          <LinkButton
             href={`/cards?q=${encodeURIComponent(m.membership_number)}`}
             prefetch={false}
-            className="text-accent underline"
+            variant="secondary"
           >
+            <CreditCard className="size-4" aria-hidden />
             View cards
-          </Link>
-        </p>
+          </LinkButton>
+        }
+      />
+
+      {!m.card_number && (m.status === "active" || m.status === "pending") && (
+        <Alert tone="warn" className="mb-4">
+          {m.status === "pending"
+            ? "No card yet. The next unassigned card is given when this membership is activated."
+            : "No card was assigned: there was no unassigned card in stock. Generate a card batch, then assign one from the Cards page."}
+        </Alert>
+      )}
+
+      <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card className="space-y-6">
+          <StatStrip
+            items={[
+              { label: "Starts", value: <span className="text-[14px]">{formatDateTime(m.starts_at)}</span> },
+              { label: "Expires", value: <span className="text-[14px]">{formatDateTime(m.expires_at)}</span> },
+              {
+                label: daysLeft >= 0 ? "Days left" : "Expired",
+                value: (
+                  <span
+                    className="num"
+                    style={{ color: daysLeft < 0 ? "var(--bad)" : daysLeft <= 30 ? "var(--warn)" : "var(--ok)" }}
+                  >
+                    {daysLeft >= 0 ? daysLeft : `${-daysLeft} days ago`}
+                  </span>
+                ),
+              },
+            ]}
+          />
+          <div className="border-t border-[var(--line)] pt-5">
+            <DetailGroups
+              groups={[
+                {
+                  title: "Member",
+                  items: [
+                    [
+                      "Customer",
+                      m.customer ? (
+                        <Link key="c" href={`/customers/${m.customer.id}`} className="hover:text-[var(--ac-bright)]">
+                          {m.customer.name ?? m.customer.email}
+                        </Link>
+                      ) : (
+                        "—"
+                      ),
+                    ],
+                    ["Email", m.customer?.email ?? "—"],
+                  ],
+                },
+                {
+                  title: "Membership",
+                  items: [
+                    ["Plan", m.plan?.name ?? "—"],
+                    [
+                      "Card",
+                      m.card_number ? (
+                        <span key="n" className="num">{m.card_number}</span>
+                      ) : (
+                        <span key="n" className="text-[var(--tx-3)]">None</span>
+                      ),
+                    ],
+                    ["ID (for card assignment)", <code key="i" className="num text-xs">{m.id}</code>],
+                  ],
+                },
+              ]}
+            />
+          </div>
+        </Card>
+
+        <Panel title="Actions" sub="Each change is recorded in the status history.">
+          <ActionPanel actions={actions} />
+        </Panel>
       </div>
 
-      <div>
-        <h2 className="mb-3 text-base font-semibold">Actions</h2>
-        <ActionPanel actions={actions} />
-      </div>
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <div>
-          <h2 className="mb-3 text-base font-semibold">Renewals and purchases</h2>
-          {!m.renewals?.length ? (
-            <p className="text-sm text-muted">None recorded.</p>
-          ) : (
-            <ul className="space-y-3 text-sm">
-              {m.renewals.map((r) => (
-                <li key={r.id} className="rounded-md border border-border p-3">
-                  <p className="capitalize">
-                    {r.kind.replace(/[_-]/g, " ")} · {formatMoney(r.price)}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {formatDateTime(r.purchased_at)} · now expires{" "}
-                    {formatDateTime(r.new_expires_at)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <h2 className="mb-3 text-base font-semibold">Status history</h2>
-          {!m.history?.length ? (
-            <p className="text-sm text-muted">No changes recorded.</p>
-          ) : (
-            <ul className="space-y-3 text-sm">
-              {m.history.map((h) => (
-                <li key={`${h.at}-${h.to}`} className="rounded-md border border-border p-3">
-                  <p className="capitalize">
-                    {h.from ?? "-"} to {h.to}
-                  </p>
-                  <p className="text-xs text-muted">{formatDateTime(h.at)}</p>
-                  {h.reason && <p className="mt-1 text-xs">{h.reason}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Renewals and purchases">
+          <Timeline
+            empty="None recorded."
+            items={(m.renewals ?? []).map((r) => ({
+              key: r.id,
+              title: `${r.kind.replace(/[_-]/g, " ")} · ${formatMoney(r.price)}`,
+              meta: `${formatDateTime(r.purchased_at)} · now expires ${formatDateTime(r.new_expires_at)}`,
+              tone: "var(--ok)",
+            }))}
+          />
+        </Panel>
+        <Panel title="Status history">
+          <Timeline
+            empty="No changes recorded."
+            items={(m.history ?? []).map((h) => ({
+              key: `${h.at}-${h.to}`,
+              title: `${h.from ?? "—"} → ${h.to}`,
+              meta: formatDateTime(h.at),
+              note: h.reason,
+            }))}
+          />
+        </Panel>
       </div>
     </section>
   );

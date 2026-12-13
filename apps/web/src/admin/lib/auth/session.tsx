@@ -16,6 +16,7 @@ export type { AdminSession } from "./session-mapper";
 export type SessionState =
   | { status: "loading" }
   | { status: "anonymous" }
+  | { status: "mfa" }
   | { status: "error" }
   | { status: "ready"; session: AdminSession };
 
@@ -28,7 +29,7 @@ function set(next: SessionState): void {
   listeners.forEach((listener) => listener());
 }
 
-/** Ask the API who this browser is. A 401 is "not signed in"; anything else is a real failure. */
+/** Ask the API who this browser is. MFA is a signed-in step, not a service failure. */
 export async function loadSession(): Promise<void> {
   try {
     const me = await adminApi.get<AdminMeResponse>("/admin/auth/me");
@@ -38,7 +39,11 @@ export async function loadSession(): Promise<void> {
     set(
       error instanceof ApiError && error.status === 401
         ? { status: "anonymous" }
-        : { status: "error" },
+        : error instanceof ApiError &&
+            error.status === 403 &&
+            (error.code === "mfa_required" || error.code === "mfa_enrollment_required")
+          ? { status: "mfa" }
+          : { status: "error" },
     );
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLink } from "@/admin/components/ui/Detail";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { BatchForm } from "@/admin/features/cards/BatchForm";
 
@@ -9,6 +10,7 @@ const MAX_QUANTITY = 100_000;
 export function NewCardBatchView() {
   return (
     <section>
+      <BackLink href="/card-batches">Card batches</BackLink>
       <PageHeader
         title="Generate card batch"
         description="Creates unassigned physical cards with their QR and NFC addresses."

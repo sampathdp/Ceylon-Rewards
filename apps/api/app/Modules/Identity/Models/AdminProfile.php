@@ -47,6 +47,7 @@ class AdminProfile extends Model
             'mfa_secret' => 'encrypted',
             'mfa_recovery_codes' => 'encrypted',
             'mfa_confirmed_at' => 'datetime',
+            'mfa_version' => 'integer',
         ];
     }
 

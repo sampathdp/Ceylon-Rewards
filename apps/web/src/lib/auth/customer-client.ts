@@ -56,6 +56,8 @@ export async function signOut(): Promise<void> {
 }
 
 export type RegistrationInput = {
+  /** Slug of the organization the customer registers into (omitted: Ceylon Rewards). */
+  organization?: string;
   first_name: string;
   last_name: string;
   email: string;
@@ -119,6 +121,25 @@ export const uploadPhoto = (file: File) => {
 };
 
 export const removePhoto = () => send("DELETE", "/me/photo");
+
+export const submitApplication = (answers: Record<string, string>) =>
+  send("POST", "/me/applications", { answers });
+
+export const resubmitApplication = (id: string, answers: Record<string, string>) =>
+  send("PUT", `/me/applications/${id}`, { answers });
+
+export const uploadApplicationDocument = (
+  id: string,
+  kind: string,
+  file: File,
+  replaces?: string,
+) => {
+  const form = new FormData();
+  form.append("kind", kind);
+  form.append("file", file);
+  if (replaces) form.append("replaces", replaces);
+  return send("POST", `/me/applications/${id}/documents`, form);
+};
 
 export const requestEmailChange = (input: { email: string; current_password: string }) =>
   send("POST", "/me/email", input);

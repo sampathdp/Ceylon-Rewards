@@ -20,6 +20,9 @@ class PartnerSearchTest extends TestCase
     use DatabaseTruncation;
     use InteractsWithSecurity;
 
+    /** Rows the organization migration creates (platform organization) must survive for later test classes. */
+    protected array $exceptTables = ['organizations', 'organization_membership_settings', 'membership_programmes'];
+
     protected function setUp(): void
     {
         parent::setUp();

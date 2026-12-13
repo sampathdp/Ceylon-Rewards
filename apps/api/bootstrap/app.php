@@ -6,6 +6,7 @@ use App\Shared\Http\Middleware\EnsureEmailIsVerified;
 use App\Shared\Http\Middleware\ForceJsonResponse;
 use App\Shared\Http\Middleware\LogApiRequest;
 use App\Shared\Http\Middleware\NoStore;
+use App\Shared\Http\Middleware\RequireAdminMfa;
 use App\Shared\Http\Middleware\SecurityHeaders;
 use App\Shared\Http\Middleware\SurfaceSession;
 use App\Shared\Http\Middleware\VerifyCsrfToken;
@@ -54,6 +55,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'no-store' => NoStore::class,
             'admin.session' => EnforceAdminSessionLifetime::class,
+            'admin.mfa' => RequireAdminMfa::class,
             'verified' => EnsureEmailIsVerified::class,
         ]);
     })

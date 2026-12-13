@@ -12,6 +12,9 @@ export const generateStaticParams = () =>
       const result = await getPartners({ page, perPage: 50 });
       slugs.push(...result.items.map((p) => p.slug));
       if (page >= result.meta.last_page) break;
+      if (page === 20 && process.env.STATIC_EXPORT === "1") {
+        throw new Error("Partner directory exceeds the static export page limit.");
+      }
     }
     return slugs;
   });
@@ -25,8 +28,15 @@ export async function generateMetadata({ params }: PageProps<"/partners/[slug]">
       path: "/partners",
     });
   }
-  const api = await getPartner(slug).catch(() => null);
-  if (!api) return {};
+  const api =
+    process.env.STATIC_EXPORT === "1"
+      ? await getPartner(slug)
+      : await getPartner(slug).catch(() => null);
+  if (!api) {
+    if (process.env.STATIC_EXPORT === "1")
+      throw new Error(`Partner ${slug} disappeared during export.`);
+    return {};
+  }
   const p = mapPartner(api);
   return pageMetadata({
     title: p.privilege ? `${p.name}: ${p.privilege.text} for members` : p.name,

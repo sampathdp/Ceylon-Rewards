@@ -26,8 +26,8 @@ function Values({ label, values }: { label: string; values: Record<string, unkno
   if (!values || Object.keys(values).length === 0) return null;
   return (
     <div className="min-w-0">
-      <p className="text-xs text-muted">{label}</p>
-      <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-background p-2 text-xs">
+      <p className="eyebrow !text-[10px]">{label}</p>
+      <pre className="num mt-1 max-h-48 overflow-auto rounded-lg border border-[var(--line-soft)] bg-[var(--bg-0)] p-2.5 text-[11.5px] leading-5 text-[var(--tx-1)]">
         {JSON.stringify(values, null, 2)}
       </pre>
     </div>
@@ -68,22 +68,28 @@ export function AuditLogsView() {
       />
       <QueryBoundary query={result}>
         {(result) => (
-          <>
             <DataTable
               rows={result.data}
               rowKey={(e) => `${e.created_at}-${e.request_id}-${e.action}-${e.subject_id}`}
               empty="No audit entries match these filters."
+              footer={<CursorPager meta={result.meta} basePath="/audit-logs" params={filters} cursor={cursor} />}
               columns={[
-                { header: "When", cell: (e) => formatDateTime(e.created_at) },
-                { header: "Action", cell: (e) => <code className="text-xs">{e.action}</code> },
-                { header: "Actor", cell: (e) => e.actor?.email ?? "system" },
+                { header: "When", cell: (e) => <span className="num text-xs">{formatDateTime(e.created_at)}</span> },
+                { header: "Action", cell: (e) => (
+                    <code className="num rounded-md bg-[var(--bg-3)] px-1.5 py-0.5 text-[11.5px] text-[var(--tx-0)]">{e.action}</code>
+                  ),
+                },
+                {
+                  header: "Actor",
+                  cell: (e) => e.actor?.email ?? <span className="text-[var(--tx-3)]">system</span>,
+                },
                 {
                   header: "Subject",
                   cell: (e) => (
                     <span>
                       {e.subject_type ?? "-"}
                       {e.subject_id && (
-                        <span className="block font-mono text-xs text-muted">{e.subject_id}</span>
+                        <span className="num block text-xs text-[var(--tx-2)]">{e.subject_id}</span>
                       )}
                     </span>
                   ),
@@ -93,12 +99,12 @@ export function AuditLogsView() {
                   cell: (e) =>
                     e.old_values || e.new_values ? (
                       <details>
-                        <summary className="cursor-pointer text-accent">View</summary>
-                        <div className="mt-2 grid gap-2">
+                        <summary className="cursor-pointer select-none text-[12.5px] font-semibold text-[var(--ac-bright)]">View changes</summary>
+                        <div className="mt-2 grid min-w-80 gap-2 whitespace-normal">
                           <Values label="Before" values={e.old_values} />
                           <Values label="After" values={e.new_values} />
                           {e.request_id && (
-                            <p className="text-xs text-muted">Request {e.request_id}</p>
+                            <p className="num text-[11px] text-[var(--tx-3)]">Request {e.request_id}</p>
                           )}
                         </div>
                       </details>
@@ -108,13 +114,6 @@ export function AuditLogsView() {
                 },
               ]}
             />
-            <CursorPager
-              meta={result.meta}
-              basePath="/audit-logs"
-              params={filters}
-              cursor={cursor}
-            />
-          </>
         )}
       </QueryBoundary>
     </section>

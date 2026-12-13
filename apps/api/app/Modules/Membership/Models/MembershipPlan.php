@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Membership\Models;
 
+use App\Modules\Organizations\Models\Organization;
 use App\Shared\Models\Concerns\HasPublicId;
 use Database\Factories\MembershipPlanFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -29,6 +31,12 @@ class MembershipPlan extends Model
 
     /** @var list<string> */
     protected $fillable = ['code', 'name', 'description', 'duration_months', 'price_minor', 'currency', 'is_active', 'sort_order'];
+
+    /** @return BelongsTo<Organization, $this> */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
 
     protected function casts(): array
     {

@@ -44,7 +44,7 @@ class StatusTransitionsTest extends TestCase
     #[DataProvider('enums')]
     public function test_enum_matches_the_documented_transition_table(string $enum): void
     {
-        $doc = (string) file_get_contents(__DIR__.'/../../../../docs/database/STATUS-TRANSITIONS.md');
+        $doc = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__.'/../../../../docs/database/STATUS-TRANSITIONS.md'));
         $name = substr($enum, (int) strrpos($enum, '\\') + 1);
 
         $this->assertMatchesRegularExpression('/^### '.$name.'$/m', $doc, "{$name} is not documented");

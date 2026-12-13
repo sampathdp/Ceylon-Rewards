@@ -53,12 +53,12 @@ class AbilityContractTest extends TestCase
         }
     }
 
-    public function test_only_account_and_settings_power_is_privileged(): void
+    public function test_account_settings_and_organization_management_are_privileged(): void
     {
         $privileged = array_map(fn (Ability $a) => $a->value, array_filter(Ability::cases(), fn (Ability $a) => $a->isPrivileged()));
         sort($privileged);
 
-        $this->assertSame(['roles.manage', 'settings.update', 'users.manage'], $privileged);
+        $this->assertSame(['organizations.create', 'organizations.manage', 'organizations.suspend', 'roles.manage', 'settings.update', 'users.manage'], $privileged);
     }
 
     public function test_ip_hasher_is_keyed_deterministic_and_irreversible_in_shape(): void

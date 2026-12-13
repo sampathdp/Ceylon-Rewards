@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
-use App\Modules\Access\Http\Resources\AdminSelfResource;
 use App\Modules\Identity\Actions\AttemptLogin;
 use App\Modules\Identity\Http\Requests\LoginRequest;
 use App\Modules\Identity\Http\Resources\CustomerResource;
 use App\Shared\Http\Middleware\SurfaceSession;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Login for both surfaces; the guard comes from the URL (admin vs customer), never from the body. */
 final class LoginController
 {
-    public function __invoke(LoginRequest $request, AttemptLogin $login): JsonResource
+    public function __invoke(LoginRequest $request, AttemptLogin $login): JsonResource|JsonResponse
     {
         $guard = SurfaceSession::for($request);
 
@@ -26,8 +26,14 @@ final class LoginController
             (bool) $request->validated('remember', false),
         );
 
-        return $guard === 'admin'
-            ? new AdminSelfResource($user->load('adminProfile'))
-            : new CustomerResource($user->load('customerProfile.district'));
+        if ($guard === 'admin') {
+            $user->load('adminProfile');
+
+            return response()->json(['data' => [
+                'mfa_state' => $user->adminProfile?->mfa_confirmed_at === null ? 'enroll' : 'challenge',
+            ]], 202);
+        }
+
+        return new CustomerResource($user->load('customerProfile.district'));
     }
 }

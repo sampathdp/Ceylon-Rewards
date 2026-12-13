@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Security\Enums\AuthenticationEventType;
 use App\Modules\Security\Services\AuthEventRecorder;
 use App\Shared\Http\Middleware\EnforceAdminSessionLifetime;
+use App\Shared\Http\Middleware\RequireAdminMfa;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,12 +44,17 @@ final class AttemptLogin
         $request->session()->regenerate();
         if ($guard === 'admin') {
             $request->session()->put(EnforceAdminSessionLifetime::SESSION_KEY, now()->timestamp);
+            $request->session()->forget(RequireAdminMfa::SESSION_KEY);
         }
 
         /** @var User $user */
         $user = $auth->user();
-        $user->forceFill(['last_login_at' => now()])->save();
-        $this->events->record(AuthenticationEventType::LoginSucceeded, $user, $email);
+        // For admins, password acceptance is only the first factor. The MFA endpoint records
+        // login_succeeded after the second factor; customers finish signing in here.
+        if ($guard === 'customer') {
+            $user->forceFill(['last_login_at' => now()])->save();
+            $this->events->record(AuthenticationEventType::LoginSucceeded, $user, $email);
+        }
 
         return $user;
     }

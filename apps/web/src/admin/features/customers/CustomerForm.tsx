@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@/admin/components/ui/Button";
+import { UserPlus } from "lucide-react";
+import { Button, LinkButton } from "@/admin/components/ui/Button";
 import { Field } from "@/admin/components/ui/Field";
+import { Alert, CheckField, FormCard, FormSection, Full, GroupError } from "@/admin/components/ui/Form";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import { createCustomerAction } from "./actions";
 
@@ -12,80 +14,70 @@ export function CustomerForm() {
   const err = (name: string) => state.fieldErrors?.[name]?.[0];
 
   return (
-    <form
+    <FormCard
       action={action}
-      className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5"
       autoComplete="off"
+      banner={state.error && <Alert>{state.error}</Alert>}
+      footer={
+        <>
+          <LinkButton href="/customers" variant="ghost">
+            Cancel
+          </LinkButton>
+          <Button type="submit" loading={pending}>
+            {!pending && <UserPlus className="size-4" aria-hidden />}
+            Create customer
+          </Button>
+        </>
+      }
     >
-      {state.error && (
-        <p role="alert" className="text-sm text-red-400">
-          {state.error}
-        </p>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FormSection title="Personal details">
+        <Field label="First name" name="first_name" required maxLength={100} error={err("first_name")} />
+        <Field label="Last name" name="last_name" required maxLength={100} error={err("last_name")} />
+        <Field label="Email" name="email" type="email" required maxLength={254} error={err("email")} />
         <Field
-          label="First name"
-          name="first_name"
+          label="Mobile number"
+          name="phone"
+          type="tel"
           required
-          maxLength={100}
-          error={err("first_name")}
+          placeholder="+94771234567"
+          hint="International format. Not checked by SMS: confirm it with the customer."
+          error={err("phone")}
+        />
+      </FormSection>
+
+      <FormSection title="Account">
+        <Field
+          label="Temporary password"
+          name="password"
+          type="password"
+          required
+          autoComplete="new-password"
+          hint="Share it privately. They can set their own with Forgot password."
+          error={err("password")}
         />
         <Field
-          label="Last name"
-          name="last_name"
-          required
-          maxLength={100}
-          error={err("last_name")}
+          label="Photo (optional)"
+          name="photo"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hint="Clear face photo, JPEG/PNG/WebP, up to 2 MB. Shown to partners on scan."
+          error={err("photo")}
+          className="file:mr-3 file:rounded-md file:border-0 file:bg-[var(--bg-2)] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--tx-0)]"
         />
-      </div>
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        required
-        maxLength={254}
-        error={err("email")}
-      />
-      <Field
-        label="Mobile number"
-        name="phone"
-        type="tel"
-        required
-        placeholder="+94771234567"
-        hint="International format. It is not checked by SMS: you are confirming it with the customer."
-        error={err("phone")}
-      />
-      <Field
-        label="Temporary password"
-        name="password"
-        type="password"
-        required
-        autoComplete="new-password"
-        hint="Share it with the customer privately. They can set their own with Forgot password."
-        error={err("password")}
-      />
-      <Field
-        label="Photo (optional)"
-        name="photo"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        hint="A clear face photo, JPEG, PNG or WebP, up to 2 MB. It is shown to partners when the card is scanned."
-        error={err("photo")}
-      />
-      <div className="space-y-2 text-sm">
-        <label className="flex items-start gap-2">
-          <input type="checkbox" name="marketing_opt_in" className="mt-1" />
-          <span>The customer agrees to receive offers and news.</span>
-        </label>
-        <label className="flex items-start gap-2">
-          <input type="checkbox" name="terms_accepted" required className="mt-1" />
-          <span>The customer accepted the terms and privacy policy.</span>
-        </label>
-        {err("terms_accepted") && <p className="text-xs text-red-400">{err("terms_accepted")}</p>}
-      </div>
-      <Button type="submit" loading={pending}>
-        Create customer
-      </Button>
-    </form>
+      </FormSection>
+
+      <FormSection title="Consent">
+        <CheckField name="marketing_opt_in" label="Marketing" description="The customer agrees to receive offers and news." />
+        <CheckField
+          name="terms_accepted"
+          required
+          label="Terms accepted"
+          description="The customer accepted the terms and privacy policy."
+        />
+        <Full>
+          <GroupError>{err("terms_accepted")}</GroupError>
+        </Full>
+      </FormSection>
+    </FormCard>
   );
 }

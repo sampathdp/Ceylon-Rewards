@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { BackLink } from "@/admin/components/ui/Detail";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { MembershipForm } from "@/admin/features/memberships/MembershipForm";
@@ -8,6 +9,7 @@ import type { CardSummary } from "@/admin/features/cards/types";
 import type { Plan } from "@/admin/features/memberships/types";
 import { useAdminQuery } from "@/admin/lib/api/use-query";
 import { formatMoney } from "@/admin/lib/format";
+import { Alert } from "@/admin/components/ui/Form";
 
 /** How many cards are left in stock. Quietly absent for an admin who cannot see cards. */
 function StockNotice() {
@@ -16,18 +18,15 @@ function StockNotice() {
   if (left === undefined) return null;
 
   return left > 0 ? (
-    <p className="mb-4 text-sm text-muted">
-      {left} unassigned {left === 1 ? "card" : "cards"} in stock. An active membership gets the next
-      one automatically.
-    </p>
+    <Alert tone="info" className="mb-4 max-w-2xl">
+      {left.toLocaleString("en-LK")} unassigned {left === 1 ? "card" : "cards"} in stock. An active
+      membership gets the next one automatically.
+    </Alert>
   ) : (
-    <p
-      role="status"
-      className="mb-4 max-w-xl rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
-    >
+    <Alert tone="warn" className="mb-4 max-w-2xl">
       There are no unassigned cards in stock. The membership will be created without a card;
       generate a card batch and assign one afterwards.
-    </p>
+    </Alert>
   );
 }
 
@@ -37,6 +36,7 @@ export function NewMembershipView() {
 
   return (
     <section>
+      <BackLink href="/memberships">All memberships</BackLink>
       <PageHeader
         title="Create membership"
         description="Active memberships start now and get the next unassigned card. Choose pending to record it and activate after payment."

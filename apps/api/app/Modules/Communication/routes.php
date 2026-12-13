@@ -2,6 +2,7 @@
 
 use App\Modules\Communication\Http\Controllers\ContactMessageController;
 use App\Modules\Communication\Http\Controllers\InboxController;
+use App\Modules\Communication\Http\Controllers\NewsletterController;
 use App\Shared\Http\RouteGroups;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +10,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('public/contact', ContactMessageController::class)
     ->middleware([...RouteGroups::PUBLIC, 'throttle:contact'])
     ->name('public.contact.store');
+
+Route::post('public/newsletter', NewsletterController::class)
+    ->middleware([...RouteGroups::PUBLIC, 'throttle:newsletter'])
+    ->name('public.newsletter.store');
 
 // The signed-in customer's in-app notifications.
 Route::prefix('me/notifications')->middleware(RouteGroups::CUSTOMER)->group(function (): void {

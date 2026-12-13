@@ -27,20 +27,24 @@ export default function ContactPage() {
       />
       <Container className="grid gap-16 py-20 lg:grid-cols-[1fr_1.4fr]">
         <div className="space-y-6">
-          <a
-            href={`mailto:${site.email}`}
-            className="flex items-center gap-4 text-lg transition-colors hover:text-gold-light"
-          >
-            <Mail aria-hidden className="size-5 text-gold" strokeWidth={1.5} />
-            {site.email}
-          </a>
-          <a
-            href={`tel:${site.phone.replace(/\s/g, "")}`}
-            className="flex items-center gap-4 text-lg transition-colors hover:text-gold-light"
-          >
-            <Phone aria-hidden className="size-5 text-gold" strokeWidth={1.5} />
-            {site.phone}
-          </a>
+          {site.email && (
+            <a
+              href={`mailto:${site.email}`}
+              className="flex items-center gap-4 text-lg transition-colors hover:text-gold-light"
+            >
+              <Mail aria-hidden className="size-5 text-gold" strokeWidth={1.5} />
+              {site.email}
+            </a>
+          )}
+          {site.phone && (
+            <a
+              href={`tel:${site.phone.replace(/\s/g, "")}`}
+              className="flex items-center gap-4 text-lg transition-colors hover:text-gold-light"
+            >
+              <Phone aria-hidden className="size-5 text-gold" strokeWidth={1.5} />
+              {site.phone}
+            </a>
+          )}
         </div>
         <EnquiryForm
           submitLabel="Send message"

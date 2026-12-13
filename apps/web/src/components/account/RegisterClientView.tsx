@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { apiFetch } from "@/lib/api/client";
 import { Container } from "@/components/ui/Container";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
@@ -11,6 +13,45 @@ import { SignUpForm } from "@/components/account/SignUpForm";
 
 export function RegisterClientView() {
   const [candidateName, setCandidateName] = useState("");
+  const [selected, setSelected] = useState<{
+    slug: string;
+    name: string;
+    primary_color: string;
+    description: string | null;
+    logo_url: string | null;
+    landing_content: { heading?: string; body?: string } | null;
+  } | null>(null);
+  const [checkingProgramme, setCheckingProgramme] = useState(true);
+  const [programmeError, setProgrammeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    // `programme` is the address older links and QR codes still use.
+    const slug = params.get("organization") ?? params.get("programme");
+    if (!slug) {
+      queueMicrotask(() => setCheckingProgramme(false));
+      return;
+    }
+    apiFetch<{
+      data: {
+        slug: string;
+        name: string;
+        primary_color: string;
+        description: string | null;
+        logo_url: string | null;
+        landing_content: { heading?: string; body?: string } | null;
+      }[];
+    }>("/public/organizations")
+      .then(({ data }) => {
+        const programme = data.find((item) => item.slug === slug);
+        if (programme) setSelected(programme);
+        else setProgrammeError("This organization is not currently accepting registration.");
+      })
+      .catch(() =>
+        setProgrammeError("We could not check this organization. Please try again later."),
+      )
+      .finally(() => setCheckingProgramme(false));
+  }, []);
 
   return (
     <section className="relative isolate min-h-[calc(100dvh-5rem)] overflow-hidden bg-black pb-20 pt-28 sm:pb-28 sm:pt-36 lg:pt-40">
@@ -32,14 +73,30 @@ export function RegisterClientView() {
           {/* Left Column: Live Card Forge & Privileges */}
           <div className="lg:col-span-5 xl:col-span-6 lg:sticky lg:top-28">
             <div className="max-w-xl">
-              <Eyebrow>Private Circle Invitation</Eyebrow>
+              {selected?.logo_url && (
+                <Image
+                  src={selected.logo_url}
+                  alt=""
+                  width={72}
+                  height={72}
+                  className="mb-5 size-18 object-contain"
+                  unoptimized
+                />
+              )}
+              <Eyebrow>{selected?.name ?? "Private Circle Invitation"}</Eyebrow>
               <h1 className="mt-2 text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl text-white">
-                Craft your <Serif>private pass.</Serif>
+                {selected?.landing_content?.heading ?? (
+                  <>
+                    Craft your <Serif>private pass.</Serif>
+                  </>
+                )}
               </h1>
               <p className="mt-4 text-base leading-relaxed text-neutral-300">
-                Join an exclusive circle of island travelers and connoisseurs. Experience
-                preferential rates, private table holds, and bespoke perks at 500+ handpicked
-                sanctuaries.
+                {selected
+                  ? (selected.landing_content?.body ??
+                    selected.description ??
+                    `Apply for ${selected.name} membership.`)
+                  : "Join Ceylon Rewards and discover membership benefits with participating partners."}
               </p>
 
               {/* Dynamic Live-Embossed Card Showcase */}
@@ -47,20 +104,32 @@ export function RegisterClientView() {
                 <AuthShowcaseCard
                   holderName={candidateName}
                   candidateMode
-                  tierLabel="SIGNATURE PASS"
-                  membershipNo="CR · 2026 · VIP · 8842"
+                  tierLabel={selected ? "MEMBERSHIP APPLICATION" : "SIGNATURE PASS"}
+                  membershipNo={selected ? "ISSUED AFTER APPROVAL" : "CR · 2026 · VIP · 8842"}
                 />
               </div>
 
               {/* Curated Privileges Highlights */}
-              <AuthPerksList mode="register" />
+              {(!selected || selected.slug === "ceylon-rewards") && (
+                <AuthPerksList mode="register" />
+              )}
             </div>
           </div>
 
           {/* Right Column: The Application Form */}
           <div className="lg:col-span-7 xl:col-span-6">
             <div className="mx-auto max-w-xl lg:max-w-none">
-              <SignUpForm onNameChange={setCandidateName} />
+              {checkingProgramme ? (
+                <p className="rounded-2xl border border-line p-6 text-muted">
+                  Checking registration…
+                </p>
+              ) : programmeError ? (
+                <p role="alert" className="rounded-2xl border border-red-500/30 p-6 text-red-200">
+                  {programmeError}
+                </p>
+              ) : (
+                <SignUpForm onNameChange={setCandidateName} organization={selected?.slug} />
+              )}
             </div>
           </div>
         </div>

@@ -223,18 +223,282 @@ h6 {
 
 /* Admin panel (/admin): same domain, its own quieter look. Re-points the shared tokens so the
    panel's utility classes (bg-surface, border-border, text-muted, ...) keep their admin colours. */
+/* Layered tokens: --bg-0..3 surfaces, --line borders, --tx-0..3 text, --ac accent (gold),
+   semantic --ok/--warn/--bad/--info. The Tailwind tokens are re-pointed at them below, and the
+   stock red/emerald/amber/sky shades used by forms and banners follow the semantic colours, so
+   every admin page reads correctly in both themes without per-page changes. */
 .admin-theme {
-  --background: #0b0b0c;
-  --surface: #131315;
-  --surface-elevated: #1a1a1d;
-  --foreground: #f4f4f5;
-  --muted: #9a9aa2;
-  --border: rgba(255, 255, 255, 0.08);
-  --accent: #d4af37;
+  --navy-0: oklch(0.13 0.016 268);
+  --gold: oklch(0.8 0.12 84);
+  --gold-bright: oklch(0.86 0.11 88);
+
+  --bg-0: oklch(0.15 0.022 266);
+  --bg-1: oklch(0.195 0.034 266);
+  --bg-2: oklch(0.235 0.04 266);
+  --bg-3: oklch(0.275 0.045 266);
+  --line: oklch(0.32 0.04 266);
+  --line-soft: oklch(0.26 0.034 266);
+
+  --tx-0: oklch(0.97 0.004 250);
+  --tx-1: oklch(0.8 0.01 255);
+  --tx-2: oklch(0.65 0.014 258);
+  --tx-3: oklch(0.5 0.016 260);
+
+  --ac: var(--gold);
+  --ac-bright: var(--gold-bright);
+  --ac-dim: oklch(0.8 0.12 84 / 0.13);
+  --ac-line: oklch(0.8 0.12 84 / 0.4);
+  --on-ac: var(--navy-0);
+
+  --ok: oklch(0.74 0.15 155);
+  --ok-dim: oklch(0.74 0.15 155 / 0.14);
+  --warn: oklch(0.76 0.15 58);
+  --warn-dim: oklch(0.76 0.15 58 / 0.14);
+  --bad: oklch(0.68 0.19 25);
+  --bad-dim: oklch(0.68 0.19 25 / 0.14);
+  --info: oklch(0.72 0.12 225);
+  --info-dim: oklch(0.72 0.12 225 / 0.14);
+  --violet: oklch(0.7 0.15 292);
+  --teal: oklch(0.72 0.11 195);
+
+  --sh-1: 0 1px 2px oklch(0 0 0 / 0.4);
+  --sh-2: 0 8px 24px -8px oklch(0 0 0 / 0.55);
+  --sh-3: 0 24px 60px -16px oklch(0 0 0 / 0.65);
+  --top-bg: oklch(0.17 0.03 266 / 0.82);
+  --body-glow: oklch(0.8 0.12 84 / 0.05);
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Tailwind tokens used by the panel's utility classes */
+  --background: var(--bg-0);
+  --surface: var(--bg-1);
+  --surface-elevated: var(--bg-2);
+  --surface-highlight: var(--bg-3);
+  --foreground: var(--tx-0);
+  --muted: var(--tx-2);
+  --muted-dark: var(--tx-3);
+  --border: var(--line);
+  --accent: var(--ac);
+
+  --color-red-300: var(--bad);
+  --color-red-400: var(--bad);
+  --color-red-500: var(--bad);
+  --color-red-600: var(--bad);
+  --color-emerald-300: var(--ok);
+  --color-emerald-400: var(--ok);
+  --color-amber-200: var(--warn);
+  --color-amber-400: var(--warn);
+  --color-amber-500: var(--warn);
+  --color-sky-300: var(--info);
+  --color-sky-400: var(--info);
+
+  background:
+    radial-gradient(1200px 600px at 80% -10%, var(--body-glow), transparent 60%),
+    var(--bg-0);
+  color: var(--tx-0);
   font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  color-scheme: dark;
+  transition:
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease);
+}
+
+.admin-theme[data-theme="light"] {
+  --bg-0: oklch(0.975 0.004 85);
+  --bg-1: oklch(1 0 0);
+  --bg-2: oklch(0.96 0.005 266);
+  --bg-3: oklch(0.985 0.003 266);
+  --line: oklch(0.9 0.008 266);
+  --line-soft: oklch(0.94 0.006 266);
+
+  --tx-0: oklch(0.2 0.02 266);
+  --tx-1: oklch(0.38 0.02 266);
+  --tx-2: oklch(0.52 0.018 266);
+  --tx-3: oklch(0.68 0.014 266);
+
+  --ac: oklch(0.6 0.12 78);
+  --ac-bright: oklch(0.5 0.11 74);
+  --ac-dim: oklch(0.6 0.12 78 / 0.12);
+  --ac-line: oklch(0.6 0.12 78 / 0.35);
+  --on-ac: oklch(0.15 0.02 266);
+
+  --ok: oklch(0.55 0.15 155);
+  --ok-dim: oklch(0.55 0.15 155 / 0.12);
+  --warn: oklch(0.6 0.15 55);
+  --warn-dim: oklch(0.6 0.15 55 / 0.13);
+  --bad: oklch(0.55 0.2 25);
+  --bad-dim: oklch(0.55 0.2 25 / 0.1);
+  --info: oklch(0.52 0.13 230);
+  --info-dim: oklch(0.52 0.13 230 / 0.1);
+  --violet: oklch(0.52 0.18 292);
+  --teal: oklch(0.55 0.1 195);
+
+  --sh-1: 0 1px 2px oklch(0 0 0 / 0.06);
+  --sh-2: 0 8px 24px -10px oklch(0.3 0.02 266 / 0.18);
+  --sh-3: 0 24px 60px -18px oklch(0.3 0.02 266 / 0.25);
+  --top-bg: oklch(0.995 0.002 85 / 0.85);
+  --body-glow: oklch(0.8 0.12 84 / 0.08);
+  color-scheme: light;
+}
+
+/* The sidebar stays navy with gold in both themes, so the brand is always visible. */
+.admin-theme .adm-sb {
+  --bg-1: var(--navy-0);
+  --bg-2: oklch(0.2 0.03 266);
+  --bg-3: oklch(0.25 0.035 266);
+  --line: oklch(0.27 0.03 266);
+  --line-soft: oklch(0.22 0.025 266);
+  --tx-0: oklch(0.97 0.004 250);
+  --tx-1: oklch(0.8 0.01 260);
+  --tx-2: oklch(0.62 0.015 260);
+  --tx-3: oklch(0.48 0.015 260);
+  --ac: var(--gold);
+  --ac-bright: var(--gold-bright);
+  --ac-dim: oklch(0.8 0.12 84 / 0.14);
+  --ac-line: oklch(0.8 0.12 84 / 0.4);
+  background: var(--bg-1);
+  color: var(--tx-0);
+  border-right: 1px solid oklch(0.8 0.12 84 / 0.2);
+}
+
+.admin-theme[data-theme="light"] .adm-card {
+  box-shadow:
+    0 4px 20px -8px oklch(0.3 0.02 266 / 0.08),
+    0 1px 3px oklch(0.3 0.02 266 / 0.04);
+}
+
+.admin-theme .adm-top {
+  background: var(--top-bg);
+  box-shadow: inset 0 -1px 0 oklch(0.8 0.12 84 / 0.22);
+}
+
+.admin-theme .eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tx-2);
+}
+
+.admin-theme .num {
+  font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-theme ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.admin-theme ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-theme ::-webkit-scrollbar-thumb {
+  background: var(--bg-3);
+  border-radius: 10px;
+  border: 2px solid var(--bg-0);
+}
+
+.admin-theme select option {
+  background: var(--bg-1);
+  color: var(--tx-0);
+}
+
+@keyframes adm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes adm-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes adm-grow-w {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.admin-theme .adm-fade-in {
+  animation: adm-fade-up 0.4s var(--ease) both;
+}
+
+@media print {
+  .admin-theme .adm-sb,
+  .admin-theme .adm-top {
+    display: none !important;
+  }
 }
 
 .admin-theme :is(h1, h2, h3, h4, h5, h6) {
   font-family: inherit;
   letter-spacing: normal;
+}
+
+.admin-theme :is(input, select, textarea) {
+  min-height: 2.5rem;
+}
+
+.admin-theme :is(input, select, textarea)::placeholder {
+  color: var(--tx-3);
+}
+
+.admin-theme :is(input, select, textarea).text-black {
+  color: var(--foreground);
+  background: var(--background);
+  border-color: var(--border);
+}
+
+.admin-theme :is(input, select, textarea):disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-theme :is(button, a, input, select, textarea):focus-visible {
+  outline-color: var(--accent);
+}
+
+.admin-theme ::selection {
+  background: var(--ac);
+  color: var(--on-ac);
+}
+
+.admin-theme .programme-page :is(form, div):is(.rounded, .rounded-lg) {
+  border-color: var(--border);
+}
+
+.admin-theme .programme-page form {
+  background: var(--surface);
+  border-radius: 0.875rem;
+  padding: 1.25rem;
+}
+
+.admin-theme .programme-page label {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.admin-theme .programme-page :is(input, select, textarea):not([type="checkbox"]):not([type="color"]):not([type="file"]) {
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.625rem 0.75rem;
+}
+
+.admin-theme .programme-page :is(input, select, textarea):focus-visible {
+  border-color: var(--accent);
+}
+
+.admin-theme .programme-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }

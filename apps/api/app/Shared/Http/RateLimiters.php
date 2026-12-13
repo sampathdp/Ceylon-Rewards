@@ -26,6 +26,10 @@ final class RateLimiters
 
         RateLimiter::for('auth-login', static fn (Request $r): array => self::login($r, 'login'));
         RateLimiter::for('admin-login', static fn (Request $r): array => self::login($r, 'admin_login'));
+        RateLimiter::for('admin-mfa', static fn (Request $r): array => [
+            Limit::perMinute((int) config('security.rate_limits.admin_mfa.per_user_per_minute'))->by('admin-mfa-u|'.self::subject($r)),
+            Limit::perHour((int) config('security.rate_limits.admin_mfa.per_ip_per_hour'))->by('admin-mfa-ip|'.$r->ip()),
+        ]);
 
         RateLimiter::for('auth-register', static fn (Request $r): array => [
             Limit::perHour((int) config('security.rate_limits.register.per_ip_per_hour'))->by('reg-h|'.$r->ip()),
@@ -60,6 +64,10 @@ final class RateLimiters
         RateLimiter::for('contact', static fn (Request $r): array => [
             Limit::perHour((int) config('security.rate_limits.contact.per_ip_per_hour'))->by('contact-h|'.$r->ip()),
             Limit::perDay((int) config('security.rate_limits.contact.per_ip_per_day'))->by('contact-d|'.$r->ip()),
+        ]);
+        RateLimiter::for('newsletter', static fn (Request $r): array => [
+            Limit::perHour((int) config('security.rate_limits.newsletter.per_ip_per_hour'))->by('newsletter-h|'.$r->ip()),
+            Limit::perDay((int) config('security.rate_limits.newsletter.per_ip_per_day'))->by('newsletter-d|'.$r->ip()),
         ]);
 
         // Authenticated, state-changing or privileged endpoints.

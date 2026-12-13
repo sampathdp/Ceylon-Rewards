@@ -5,8 +5,10 @@ import {
   CreditCard,
   FileText,
   Gauge,
+  Globe,
   History,
   Image as ImageIcon,
+  Landmark,
   Layers,
   Megaphone,
   ScrollText,
@@ -50,8 +52,34 @@ export const navigation: NavSection[] = [
     ],
   },
   {
+    title: "Organizations",
+    items: [
+      {
+        label: "Organizations",
+        href: "/organizations",
+        icon: Landmark,
+        permission: "organizations.view",
+        enabled: true,
+      },
+      {
+        label: "Organization websites",
+        href: "/organization-websites",
+        icon: Globe,
+        permission: "organization-websites.view",
+        enabled: true,
+      },
+    ],
+  },
+  {
     title: "Members",
     items: [
+      {
+        label: "Applications",
+        href: "/applications",
+        icon: FileText,
+        permission: "applications.view",
+        enabled: true,
+      },
       {
         label: "Customers",
         href: "/customers",
@@ -162,3 +190,14 @@ export const navigation: NavSection[] = [
     ],
   },
 ];
+
+const matches = (href: string, pathname: string) =>
+  href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+/** The sidebar entry a page belongs to. Longest match wins, so /card-batches is not claimed by /cards. */
+export function activeHref(pathname: string): string | undefined {
+  return navigation
+    .flatMap((s) => s.items)
+    .filter((i) => i.enabled && matches(i.href, pathname))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}

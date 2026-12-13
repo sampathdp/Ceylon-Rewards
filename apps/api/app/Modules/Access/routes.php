@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Access\Http\Controllers\AdminMeController;
+use App\Modules\Access\Http\Controllers\AdminMfaController;
+use App\Modules\Access\Http\Controllers\AdminMfaResetController;
 use App\Modules\Access\Http\Controllers\AdminUserController;
 use App\Modules\Access\Http\Controllers\AdminUserPasswordController;
 use App\Modules\Access\Http\Controllers\AdminUserRoleController;
@@ -23,8 +25,15 @@ Route::prefix('admin')->group(function (): void {
 
         Route::middleware(['auth:admin', 'admin.session'])->group(function (): void {
             Route::post('logout', LogoutController::class)->name('admin.logout');
-            Route::get('me', AdminMeController::class)->name('admin.me');
-            Route::put('password', ChangePasswordController::class)->middleware('throttle:sensitive')->name('admin.password.change');
+            Route::get('mfa', [AdminMfaController::class, 'status'])->name('admin.mfa.status');
+            Route::post('mfa/enroll', [AdminMfaController::class, 'enroll'])->middleware('throttle:admin-mfa')->name('admin.mfa.enroll');
+            Route::post('mfa/confirm', [AdminMfaController::class, 'confirm'])->middleware('throttle:admin-mfa')->name('admin.mfa.confirm');
+            Route::post('mfa/verify', [AdminMfaController::class, 'verify'])->middleware('throttle:admin-mfa')->name('admin.mfa.verify');
+            Route::post('mfa/recover', [AdminMfaController::class, 'recover'])->middleware('throttle:admin-mfa')->name('admin.mfa.recover');
+            Route::middleware('admin.mfa')->group(function (): void {
+                Route::get('me', AdminMeController::class)->name('admin.me');
+                Route::put('password', ChangePasswordController::class)->middleware('throttle:sensitive')->name('admin.password.change');
+            });
         });
     });
 
@@ -33,6 +42,7 @@ Route::prefix('admin')->group(function (): void {
         Route::post('users', [AdminUserController::class, 'store'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.store');
         Route::put('users/{adminUser}/roles', [AdminUserRoleController::class, 'update'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.roles');
         Route::put('users/{adminUser}/password', [AdminUserPasswordController::class, 'update'])->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.password');
+        Route::delete('users/{adminUser}/mfa', AdminMfaResetController::class)->middleware(['can:users.manage', 'throttle:sensitive'])->name('admin.users.mfa.reset');
         Route::get('roles', [RoleController::class, 'index'])->middleware('can:users.view')->name('admin.roles.index');
     });
 });

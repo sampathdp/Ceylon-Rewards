@@ -12,8 +12,8 @@ final class RegisterController
 {
     public function __invoke(RegisterRequest $request, RegisterCustomer $register): JsonResponse
     {
-        /** @var array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null} $data */
-        $data = $request->safe()->only(['first_name', 'last_name', 'email', 'phone', 'password', 'marketing_opt_in', 'district']);
+        /** @var array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null, organization?: string, programme?: string} $data */
+        $data = $request->safe()->only(['first_name', 'last_name', 'email', 'phone', 'password', 'marketing_opt_in', 'district', 'organization', 'programme']);
 
         $register($data, $request->file('photo'));
 

@@ -2,7 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "@/admin/components/ui/Link";
-import { DataTable } from "@/admin/components/ui/DataTable";
+import { Plus } from "lucide-react";
+import { LinkButton } from "@/admin/components/ui/Button";
+import { DataTable, rowLink, subLine } from "@/admin/components/ui/DataTable";
 import { ListFilters } from "@/admin/components/ui/ListFilters";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { Pagination } from "@/admin/components/ui/Pagination";
@@ -34,12 +36,10 @@ export function MembershipsView() {
         description="Sorted by expiry date, soonest first."
         actions={
           can(session, "memberships.create") && (
-            <Link
-              href="/memberships/new"
-              className="rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-black hover:brightness-110"
-            >
+            <LinkButton href="/memberships/new">
+              <Plus className="size-4" aria-hidden />
               Create membership
-            </Link>
+            </LinkButton>
           )
         }
       />
@@ -51,11 +51,11 @@ export function MembershipsView() {
       />
       <QueryBoundary query={result}>
         {(page) => (
-          <>
             <DataTable
               rows={page.data}
               rowKey={(m) => m.id}
               empty="No memberships match these filters."
+              footer={<Pagination meta={page.meta} basePath="/memberships" params={filters} />}
               columns={[
                 {
                   header: "Membership",
@@ -63,7 +63,7 @@ export function MembershipsView() {
                     <Link
                       href={`/memberships/${m.id}`}
                       prefetch={false}
-                      className="font-mono text-accent hover:underline"
+                      className={`num ${rowLink}`}
                     >
                       {m.membership_number}
                     </Link>
@@ -74,8 +74,8 @@ export function MembershipsView() {
                   cell: (m) =>
                     m.customer ? (
                       <span>
-                        {m.customer.name ?? m.customer.email}
-                        <span className="block text-xs text-muted">{m.customer.email}</span>
+                        <span className="font-medium text-[var(--tx-0)]">{m.customer.name ?? m.customer.email}</span>
+                        <span className={subLine}>{m.customer.email}</span>
                       </span>
                     ) : (
                       "-"
@@ -86,9 +86,9 @@ export function MembershipsView() {
                   header: "Card",
                   cell: (m) =>
                     m.card_number ? (
-                      <span className="font-mono">{m.card_number}</span>
+                      <span className="num">{m.card_number}</span>
                     ) : (
-                      <span className="text-muted">None</span>
+                      <span className="text-[var(--tx-3)]">None</span>
                     ),
                 },
                 { header: "Status", cell: (m) => <StatusBadge status={m.status} /> },
@@ -96,8 +96,6 @@ export function MembershipsView() {
                 { header: "Expires", cell: (m) => formatDateTime(m.expires_at) },
               ]}
             />
-            <Pagination meta={page.meta} basePath="/memberships" params={filters} />
-          </>
         )}
       </QueryBoundary>
     </section>

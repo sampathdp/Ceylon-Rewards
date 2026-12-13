@@ -26,5 +26,5 @@ final class RouteGroups
     public const ADMIN_SESSION = ['throttle:api', 'surface.admin', 'no-store'];
 
     /** Authenticated admin endpoints. Permission checks (`can:*`) are added per route. */
-    public const ADMIN = ['throttle:api', 'surface.admin', 'no-store', 'auth:admin', 'admin.session', 'throttle:admin'];
+    public const ADMIN = ['throttle:api', 'surface.admin', 'no-store', 'auth:admin', 'admin.session', 'admin.mfa', 'throttle:admin'];
 }

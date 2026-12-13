@@ -8,6 +8,7 @@ use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Identity\Models\CustomerProfile;
 use App\Modules\Membership\Enums\MembershipStatus;
 use App\Modules\Membership\Support\Term;
+use App\Modules\Organizations\Models\Organization;
 use App\Shared\Models\Concerns\HasPublicId;
 use Database\Factories\MembershipFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -34,7 +35,13 @@ class Membership extends Model
     protected $table = 'memberships';
 
     /** @var list<string> */
-    protected $fillable = ['membership_number', 'customer_id', 'membership_plan_id', 'starts_at', 'expires_at'];
+    protected $fillable = ['membership_number', 'customer_id', 'membership_plan_id', 'organization_id', 'starts_at', 'expires_at'];
+
+    /** @return BelongsTo<Organization, $this> */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
 
     protected function casts(): array
     {
@@ -62,6 +69,11 @@ class Membership extends Model
      */
     public function isEntitled(): bool
     {
+        // A suspended or inactive organization suspends its members' benefits.
+        if ($this->organization?->isActive() === false) {
+            return false;
+        }
+
         return $this->effectiveStatus() === MembershipStatus::Active && Term::covers($this->starts_at, $this->expires_at, now());
     }
 

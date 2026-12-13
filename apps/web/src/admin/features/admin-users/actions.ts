@@ -54,6 +54,20 @@ export async function resetAdminPasswordAction(
   return { ok: result.ok, error: result.error, fieldErrors: result.fieldErrors };
 }
 
+/** Peer-assisted MFA reset requires the verified manager's current password. */
+export async function resetAdminMfaAction(
+  userId: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const result = await runAction(() =>
+    adminApi.delete(`/admin/users/${encodeURIComponent(userId)}/mfa`, {
+      current_password: String(form.get("current_password") ?? ""),
+    }),
+  );
+  return { ok: result.ok, error: result.error, fieldErrors: result.fieldErrors };
+}
+
 /** Change your own password; the API asks for the current one, and keeps this session signed in. */
 export async function changeMyPasswordAction(_: ActionState, form: FormData): Promise<ActionState> {
   const result = await runAction(() =>

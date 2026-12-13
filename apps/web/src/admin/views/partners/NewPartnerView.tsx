@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLink } from "@/admin/components/ui/Detail";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { createPartnerAction } from "@/admin/features/partners/actions";
@@ -12,6 +13,7 @@ export function NewPartnerView() {
 
   return (
     <section>
+      <BackLink href="/partners">All partners</BackLink>
       <PageHeader
         title="Add partner"
         description="New partners start as drafts and are published separately."

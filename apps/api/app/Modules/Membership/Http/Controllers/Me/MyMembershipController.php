@@ -16,6 +16,17 @@ use Illuminate\Http\Request;
  */
 final class MyMembershipController
 {
+    public function index(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $memberships = Membership::query()->where('customer_id', $user->id)
+            ->with(['plan:id,public_id,code,name,description', 'organization.branding.logo.file'])
+            ->orderByDesc('id')->get();
+
+        return response()->json(['data' => MyMembershipResource::collection($memberships)->resolve($request)]);
+    }
+
     public function show(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -31,7 +42,7 @@ final class MyMembershipController
     {
         return Membership::query()
             ->where('customer_id', $user->id)
-            ->with('plan:id,public_id,code,name,description')
+            ->with(['plan:id,public_id,code,name,description', 'organization.branding.logo.file'])
             ->orderByRaw('live_slot IS NULL')
             ->orderByDesc('id')
             ->first();

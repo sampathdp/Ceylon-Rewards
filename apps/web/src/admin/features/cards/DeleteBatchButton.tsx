@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/admin/components/ui/Button";
 import { deleteBatchAction } from "./actions";
 
@@ -29,11 +30,12 @@ export function DeleteBatchButton({
 
   return (
     <div className="space-y-1">
-      <Button type="button" variant="danger" loading={pending} onClick={onClick}>
+      <Button type="button" variant="danger" size="sm" loading={pending} onClick={onClick}>
+        {!pending && <Trash2 className="size-3.5" aria-hidden />}
         Delete
       </Button>
       {error && (
-        <p role="alert" className="max-w-xs text-xs text-red-400">
+        <p role="alert" className="max-w-xs text-xs text-[var(--bad)]">
           {error}
         </p>
       )}

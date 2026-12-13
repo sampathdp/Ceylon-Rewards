@@ -15,8 +15,16 @@ export async function generateMetadata({ params }: PageProps<"/categories/[slug]
       description: "Browse Ceylon Rewards partners by category.",
       path: "/partners",
     });
-  const found = (await getCategories().catch(() => [])).find((c) => c.slug === slug);
-  if (!found) return {};
+  const categories =
+    process.env.STATIC_EXPORT === "1"
+      ? await getCategories()
+      : await getCategories().catch(() => []);
+  const found = categories.find((c) => c.slug === slug);
+  if (!found) {
+    if (process.env.STATIC_EXPORT === "1")
+      throw new Error(`Category ${slug} disappeared during export.`);
+    return {};
+  }
   const c = toCategory(found);
   return pageMetadata({
     title: c.name,

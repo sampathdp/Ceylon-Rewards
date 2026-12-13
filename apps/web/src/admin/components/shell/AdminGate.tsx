@@ -10,7 +10,7 @@ import { loadSession, useSessionState } from "@/admin/lib/auth/session";
 
 function Splash({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center p-6 text-sm text-muted">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-[13px] text-[var(--tx-2)]">
       {children}
     </div>
   );
@@ -27,10 +27,19 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (current.status === "anonymous") router.replace("/admin/login/");
+    if (current.status === "mfa") router.replace("/admin/mfa/");
   }, [current.status, router]);
 
-  if (current.status === "loading" || current.status === "anonymous") {
-    return <Splash>Loading…</Splash>;
+  if (current.status === "loading" || current.status === "anonymous" || current.status === "mfa") {
+    return (
+      <Splash>
+        <span
+          className="size-7 animate-spin rounded-full border-[3px] border-[var(--line)] border-t-[var(--ac)]"
+          aria-hidden
+        />
+        Loading…
+      </Splash>
+    );
   }
 
   if (current.status === "error") {

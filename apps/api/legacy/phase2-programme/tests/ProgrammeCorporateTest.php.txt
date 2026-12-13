@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Api;
+
+use App\Modules\Communication\Models\Notification;
+use App\Modules\Corporate\Models\MembershipProgramme;
+use App\Modules\Membership\Models\Membership;
+use App\Modules\Membership\Models\MembershipPlan;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\InteractsWithSecurity;
+use Tests\TestCase;
+
+class ProgrammeCorporateTest extends TestCase
+{
+    use InteractsWithSecurity;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedAccess();
+    }
+
+    public function test_scoped_hr_verification_and_central_approval(): void
+    {
+        $central = $this->admin('membership_admin');
+        $this->actingAsAdmin($central);
+        $organization = $this->postJson('/api/v1/admin/corporate-organizations', [
+            'slug' => 'hnb', 'name' => 'HNB', 'status' => 'active',
+        ])->assertCreated()->json('data.public_id');
+        $this->postJson('/api/v1/admin/programmes', [
+            'organization_id' => $organization, 'slug' => 'hnb-lifestyle', 'code' => 'HNB',
+            'name' => 'HNB Lifestyle', 'status' => 'active', 'registration_enabled' => true,
+            'primary_color' => '#112233', 'secondary_color' => '#FFFFFF',
+            'number_prefix' => 'CR/HNB/', 'number_padding' => 4,
+            'validity_months' => 12, 'approval_sla_working_hours' => 48,
+            'eligibility_fields' => [[
+                'key' => 'employee_number', 'label' => 'Employee number', 'type' => 'text', 'required' => true,
+            ]],
+        ])->assertCreated();
+        $programme = MembershipProgramme::query()->where('slug', 'hnb-lifestyle')->firstOrFail();
+        $plan = MembershipPlan::factory()->create(['membership_programme_id' => $programme->id]);
+        $hr = $this->admin('hr_admin');
+        $this->actingAsAdmin($hr)->getJson('/api/v1/admin/programmes')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/admin/programmes/'.$programme->public_id)->assertNotFound();
+        $this->actingAsAdmin($central)->putJson('/api/v1/admin/programmes/'.$programme->public_id.'/assignments', [
+            'partner_ids' => [], 'offer_ids' => [], 'admins' => [['user_id' => $hr->public_id, 'role' => 'hr']],
+        ])->assertOk();
+
+        $customer = $this->customer();
+        $customer->customerProfile->forceFill(['membership_programme_id' => $programme->id])->save();
+        $this->actingAsAdmin($central)->postJson('/api/v1/admin/memberships', [
+            'customer_id' => $customer->public_id, 'plan_id' => $plan->public_id,
+        ])->assertStatus(409)->assertJsonPath('code', 'application_required');
+        $this->actingAsCustomer($customer);
+        $this->postJson('/api/v1/me/applications', ['answers' => []])->assertUnprocessable();
+        $application = $this->postJson('/api/v1/me/applications', [
+            'answers' => ['employee_number' => 'E-123'],
+        ])->assertCreated();
+        $id = $application->json('data.id');
+        $this->postJson('/api/v1/me/applications', ['answers' => ['employee_number' => 'E-123']])->assertStatus(409);
+
+        $this->actingAsAdmin($central)->postJson('/api/v1/admin/applications/'.$id.'/review', [
+            'decision' => 'approved', 'plan_id' => $plan->public_id,
+        ])->assertStatus(409)->assertJsonPath('code', 'employee_not_verified');
+        $this->actingAsAdmin($hr)->postJson('/api/v1/admin/applications/'.$id.'/employee-verification', ['status' => 'verified'])->assertOk();
+        $this->postJson('/api/v1/admin/applications/'.$id.'/review', ['decision' => 'approved', 'plan_id' => $plan->public_id])->assertForbidden();
+        $this->actingAsAdmin($central)->postJson('/api/v1/admin/applications/'.$id.'/review', [
+            'decision' => 'approved', 'plan_id' => $plan->public_id,
+        ])->assertOk()->assertJsonPath('data.status', 'approved');
+        $membership = Membership::query()->where('customer_id', $customer->id)->firstOrFail();
+        $this->assertSame('pending', $membership->status->value);
+        $this->assertSame('CR/HNB/0001', $membership->membership_number);
+        $this->actingAsAdmin($hr)->postJson('/api/v1/admin/memberships/'.$membership->public_id.'/activation')->assertForbidden();
+        $this->actingAsAdmin($central)->postJson('/api/v1/admin/memberships/'.$membership->public_id.'/activation')->assertOk();
+        $this->assertTrue($membership->fresh()->isEntitled());
+        $membership->forceFill(['expires_at' => now()->addDays(10)])->save();
+        $this->artisan('memberships:notify-expiring')->assertSuccessful();
+        $this->artisan('memberships:notify-expiring')->assertSuccessful();
+        $this->assertSame(1, Notification::query()->where('user_id', $customer->id)->where('type', 'membership.expiry_reminder')->count());
+        $programme->forceFill(['status' => 'suspended'])->save();
+        $this->assertFalse($membership->fresh()->isEntitled());
+    }
+
+    public function test_employee_import_previews_duplicates_and_never_activates_memberships(): void
+    {
+        $programme = new MembershipProgramme([
+            'slug' => 'employee-test', 'code' => 'EMP', 'name' => 'Employee Test',
+            'registration_enabled' => true,
+            'primary_color' => '#112233', 'secondary_color' => '#FFFFFF',
+            'number_prefix' => 'CR/EMP/', 'number_padding' => 4,
+            'validity_months' => 12, 'approval_sla_working_hours' => 48,
+            'eligibility_fields' => [['key' => 'employee_number', 'label' => 'Employee number', 'type' => 'text', 'required' => true]],
+        ]);
+        $programme->forceFill(['status' => 'active'])->save();
+        $customer = $this->customer();
+        $customer->customerProfile->forceFill(['membership_programme_id' => $programme->id])->save();
+        $hr = $this->admin('hr_admin');
+        DB::table('programme_user_assignments')->insert([
+            'membership_programme_id' => $programme->id, 'admin_user_id' => $hr->id,
+            'role' => 'hr', 'assigned_by_user_id' => $hr->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $csv = "email,employee_number\n{$customer->email},E-100\n{$customer->email},E-101\ninvalid,E-102\nmissing@example.test,E-103\n";
+        $this->actingAsAdmin($hr);
+        $preview = $this->post('/api/v1/admin/programmes/'.$programme->public_id.'/imports', [
+            'file' => UploadedFile::fake()->createWithContent('employees.csv', $csv),
+        ], ['Accept' => 'application/json'])->assertOk();
+        $id = $preview->json('data.id');
+        $preview->assertJsonPath('data.skipped_count', 1)->assertJsonPath('data.failed_count', 2);
+        $this->postJson('/api/v1/admin/programmes/'.$programme->public_id.'/imports/'.$id.'/commit')
+            ->assertOk()->assertJsonPath('data.success_count', 1);
+        $this->postJson('/api/v1/admin/programmes/'.$programme->public_id.'/imports/'.$id.'/commit')->assertStatus(409);
+        $this->assertDatabaseHas('programme_employee_records', [
+            'membership_programme_id' => $programme->id, 'customer_id' => $customer->id,
+            'employee_number' => 'E-100', 'status' => 'pending',
+        ]);
+        $this->assertDatabaseMissing('memberships', ['customer_id' => $customer->id]);
+        $otherHr = $this->admin('hr_admin');
+        $this->actingAsAdmin($otherHr)->getJson('/api/v1/admin/programmes/'.$programme->public_id.'/imports/'.$id)->assertNotFound();
+    }
+
+    public function test_private_application_document_requires_ownership_or_programme_assignment(): void
+    {
+        Storage::fake('private_media');
+        $programme = new MembershipProgramme([
+            'slug' => 'document-test', 'code' => 'DOC', 'name' => 'Document Test',
+            'registration_enabled' => true,
+            'primary_color' => '#112233', 'secondary_color' => '#FFFFFF',
+            'number_prefix' => 'CR/DOC/', 'number_padding' => 4,
+            'validity_months' => 12, 'approval_sla_working_hours' => 48,
+            'eligibility_fields' => [['key' => 'identity_proof', 'label' => 'Identity proof', 'type' => 'document', 'required' => true]],
+        ]);
+        $programme->forceFill(['status' => 'active'])->save();
+        $owner = $this->customer();
+        $owner->customerProfile->forceFill(['membership_programme_id' => $programme->id])->save();
+        $this->actingAsCustomer($owner);
+        $application = $this->postJson('/api/v1/me/applications', ['answers' => []])->assertCreated()->json('data.id');
+        $uploadResponse = $this->post('/api/v1/me/applications/'.$application.'/documents', [
+            'kind' => 'identity_proof', 'file' => UploadedFile::fake()->image('proof.jpg', 300, 300),
+        ], ['Accept' => 'application/json']);
+        $document = $uploadResponse->assertCreated()->json('data.id');
+        $customerPath = '/api/v1/me/applications/'.$application.'/documents/'.$document;
+        $this->get($customerPath)->assertOk();
+        $stranger = $this->customer();
+        $this->actingAsCustomer($stranger)->get($customerPath)->assertNotFound();
+        $hr = $this->admin('hr_admin');
+        $adminPath = '/api/v1/admin/applications/'.$application.'/documents/'.$document;
+        $this->actingAsAdmin($hr)->get($adminPath)->assertNotFound();
+        DB::table('programme_user_assignments')->insert([
+            'membership_programme_id' => $programme->id, 'admin_user_id' => $hr->id,
+            'role' => 'hr', 'assigned_by_user_id' => $hr->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->get($adminPath)->assertOk();
+    }
+
+    public function test_vehicle_change_requires_new_manual_verification_before_approval(): void
+    {
+        $programme = new MembershipProgramme([
+            'slug' => 'vehicle-test', 'code' => 'CAR', 'name' => 'Vehicle Test',
+            'registration_enabled' => true,
+            'primary_color' => '#112233', 'secondary_color' => '#FFFFFF',
+            'number_prefix' => 'CR/CAR/', 'number_padding' => 4,
+            'validity_months' => 12, 'approval_sla_working_hours' => 48,
+            'eligibility_fields' => [['key' => 'vehicle_registration', 'label' => 'Vehicle registration', 'type' => 'text', 'required' => true]],
+        ]);
+        $programme->forceFill(['status' => 'active'])->save();
+        $plan = MembershipPlan::factory()->create(['membership_programme_id' => $programme->id]);
+        $customer = $this->customer();
+        $customer->customerProfile->forceFill(['membership_programme_id' => $programme->id])->save();
+        $this->actingAsCustomer($customer);
+        $application = $this->postJson('/api/v1/me/applications', [
+            'answers' => ['vehicle_registration' => 'CB-1234'],
+        ])->assertCreated()->json('data.id');
+        $central = $this->admin('membership_admin');
+        $this->actingAsAdmin($central);
+        $base = '/api/v1/admin/applications/'.$application;
+        $this->postJson($base.'/vehicle-verification', ['status' => 'verified'])->assertOk();
+        $this->postJson($base.'/vehicle-change-review', [
+            'registration_number' => 'CB-1234', 'reason' => 'Ownership change reported',
+        ])->assertStatus(202);
+        $this->postJson($base.'/review', ['decision' => 'approved', 'plan_id' => $plan->public_id])
+            ->assertStatus(409)->assertJsonPath('code', 'vehicle_not_verified');
+        $this->assertDatabaseMissing('memberships', ['customer_id' => $customer->id]);
+    }
+}

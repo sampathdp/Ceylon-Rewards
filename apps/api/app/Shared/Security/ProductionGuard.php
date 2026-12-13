@@ -23,6 +23,17 @@ final class ProductionGuard
         if ((string) config('app.key') === '') {
             $problems[] = 'APP_KEY must be set.';
         }
+        if (! str_starts_with((string) config('app.url'), 'https://')) {
+            $problems[] = 'APP_URL must be an HTTPS URL.';
+        }
+        if (config('database.default') !== 'mysql') {
+            $problems[] = 'DB_CONNECTION must be mysql in production.';
+        }
+        foreach (['database', 'username', 'password'] as $field) {
+            if (trim((string) config("database.connections.mysql.{$field}")) === '') {
+                $problems[] = "MySQL {$field} must be configured in production.";
+            }
+        }
         if (config('session.secure') !== true) {
             $problems[] = 'SESSION_SECURE_COOKIE must be true (cookies must be HTTPS-only).';
         }

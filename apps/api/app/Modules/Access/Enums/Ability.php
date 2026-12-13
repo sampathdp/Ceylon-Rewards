@@ -33,6 +33,35 @@ enum Ability: string
     case MembershipsRenew = 'memberships.renew';
     case MembershipsSuspend = 'memberships.suspend';
 
+    case OrganizationsView = 'organizations.view';
+    case OrganizationsCreate = 'organizations.create';
+    case OrganizationsUpdate = 'organizations.update';
+    case OrganizationsSuspend = 'organizations.suspend';
+    /** Central scope: every organization, its membership settings, plans and assignments. */
+    case OrganizationsManage = 'organizations.manage';
+
+    case OrganizationWebsitesView = 'organization-websites.view';
+    case OrganizationWebsitesManage = 'organization-websites.manage';
+    case OrganizationWebsitesPublish = 'organization-websites.publish';
+    case OrganizationBrandingView = 'organization-branding.view';
+    case OrganizationBrandingManage = 'organization-branding.manage';
+    case OrganizationPagesView = 'organization-pages.view';
+    case OrganizationPagesCreate = 'organization-pages.create';
+    case OrganizationPagesUpdate = 'organization-pages.update';
+    case OrganizationPagesPublish = 'organization-pages.publish';
+    case OrganizationPagesDelete = 'organization-pages.delete';
+    case OrganizationNavigationView = 'organization-navigation.view';
+    case OrganizationNavigationManage = 'organization-navigation.manage';
+    case OrganizationMediaView = 'organization-media.view';
+    case OrganizationMediaManage = 'organization-media.manage';
+
+    case ApplicationsView = 'applications.view';
+    case ApplicationsReview = 'applications.review';
+    case EligibilityVerify = 'eligibility.verify';
+    case EmployeeImportsManage = 'employee-imports.manage';
+    case OrganizationReportsView = 'organization-reports.view';
+    case OrganizationMembershipsView = 'organization-memberships.view';
+
     case CardsView = 'cards.view';
     case CardsBlock = 'cards.block';
     case CardsReplace = 'cards.replace';
@@ -72,6 +101,9 @@ enum Ability: string
     /** Abilities that change who may do what; only Super Admin holds them by default. */
     public function isPrivileged(): bool
     {
-        return in_array($this, [self::UsersManage, self::RolesManage, self::SettingsUpdate], true);
+        return in_array($this, [
+            self::UsersManage, self::RolesManage, self::SettingsUpdate,
+            self::OrganizationsCreate, self::OrganizationsManage, self::OrganizationsSuspend,
+        ], true);
     }
 }

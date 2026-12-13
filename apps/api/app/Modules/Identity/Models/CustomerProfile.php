@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Models;
 use App\Modules\Geography\Models\District;
 use App\Modules\Media\Models\MediaFile;
 use App\Modules\Membership\Models\Membership;
+use App\Modules\Organizations\Models\Organization;
 use Database\Factories\CustomerProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $date_of_birth
  * @property bool $marketing_opt_in
  * @property Carbon|null $consented_at
+ * @property int|null $organization_id
  */
 #[UseFactory(CustomerProfileFactory::class)]
 class CustomerProfile extends Model
@@ -71,6 +73,12 @@ class CustomerProfile extends Model
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class, 'customer_id', 'user_id');
+    }
+
+    /** @return BelongsTo<Organization, $this> */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 
     public function fullName(): string

@@ -15,6 +15,44 @@ Every secondary index in the schema is listed here with the query it exists for.
 
 ## Documented secondary indexes
 
+### Organizations, websites and applications
+
+| Index | Table | Columns | Serves |
+| --- | --- | --- | --- |
+| `idx_organizations_status_name` | `organizations` | `status, name` | Admin organization list filtered by status. |
+| `idx_organization_user_assignment_scope` | `organization_user_assignments` | `admin_user_id, organization_id` | Tenant authorization: which organizations an administrator may act on. |
+| `idx_customer_profiles_organization` | `customer_profiles` | `organization_id` | Member counts and scoped customer lookup per organization. |
+| `idx_membership_plans_organization_active` | `membership_plans` | `organization_id, is_active` | Active plan selection during approval and on the public membership page. |
+| `idx_memberships_organization_status_expiry` | `memberships` | `organization_id, status, expires_at` | Organization membership and expiry reports. |
+| `idx_membership_applications_organization_queue` | `membership_applications` | `organization_id, status, submitted_at` | Scoped review queues and SLA reports. |
+| `idx_membership_applications_customer` | `membership_applications` | `customer_id, created_at` | Member application history. |
+| `idx_membership_application_events_history` | `membership_application_events` | `membership_application_id, created_at` | Chronological review and verification trail. |
+| `idx_application_documents_kind` | `application_documents` | `membership_application_id, kind` | Required evidence checks and replacements. |
+| `idx_organization_employee_status` | `organization_employee_records` | `organization_id, status` | Employee verification and monthly report counts. |
+| `idx_organization_employee_customer` | `organization_employee_records` | `organization_id, customer_id` | Eligibility check of one applicant. |
+| `idx_organization_employee_imports_history` | `organization_employee_imports` | `organization_id, created_at` | Scoped import history. |
+| `idx_organization_websites_status` | `organization_websites` | `status` | Organization websites dashboard and published-site listing (sitemap). |
+| `idx_organization_pages_listing` | `organization_pages` | `organization_id, status, sort_order` | Page manager and published page lookup in order. |
+| `idx_organization_navigation_order` | `organization_navigation_items` | `organization_id, placement, sort_order` | Header and footer menus in order. |
+| `idx_organization_media_library` | `organization_media` | `organization_id, created_at` | Organization media library, newest first. |
+
+Legacy indexes kept with the legacy `membership_programme_id` columns until those columns are dropped
+(docs/PROGRAMME_TO_ORGANIZATION_MIGRATION_PLAN.md §5):
+
+| Index | Table | Columns | Serves |
+| --- | --- | --- | --- |
+| `idx_customer_profiles_programme` | `customer_profiles` | `membership_programme_id` | Legacy; superseded by `idx_customer_profiles_organization`. |
+| `idx_membership_plans_programme_active` | `membership_plans` | `membership_programme_id, is_active` | Legacy; superseded by `idx_membership_plans_organization_active`. |
+| `idx_memberships_programme_status_expiry` | `memberships` | `membership_programme_id, status, expires_at` | Legacy; superseded by `idx_memberships_organization_status_expiry`. |
+| `idx_membership_programmes_owner_status` | `membership_programmes` | `corporate_organization_id, status` | Legacy programme table (read-only after migration). |
+| `idx_programme_user_assignment_scope` | `organization_user_assignments` | `admin_user_id, membership_programme_id` | Legacy; superseded by `idx_organization_user_assignment_scope`. |
+| `idx_membership_applications_queue` | `membership_applications` | `membership_programme_id, status, submitted_at` | Legacy; superseded by `idx_membership_applications_organization_queue`. |
+| `idx_programme_vehicle_registration_status` | `application_vehicle_records` | `registration_number, status` | Vehicle ownership review and duplicate investigation (table renamed, index name kept). |
+| `idx_programme_employee_status` | `organization_employee_records` | `membership_programme_id, status` | Legacy; superseded by `idx_organization_employee_status`. |
+| `idx_programme_imports_history` | `organization_employee_imports` | `membership_programme_id, created_at` | Legacy; superseded by `idx_organization_employee_imports_history`. |
+
+Unique constraints enforce organization slugs and public IDs, page slugs within an organization, one website, branding and membership-settings row per organization, distinct number prefixes, employee numbers within an organization, one assignment per organization/entity, one row number per import, and unique application references. The number counter on `organization_membership_settings` is updated while locking its row, with `uq_memberships_number` as the final uniqueness backstop.
+
 ### Identity and customers
 
 | Index | Table | Columns | Serves |

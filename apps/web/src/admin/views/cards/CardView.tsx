@@ -1,7 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { CreditCard } from "lucide-react";
 import Link from "@/admin/components/ui/Link";
+import { Card, Panel } from "@/admin/components/ui/Card";
+import { BackLink, DetailGroups, StatStrip, Timeline } from "@/admin/components/ui/Detail";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { StatusBadge } from "@/admin/components/ui/StatusBadge";
@@ -22,119 +24,112 @@ export function CardView() {
 
   return (
     <QueryBoundary query={cardQuery} notFound="This card does not exist.">
-      {(cardRes) => (
-        <QueryBoundary query={historyQuery} notFound="This card does not exist.">
-          {(historyRes) => {
-            const card = cardRes.data;
-            const history = historyRes.data;
+      {(cardRes) => {
+        const card = cardRes.data;
+        return (
+          <section>
+            <BackLink href="/cards">All cards</BackLink>
+            <PageHeader
+              title={`Card ${card.card_number}`}
+              icon={CreditCard}
+              description={
+                <span className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={card.status} />
+                  <span className="capitalize">{card.kind} card</span>
+                </span>
+              }
+            />
 
-            const details: [string, ReactNode][] = [
-              ["Status", <StatusBadge key="s" status={card.status} />],
-              [
-                "Kind",
-                <span key="k" className="capitalize">
-                  {card.kind}
-                </span>,
-              ],
-              ["Batch", card.batch?.batch_code ?? "-"],
-              [
-                "Membership",
-                card.membership ? (
-                  <span key="m">
-                    <span className="font-mono">{card.membership.membership_number}</span>
-                    {card.membership.member_name ? ` · ${card.membership.member_name}` : ""}
-                  </span>
-                ) : (
-                  "-"
-                ),
-              ],
-              [
-                "Credential hint",
-                card.credential_hint ? <code key="h">{card.credential_hint}</code> : "-",
-              ],
-              ["Issued", formatDateTime(card.issued_at)],
-              ["Assigned", formatDateTime(card.assigned_at)],
-              ["Activated", formatDateTime(card.activated_at)],
-            ];
-
-            return (
-              <section className="space-y-8">
-                <div>
-                  <Link href="/cards" className="text-xs text-muted hover:text-foreground">
-                    ← All cards
-                  </Link>
-                  <PageHeader title={`Card ${card.card_number}`} />
-                  <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                    {details.map(([label, value]) => (
-                      <div key={label} className="contents">
-                        <dt className="text-muted">{label}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-
-                <div>
-                  <h2 className="mb-3 text-base font-semibold">Actions</h2>
-                  <CardActions
-                    cardId={card.id}
-                    status={card.status}
-                    canAssign={can(session, "cards.assign")}
-                    canBlock={can(session, "cards.block")}
+            <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <Card className="space-y-6">
+                <StatStrip
+                  items={[
+                    { label: "Issued", value: <span className="text-[14px]">{formatDateTime(card.issued_at)}</span> },
+                    { label: "Assigned", value: <span className="text-[14px]">{formatDateTime(card.assigned_at)}</span> },
+                    { label: "Activated", value: <span className="text-[14px]">{formatDateTime(card.activated_at)}</span> },
+                  ]}
+                />
+                <div className="border-t border-[var(--line)] pt-5">
+                  <DetailGroups
+                    groups={[
+                      {
+                        title: "Card",
+                        items: [
+                          ["Number", <span key="n" className="num">{card.card_number}</span>],
+                          ["Kind", <span key="k" className="capitalize">{card.kind}</span>],
+                          [
+                            "Batch",
+                            card.batch ? (
+                              <Link key="b" href={`/cards?batch=${card.batch.id}`} prefetch={false} className="num hover:text-[var(--ac-bright)]">
+                                {card.batch.batch_code}
+                              </Link>
+                            ) : (
+                              "—"
+                            ),
+                          ],
+                          ["Credential hint", card.credential_hint ? <code key="h" className="num text-xs">{card.credential_hint}</code> : "—"],
+                        ],
+                      },
+                      {
+                        title: "Holder",
+                        items: [
+                          [
+                            "Membership",
+                            card.membership ? <span key="m" className="num">{card.membership.membership_number}</span> : "—",
+                          ],
+                          ["Member", card.membership?.member_name ?? "—"],
+                        ],
+                      },
+                    ]}
                   />
                 </div>
+              </Card>
 
-                <div className="grid gap-8 lg:grid-cols-2">
-                  <div>
-                    <h2 className="mb-3 text-base font-semibold">Holders</h2>
-                    {history.assignments.length === 0 ? (
-                      <p className="text-sm text-muted">This card has never been assigned.</p>
-                    ) : (
-                      <ul className="space-y-3 text-sm">
-                        {history.assignments.map((a) => (
-                          <li key={a.assigned_at} className="rounded-md border border-border p-3">
-                            <p className="font-mono">{a.membership?.membership_number ?? "-"}</p>
-                            <p className="text-xs text-muted">
-                              {formatDateTime(a.assigned_at)} to{" "}
-                              {a.unassigned_at ? formatDateTime(a.unassigned_at) : "now"}
-                              {a.end_reason ? ` · ${a.end_reason}` : ""}
-                            </p>
-                            {a.reason && <p className="mt-1 text-xs">{a.reason}</p>}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+              <Panel title="Card actions" sub="Each change is recorded in the lifecycle.">
+                <CardActions
+                  cardId={card.id}
+                  status={card.status}
+                  canAssign={can(session, "cards.assign")}
+                  canBlock={can(session, "cards.block")}
+                />
+              </Panel>
+            </div>
+
+            <QueryBoundary query={historyQuery} notFound="This card does not exist.">
+              {(historyRes) => {
+                const history = historyRes.data;
+                return (
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <Panel title="Holders" sub="Memberships this card was assigned to">
+                      <Timeline
+                        empty="This card has never been assigned."
+                        items={history.assignments.map((a) => ({
+                          key: a.assigned_at,
+                          title: <span className="num normal-case">{a.membership?.membership_number ?? "—"}</span>,
+                          meta: `${formatDateTime(a.assigned_at)} → ${a.unassigned_at ? formatDateTime(a.unassigned_at) : "now"}${a.end_reason ? ` · ${a.end_reason}` : ""}`,
+                          note: a.reason,
+                          tone: a.unassigned_at ? "var(--tx-3)" : "var(--ok)",
+                        }))}
+                      />
+                    </Panel>
+                    <Panel title="Lifecycle" sub="Status changes, newest last">
+                      <Timeline
+                        empty="No events recorded."
+                        items={history.events.map((e) => ({
+                          key: `${e.at}-${e.event}`,
+                          title: e.event.replace(/[_-]/g, " "),
+                          meta: `${formatDateTime(e.at)}${e.from_status || e.to_status ? ` · ${e.from_status ?? "—"} → ${e.to_status ?? "—"}` : ""}`,
+                          note: e.reason,
+                        }))}
+                      />
+                    </Panel>
                   </div>
-                  <div>
-                    <h2 className="mb-3 text-base font-semibold">Lifecycle</h2>
-                    {history.events.length === 0 ? (
-                      <p className="text-sm text-muted">No events recorded.</p>
-                    ) : (
-                      <ul className="space-y-3 text-sm">
-                        {history.events.map((e) => (
-                          <li
-                            key={`${e.at}-${e.event}`}
-                            className="rounded-md border border-border p-3"
-                          >
-                            <p className="capitalize">{e.event.replace(/[_-]/g, " ")}</p>
-                            <p className="text-xs text-muted">
-                              {formatDateTime(e.at)}
-                              {e.from_status || e.to_status
-                                ? ` · ${e.from_status ?? "-"} to ${e.to_status ?? "-"}`
-                                : ""}
-                            </p>
-                            {e.reason && <p className="mt-1 text-xs">{e.reason}</p>}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              </section>
-            );
-          }}
-        </QueryBoundary>
-      )}
+                );
+              }}
+            </QueryBoundary>
+          </section>
+        );
+      }}
     </QueryBoundary>
   );
 }
