@@ -56,6 +56,18 @@ function ops_fix_storage(): array
     }
     $steps = [['command' => 'mkdir', 'exit' => 0, 'output' => implode("\n", $folders)]];
 
+    // MEDIA_PUBLIC_ROOT set (host without symlinks): uploads live in the web folder itself. Make
+    // the folder, and never let a file in it run as a script.
+    $mediaRoot = (string) config('filesystems.disks.public_media.root');
+    if ($mediaRoot !== storage_path('app/public-media')) {
+        if (! is_dir($mediaRoot) && ! @mkdir($mediaRoot, 0775, true) && ! is_dir($mediaRoot)) {
+            throw new RuntimeException('Cannot create the MEDIA_PUBLIC_ROOT folder');
+        }
+        file_put_contents($mediaRoot.'/.htaccess', "Options -Indexes\n".
+            "<FilesMatch \"\\.(php\\d?|phtml|phar|pl|py|cgi|sh)$\">\n    Require all denied\n</FilesMatch>\n");
+        $steps[] = ['command' => 'media-root', 'exit' => 0, 'output' => $mediaRoot];
+    }
+
     // public/media -> storage/app/public-media (config filesystems.links). Some hosts forbid
     // symlink(): report it, but do not fail the deploy over it.
     try {

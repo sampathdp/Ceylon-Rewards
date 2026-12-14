@@ -53,7 +53,9 @@ return [
         // writes to these disks.
         'public_media' => [
             'driver' => 'local',
-            'root' => storage_path('app/public-media'),
+            // Hosts that forbid symlinks (no public/media link) store the files straight in the
+            // web folder instead: MEDIA_PUBLIC_ROOT=<absolute path to the served backend/media>.
+            'root' => env('MEDIA_PUBLIC_ROOT') ?: storage_path('app/public-media'),
             'url' => env('MEDIA_PUBLIC_URL', rtrim(env('APP_URL', 'http://localhost'), '/').'/media'),
             'visibility' => 'public',
             'throw' => true,
