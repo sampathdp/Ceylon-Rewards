@@ -1,30 +1,22 @@
-name: CI & Deploy
+name: CI
 
-# One workflow for everything:
+# Checks for every push and pull request:
 #   api       Laravel: composer validate, Pint, Larastan, migrations, tests, audit
 #   frontend  web (includes the /admin panel): typecheck, lint, tests, build
 #   format    Prettier
-#   mobile    Flutter customer app: format, analyze, tests (no store upload)
-#   deploy-backend   Laravel API -> FTPS backend/ folder (manual stage)
-#   deploy-frontend  web static export -> FTPS public_html (manual stage after migration)
+#   mobile    Flutter customer app: format, analyze, tests
 #
-# The static-export deploy is temporary (ADR-0009): it goes away when the web app
-# moves to Node hosting.
+# Pushes to main/master run these checks from deploy.yml (workflow_call) as the gate in front of
+# the production deploy, so they are not triggered a second time here.
 on:
   push:
-    branches: [main, master]
+    branches-ignore: [main, master]
   pull_request:
+  workflow_call:
   workflow_dispatch:
-    inputs:
-      deploy_target:
-        description: Deployment stage; run backend, migrate and verify, then run frontend
-        required: true
-        type: choice
-        default: none
-        options: [none, backend, frontend]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -183,170 +175,3 @@ jobs:
         run: flutter analyze
       - name: Tests
         run: flutter test
-
-  # Laravel API -> <FTP root>/backend (public_html/backend on the shared host).
-  # The site's root .htaccess routes /api/v1/* to backend/public/index.php.
-  # The server's own backend/.env is never uploaded or overwritten; run migrations
-  # on the host (no SSH in this pipeline).
-  deploy-backend:
-    name: Deploy API (backend folder over FTPS)
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'backend' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-    needs: [api, frontend, format]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      # 8.4: composer.lock pins Symfony 8.x, which needs PHP >= 8.4.1 (the host must run it too).
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.4"
-          extensions: mbstring, intl, pdo_mysql, bcmath
-          tools: composer
-          coverage: none
-
-      - name: Install production dependencies
-        working-directory: apps/api
-        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
-
-      - name: Strip files that must not reach the server
-        working-directory: apps/api
-        run: |
-          rm -rf tests
-          rm -f .env .env.* storage/logs/*.log
-          # The .gitignore files that keep these folders in git are skipped by the upload, so Laravel
-          # would find no sessions/views/cache/logs folders on the host. A .keep file gets each created.
-          for d in storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache; do
-            mkdir -p "$d" && touch "$d/.keep"
-          done
-
-      # Deny direct web access to everything in backend/ except public/ (source, .env, storage).
-      - name: Add backend access rules
-        working-directory: apps/api
-        run: |
-          echo 'Require all denied' > .htaccess
-          echo 'Require all granted' > public/.htaccess
-
-      - name: Install lftp
-        run: sudo apt-get update && sudo apt-get install -y lftp
-
-      # ssl:verify-certificate is off because the FTPS host's certificate common
-      # name doesn't match the FTP_SERVER hostname on this shared host.
-      - name: Deploy backend via lftp
-        env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_DIR: ${{ secrets.FTP_DIR || '.' }}
-        run: |
-          lftp -c "
-            set ftp:ssl-allow yes;
-            set ftp:ssl-protect-data yes;
-            set ssl:verify-certificate no;
-            set net:max-retries 5;
-            set net:reconnect-interval-base 5;
-            set net:reconnect-interval-multiplier 1;
-            set net:timeout 60;
-            set ftp:passive-mode true;
-            set mirror:parallel-transfer-count 8;
-            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
-            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.git*' --exclude-glob '.env*' ./apps/api \"$FTP_DIR/backend\";
-            bye;
-          "
-
-  deploy-frontend:
-    name: Deploy web (static export over FTPS)
-    # Static export. Pages load their data in the browser from /api/v1 (the Laravel backend
-    # deployed by deploy-backend, routed by public/.htaccess), so nothing here needs a Node server.
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'frontend' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-    # Start only after the backend stage, host migration and API health check are complete.
-    needs: [api, frontend, format]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-
-      - run: npm ci
-
-      # Next route handlers can't be statically exported. On the host the selfie
-      # API is apps/web/public/api/selfie-session.php (wired up in .htaccess), so
-      # drop the Node versions from the export build only.
-      - name: Remove server-only API routes
-        run: rm -rf apps/web/src/app/api
-
-      - name: Require SITE_URL
-        env:
-          SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL }}
-        run: |
-          if [ -z "$SITE_URL" ]; then
-            echo "::error::Set SITE_URL (Settings > Secrets and variables > Actions, as a variable or a secret), e.g. https://yourdomain.com"
-            exit 1
-          fi
-
-      # STATIC_EXPORT=1 makes next.config.ts set output: "export" -> apps/web/out/.
-      - name: Build static export
-        env:
-          STATIC_EXPORT: "1"
-          # Repository variable (or secret) SITE_URL, e.g. https://ceylonrewards.lk (no trailing slash). The API
-          # lives on the same origin, so the browser needs no CORS and the session cookie just works.
-          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL }}
-          NEXT_PUBLIC_API_URL: ${{ vars.SITE_URL || secrets.SITE_URL }}/api/v1
-          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
-          NEXT_PUBLIC_CONTACT_PHONE: ${{ vars.CONTACT_PHONE }}
-          NEXT_PUBLIC_CONTACT_ADDRESS: ${{ vars.CONTACT_ADDRESS }}
-          NEXT_PUBLIC_INSTAGRAM_URL: ${{ vars.INSTAGRAM_URL }}
-          NEXT_PUBLIC_FACEBOOK_URL: ${{ vars.FACEBOOK_URL }}
-          NEXT_PUBLIC_YOUTUBE_URL: ${{ vars.YOUTUBE_URL }}
-          NEXT_PUBLIC_LINKEDIN_URL: ${{ vars.LINKEDIN_URL }}
-        run: npm run build -w @ceylon/web
-
-      # Without .htaccess clean URLs and the custom 404 break on the Apache host,
-      # so never upload a build that is missing it.
-      - name: Verify .htaccess is in the build
-        run: test -f apps/web/out/.htaccess
-
-      # The admin panel ships inside the same export (no Node on the host): the sign-in page and the
-      # placeholder page for every detail route must exist, or the .htaccess rewrites point nowhere.
-      - name: Verify the admin panel is in the build
-        run: |
-          for f in admin/index.html admin/login/index.html             admin/cards/_/index.html admin/customers/_/index.html admin/memberships/_/index.html             admin/offers/_/index.html admin/partners/_/index.html; do
-            test -f "apps/web/out/$f" || { echo "::error::missing $f in the export"; exit 1; }
-          done
-
-      - name: Validate required routes and sitemap
-        env:
-          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL }}
-        run: node apps/web/scripts/validate-static-export.mjs
-
-      - name: Install lftp
-        run: sudo apt-get update && sudo apt-get install -y lftp
-
-      # ssl:verify-certificate is off because the FTPS host's certificate common
-      # name doesn't match the FTP_SERVER hostname on this shared host. Revisit if
-      # the real hostname is found (SECURITY-ARCHITECTURE §9).
-      - name: Deploy via lftp
-        env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          # Remote folder relative to the FTP login folder. Leave the FTP_DIR
-          # secret unset when the account already opens inside public_html.
-          FTP_DIR: ${{ secrets.FTP_DIR || '.' }}
-        run: |
-          lftp -c "
-            set ftp:ssl-allow yes;
-            set ftp:ssl-protect-data yes;
-            set ssl:verify-certificate no;
-            set net:max-retries 5;
-            set net:reconnect-interval-base 5;
-            set net:reconnect-interval-multiplier 1;
-            set net:timeout 60;
-            set ftp:passive-mode true;
-            set mirror:parallel-transfer-count 8;
-            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
-            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.git*' --exclude-glob '.env*' ./apps/web/out/ \"$FTP_DIR\";
-            bye;
-          "

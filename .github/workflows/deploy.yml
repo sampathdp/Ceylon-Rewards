@@ -1,0 +1,610 @@
+name: Deploy to Production
+
+# Hostinger shared hosting (PHP website), FTP only (no SSH). One domain serves everything:
+#
+#   https://SITE/              Next.js static export (web + /admin panel), files in REMOTE_WEB_DIR
+#   https://SITE/api/v1/...    Laravel API: the site's .htaccess rewrites it to backend/index.php
+#   https://SITE/backend/      Laravel public/ files (index.php, ops.php, .htaccess, media link)
+#
+# Remote layout, paths relative to the FTP login folder. On Hostinger with the main FTP account:
+#   REMOTE_WEB_DIR = /domains/<domain>/public_html
+#   REMOTE_APP_DIR = /domains/<domain>/ceylon-rewards
+#
+#   REMOTE_APP_DIR/backend           Laravel app without public/ (outside the web root, never served).
+#                                    Settings: REMOTE_APP_DIR/backend/.env, or domains/envs/ceylon_rewards.env
+#                                    (bootstrap/app.php); neither is ever uploaded or overwritten.
+#   REMOTE_WEB_DIR                   static export (index.html, _next/, .htaccess, api/selfie-session.php)
+#   REMOTE_WEB_DIR/backend           Laravel public/
+#   REMOTE_WEB_DIR/backend/downloads/mobile   Android APK + latest.json
+#
+# The browser, the admin panel and the mobile app call https://SITE/api/v1 (same origin, so the
+# session cookies apply and no CORS is needed).
+#
+# Secrets:   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+#            OPS_TOKEN (32+ random characters, same value as OPS_TOKEN in the server .env)
+#            ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS (release signing key,
+#            only once ANDROID_RELEASE is turned on)
+# Variables: SITE_URL (e.g. https://ceylonrewards.lk, no trailing slash), REMOTE_WEB_DIR, REMOTE_APP_DIR
+#            ANDROID_RELEASE = true to build and publish the Android APK (off until the signing key exists)
+#            optional MEDIA_URL (default SITE_URL/backend/media), CONTACT_EMAIL, CONTACT_PHONE,
+#            CONTACT_ADDRESS, INSTAGRAM_URL, FACEBOOK_URL, YOUTUBE_URL, LINKEDIN_URL
+#
+# Runbook: docs/deployment/CURRENT-DEPLOYMENT-RUNBOOK.md
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      first_install:
+        description: "First install: run ALL migrations and the ReferenceDataSeeder"
+        type: boolean
+        default: false
+      admin_email:
+        description: "First install: also create this Super Admin (the one-time password is printed once in the log)"
+        type: string
+        default: ""
+      build_mobile:
+        description: "Build and publish the Android app even if apps/mobile did not change"
+        type: boolean
+        default: false
+
+# Never run two deploys against the same FTP account at once.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SITE_URL: ${{ vars.SITE_URL }}
+  REMOTE_WEB_DIR: ${{ vars.REMOTE_WEB_DIR || '/public_html' }}
+  REMOTE_APP_DIR: ${{ vars.REMOTE_APP_DIR || '/ceylon-rewards' }}
+  BACKEND_PATH: backend
+
+jobs:
+  # Test gate: the full CI (API tests on MySQL, web typecheck/lint/tests/build, Prettier, Flutter).
+  # Nothing is deployed unless every check passes.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
+  deploy-backend:
+    name: Build & Deploy Backend (Laravel)
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 30
+    steps:
+      # fetch-depth: 0 so the "new migrations" step below can diff the pushed commit range.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check required settings
+        run: |
+          [ -n "$SITE_URL" ] || { echo "::error::Set the repository variable SITE_URL (e.g. https://ceylonrewards.lk)"; exit 1; }
+          [[ "$SITE_URL" =~ ^https://[^/]+$ ]] || { echo "::error::SITE_URL must be an https origin without a path or trailing slash"; exit 1; }
+          case "$REMOTE_WEB_DIR$REMOTE_APP_DIR" in *' '*) echo "::error::remote paths must not contain spaces"; exit 1;; esac
+          [[ "$REMOTE_WEB_DIR" == /* && "$REMOTE_APP_DIR" == /* ]] || { echo "::error::REMOTE_WEB_DIR and REMOTE_APP_DIR must start with / (relative to the FTP login folder)"; exit 1; }
+
+      # composer.lock pins Symfony 8 packages that require PHP >= 8.4.1, so the host must run PHP 8.4.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, intl, pdo_mysql, bcmath
+          tools: composer:v2
+          coverage: none
+
+      - name: Install production dependencies (from composer.lock)
+        working-directory: apps/api
+        run: composer install --no-dev --optimize-autoloader --prefer-dist --no-interaction --no-progress
+
+      - name: Remove cached bootstrap files (paths would be wrong on the server)
+        working-directory: apps/api
+        run: rm -f bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php bootstrap/cache/packages.php bootstrap/cache/services.php
+
+      - name: Prepare Laravel app folder (without public/)
+        run: |
+          mkdir -p deploy/laravel
+          rsync -a \
+            --exclude='/public' --exclude='node_modules' --exclude='/tests' --exclude='.git*' \
+            --exclude='.env' --exclude='.env.*' --exclude='.phpunit*' --exclude='phpunit.xml' \
+            --exclude='/storage/logs/*' --exclude='/storage/framework/cache/*' \
+            --exclude='/storage/framework/sessions/*' --exclude='/storage/framework/views/*' \
+            --exclude='/storage/app/*' \
+            apps/api/ deploy/laravel/
+
+      # index.php and ops.php reach the app through __DIR__.'/../'. On the server the app is
+      # REMOTE_APP_DIR/backend, so rewrite that to the relative path from REMOTE_WEB_DIR/backend.
+      - name: Prepare Laravel public folder
+        run: |
+          mkdir -p deploy/public
+          rsync -a --exclude='media' --exclude='storage' --exclude='.git*' apps/api/public/ deploy/public/
+          web="${REMOTE_WEB_DIR#/}"; web="${web%/}/${BACKEND_PATH}"
+          depth=$(awk -F/ '{print NF}' <<< "$web")
+          rel="$(printf '../%.0s' $(seq "$depth"))${REMOTE_APP_DIR#/}"; rel="${rel%/}/backend"
+          echo "public -> app: $rel"
+          for f in deploy/public/index.php deploy/public/ops.php; do
+            sed -i "s#__DIR__\.'/\.\./#__DIR__.'/${rel}/#g" "$f"
+            # rel itself starts with ../, so look for __DIR__ paths that do not carry the new prefix.
+            if grep "__DIR__\.'/" "$f" | grep -vqF "__DIR__.'/${rel}/"; then echo "::error::unrewritten path in $f"; exit 1; fi
+          done
+          grep -n "__DIR__" deploy/public/index.php deploy/public/ops.php
+          # Never serve dot-files from the API folder.
+          {
+            printf '<FilesMatch "^\\.">\n    Require all denied\n</FilesMatch>\n\n'
+            cat apps/api/public/.htaccess
+          } > deploy/public/.htaccess
+          head -6 deploy/public/.htaccess
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      # ssl:verify-certificate is off because the FTPS host's certificate common name does not match
+      # the FTP_SERVER hostname on this shared host (SECURITY-ARCHITECTURE §9).
+      - name: Configure lftp
+        run: |
+          cat > ~/.lftprc <<'EOF'
+          set ftp:ssl-allow yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate no
+          set net:max-retries 5
+          set net:reconnect-interval-base 5
+          set net:reconnect-interval-multiplier 1
+          set net:timeout 60
+          set ftp:passive-mode true
+          EOF
+
+      # The previous pipeline uploaded the WHOLE Laravel app (vendor, storage, settings) into
+      # public_html/backend behind a deny-all .htaccess. The new backend/.htaccess serves that folder,
+      # which would expose those files, so refuse to deploy until it is emptied (see the runbook,
+      # "Moving from the old layout").
+      - name: Refuse to deploy over the old backend layout
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          # The app folder must sit outside the web root, or its .env and source would be downloadable.
+          case "${REMOTE_APP_DIR%/}/" in "${REMOTE_WEB_DIR%/}/"*)
+            echo "::error::REMOTE_APP_DIR ($REMOTE_APP_DIR) is inside REMOTE_WEB_DIR ($REMOTE_WEB_DIR)"; exit 1;; esac
+          # A wrong REMOTE_WEB_DIR (or an FTP account that opens inside public_html) shows up as a
+          # missing or empty web root: stop before uploading anything to the wrong place.
+          root=$(lftp -c "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\"; cls -1a ${REMOTE_WEB_DIR}/" 2>/dev/null || true)
+          if ! grep -Eq '(^|/)(index\.html|\.htaccess|backend)/?$' <<< "$root"; then
+            echo "::error::${REMOTE_WEB_DIR} not found over FTP, or it holds no site. Check REMOTE_WEB_DIR and that the FTP account opens at the home folder, not inside public_html."
+            exit 1
+          fi
+          listing=$(lftp -c "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\"; cls -1a ${REMOTE_WEB_DIR}/${BACKEND_PATH}/" 2>/dev/null || true)
+          if grep -Eq '(^|/)(artisan|composer\.json|vendor|\.env)/?$' <<< "$listing"; then
+            echo "::error::${REMOTE_WEB_DIR}/${BACKEND_PATH} still holds the old full Laravel app (artisan/vendor/.env). Move its .env to ${REMOTE_APP_DIR}/backend/.env and empty that folder first."
+            exit 1
+          fi
+          echo "Remote layout OK"
+
+      # Excluding the *contents* of storage/framework/{cache,sessions,views} means lftp never
+      # creates those folders; the explicit mkdir calls create the empty shells first
+      # (-f ignores "already exists"). ops.php?action=fix-storage repeats this server-side.
+      - name: Deploy Laravel app via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          app="${REMOTE_APP_DIR}/backend"
+          lftp -c "
+            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            mkdir -p -f $app/storage/framework/cache/data;
+            mkdir -p -f $app/storage/framework/sessions;
+            mkdir -p -f $app/storage/framework/views;
+            mkdir -p -f $app/storage/logs;
+            mkdir -p -f $app/bootstrap/cache;
+            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.env*' ./deploy/laravel $app;
+            bye;
+          "
+
+      - name: Deploy Laravel public folder via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp -c "
+            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            mirror -R --parallel=8 --only-newer --no-perms ./deploy/public ${REMOTE_WEB_DIR}/${BACKEND_PATH};
+            bye;
+          "
+
+      # ops.php authenticates on the X-Ops-Token header only.
+      - name: Create storage folders and clear caches
+        env:
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+        run: |
+          [ ${#OPS_TOKEN} -ge 32 ] || { echo "::error::Set the OPS_TOKEN secret (32+ characters, same as OPS_TOKEN in the server .env)"; exit 1; }
+          sleep 3
+          ops="$SITE_URL/$BACKEND_PATH/ops.php"
+          for action in fix-storage reset; do
+            out=$(curl -sS -w $'\n%{http_code}' -H "X-Ops-Token: $OPS_TOKEN" "$ops?action=$action")
+            echo "$out" | sed '$d'
+            code=$(echo "$out" | tail -n1)
+            if [ "$code" != "200" ]; then
+              echo "::error::ops.php?action=$action returned HTTP $code (404: OPS_TOKEN missing in the server .env; 403: token mismatch)"
+              exit 1
+            fi
+          done
+
+      # Only migrate when the pushed commits ADDED/CHANGED migration files. On a first push,
+      # forced push or manual dispatch github.event.before is missing or unreachable, so fall
+      # back to the parent of the new tip.
+      - name: Detect new migration files in this push
+        id: newmigs
+        run: |
+          BEFORE='${{ github.event.before }}'
+          SHA='${{ github.sha }}'
+          if [ -z "$BEFORE" ] || ! git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null 2>&1; then
+            BEFORE="$(git rev-parse -q --verify "$SHA^" || echo "$SHA")"
+          fi
+          files=$(git diff --name-only --diff-filter=AM "$BEFORE" "$SHA" -- apps/api/database/migrations/ \
+            | grep '\.php$' | sed 's#^apps/api/##' || true)
+          echo "Range: $BEFORE..$SHA"
+          echo "New / changed migration files:"
+          echo "${files:-<none>}"
+          if [ -n "$files" ]; then echo "has=true" >> "$GITHUB_OUTPUT"; else echo "has=false" >> "$GITHUB_OUTPUT"; fi
+          {
+            echo "files<<__EOF__"
+            echo "$files"
+            echo "__EOF__"
+          } >> "$GITHUB_OUTPUT"
+
+      # First install (manual run with first_install ticked): every migration, then the
+      # production-safe ReferenceDataSeeder (roles, permissions, lookups), optionally the first admin.
+      - name: First install - migrate all, seed, create admin
+        if: github.event_name == 'workflow_dispatch' && inputs.first_install
+        env:
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+          ADMIN_EMAIL: ${{ inputs.admin_email }}
+        run: |
+          ops="$SITE_URL/$BACKEND_PATH/ops.php"
+          call() {
+            out=$(curl -sS -w $'\n%{http_code}' -X POST -H "X-Ops-Token: $OPS_TOKEN" "$@")
+            code=$(echo "$out" | tail -n1); json=$(echo "$out" | sed '$d')
+            echo "$json"
+            if [ "$code" != "200" ] || echo "$json" | jq -e 'has("error")' >/dev/null 2>&1; then
+              echo "::error::first-install step failed (HTTP $code)"; exit 1
+            fi
+          }
+          call "$ops?action=migrate-all"
+          call "$ops?action=seed"
+          if [ -n "$ADMIN_EMAIL" ]; then
+            echo "::warning::The generated admin password appears below. Sign in, change it, then delete this workflow run's logs."
+            call --data-urlencode "email=$ADMIN_EMAIL" "$ops?action=create-admin"
+          fi
+
+      # Runs ONLY when this push added migration files. Never fails the deploy: a migration
+      # error is surfaced as a warning and applied by hand later. Seeds are never triggered.
+      - name: Run new database migrations
+        if: steps.newmigs.outputs.has == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.first_install)
+        continue-on-error: true
+        env:
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+          NEW_MIGRATIONS: ${{ steps.newmigs.outputs.files }}
+        run: |
+          paths=$(printf '%s' "$NEW_MIGRATIONS" | paste -sd, -)
+          echo "Applying migrations: $paths"
+          out=$(curl -sS -w $'\n%{http_code}' -X POST -H "X-Ops-Token: $OPS_TOKEN" \
+            --data-urlencode "paths=$paths" \
+            "$SITE_URL/$BACKEND_PATH/ops.php?action=migrate")
+          code=$(printf '%s' "$out" | tail -n1)
+          json=$(printf '%s' "$out" | sed '$d')
+          echo "$json"
+          if [ "$code" != "200" ] || printf '%s' "$json" | jq -e 'has("error")' >/dev/null 2>&1; then
+            echo "::warning::migrations NOT applied (HTTP $code) - deploy continues, apply them by hand"
+            exit 0
+          fi
+          echo "migrations applied OK"
+
+      - name: Health check
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$SITE_URL/$BACKEND_PATH/up")
+          echo "GET /$BACKEND_PATH/up -> $code"
+          [ "$code" = "200" ] || { echo "::error::Laravel liveness check failed"; exit 1; }
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$SITE_URL/$BACKEND_PATH/api/v1/health")
+          echo "GET /$BACKEND_PATH/api/v1/health -> $code"
+          [ "$code" = "200" ] || echo "::warning::API readiness check returned HTTP $code"
+
+  deploy-frontend:
+    name: Build & Deploy Frontend (static export)
+    runs-on: ubuntu-latest
+    # After the backend: the build reads partners and categories from the live API, and the two
+    # jobs never open concurrent FTP sessions against the same hosting account.
+    needs: deploy-backend
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - run: npm ci
+
+      # Next route handlers can't be statically exported. On the host the selfie API is
+      # apps/web/public/api/selfie-session.php (wired up in .htaccess), so drop the Node versions
+      # from the export build only.
+      - name: Remove server-only API routes
+        run: rm -rf apps/web/src/app/api
+
+      # STATIC_EXPORT=1 makes next.config.ts set output: "export" -> apps/web/out/.
+      - name: Build static export
+        env:
+          STATIC_EXPORT: "1"
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+          NEXT_PUBLIC_API_URL: ${{ vars.SITE_URL }}/api/v1
+          # Build-time fetches (partner pages, sitemap) go straight to Laravel's folder, so they do
+          # not depend on the .htaccess this job is about to upload.
+          API_INTERNAL_URL: ${{ vars.SITE_URL }}/backend/api/v1
+          NEXT_PUBLIC_MEDIA_URL: ${{ vars.MEDIA_URL || format('{0}/backend/media', vars.SITE_URL) }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          NEXT_PUBLIC_CONTACT_PHONE: ${{ vars.CONTACT_PHONE }}
+          NEXT_PUBLIC_CONTACT_ADDRESS: ${{ vars.CONTACT_ADDRESS }}
+          NEXT_PUBLIC_INSTAGRAM_URL: ${{ vars.INSTAGRAM_URL }}
+          NEXT_PUBLIC_FACEBOOK_URL: ${{ vars.FACEBOOK_URL }}
+          NEXT_PUBLIC_YOUTUBE_URL: ${{ vars.YOUTUBE_URL }}
+          NEXT_PUBLIC_LINKEDIN_URL: ${{ vars.LINKEDIN_URL }}
+        run: npm run build -w @ceylon/web
+
+      # Without .htaccess clean URLs, the /api/v1 route to Laravel and the custom 404 break on
+      # Apache, and the admin panel needs its placeholder detail pages, so never upload a build that
+      # is missing them.
+      - name: Verify the build
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          test -f apps/web/out/.htaccess || { echo "::error::.htaccess missing from the export"; exit 1; }
+          grep -q 'backend/index.php' apps/web/out/.htaccess || { echo "::error::.htaccess does not route /api/v1 to backend/index.php"; exit 1; }
+          for f in admin/index.html admin/login/index.html admin/cards/_/index.html admin/customers/_/index.html \
+                   admin/memberships/_/index.html admin/offers/_/index.html admin/partners/_/index.html; do
+            test -f "apps/web/out/$f" || { echo "::error::missing $f in the export"; exit 1; }
+          done
+          node apps/web/scripts/validate-static-export.mjs
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Configure lftp
+        run: |
+          cat > ~/.lftprc <<'EOF'
+          set ftp:ssl-allow yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate no
+          set net:max-retries 5
+          set net:reconnect-interval-base 5
+          set net:reconnect-interval-multiplier 1
+          set net:timeout 60
+          set ftp:passive-mode true
+          EOF
+
+      # _next/ is mirrored with --delete so old build chunks do not pile up. The rest is uploaded
+      # without --delete: backend/, .well-known/ and other host files in the web root stay put.
+      - name: Deploy static export via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp -c "
+            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            mirror -R --parallel=8 --only-newer --no-perms --exclude '^_next/' --exclude-glob '.git*' ./apps/web/out ${REMOTE_WEB_DIR};
+            mirror -R --parallel=8 --delete --no-perms ./apps/web/out/_next ${REMOTE_WEB_DIR}/_next;
+            bye;
+          "
+
+      - name: Smoke test
+        run: |
+          fail=0
+          for path in / /partners/ /admin/login/ /api/v1/health "/$BACKEND_PATH/up"; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "$SITE_URL$path")
+            echo "GET $path -> $code"
+            [ "$code" = "200" ] || fail=1
+          done
+          [ "$fail" = 0 ] || { echo "::error::the site did not answer 200 on every smoke-test page"; exit 1; }
+
+  # Builds the Android app only when this push changed apps/mobile (or on a manual run with
+  # build_mobile ticked). Runs beside the deploys: it does not touch FTP.
+  build-mobile:
+    name: Build Android app
+    # Off until the repository variable ANDROID_RELEASE is set to true (and the signing secrets exist).
+    if: vars.ANDROID_RELEASE == 'true'
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.changes.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect mobile app changes
+        id: changes
+        run: |
+          if [ '${{ github.event_name }}' = 'workflow_dispatch' ] && [ '${{ inputs.build_mobile }}' = 'true' ]; then
+            echo "Manual run with build_mobile ticked"; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          BEFORE='${{ github.event.before }}'
+          SHA='${{ github.sha }}'
+          if [ -z "$BEFORE" ] || ! git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null 2>&1; then
+            BEFORE="$(git rev-parse -q --verify "$SHA^" || echo "$SHA")"
+          fi
+          if git diff --quiet "$BEFORE" "$SHA" -- apps/mobile/; then
+            echo "apps/mobile unchanged in $BEFORE..$SHA - skipping the app build"; echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "apps/mobile changed in $BEFORE..$SHA"; echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Every published APK must carry the same signature, or phones refuse to update over the
+      # installed version. So never fall back to the debug key here.
+      - name: Check signing secrets and settings
+        if: steps.changes.outputs.build == 'true'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] && [ -n "$ALIAS" ] || {
+            echo "::error::Set the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS"; exit 1; }
+          [[ "$SITE_URL" =~ ^https://[^/]+$ ]] || { echo "::error::SITE_URL must be an https origin"; exit 1; }
+
+      - name: Setup Java
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        if: steps.changes.outputs.build == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.4"
+          channel: stable
+          cache: true
+
+      - name: Get packages
+        if: steps.changes.outputs.build == 'true'
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      # android/key.properties is read by app/build.gradle.kts; storeFile resolves from android/app.
+      - name: Install signing key
+        if: steps.changes.outputs.build == 'true'
+        working-directory: apps/mobile/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > app/release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$PASSWORD" "$ALIAS" "$PASSWORD" > key.properties
+
+      # versionName comes from pubspec.yaml (e.g. 1.0.0); versionCode is the workflow run number,
+      # which only grows, so each published build installs over the previous one.
+      - name: Build release APK
+        if: steps.changes.outputs.build == 'true'
+        working-directory: apps/mobile
+        run: |
+          name=$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml)
+          code='${{ github.run_number }}'
+          echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          flutter build apk --release --build-name="$name" --build-number="$code" \
+            --dart-define=API_ORIGIN="$SITE_URL" \
+            --dart-define=WEB_ORIGIN="$SITE_URL"
+
+      - name: Package APK and latest.json
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          file="ceylon-rewards-${VERSION_NAME}-${VERSION_CODE}.apk"
+          mkdir -p dist
+          cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk "dist/$file"
+          jq -n \
+            --arg version "${VERSION_NAME}+${VERSION_CODE}" \
+            --arg version_name "$VERSION_NAME" \
+            --argjson version_code "$VERSION_CODE" \
+            --arg file "$file" \
+            --argjson size "$(stat -c %s "dist/$file")" \
+            --arg sha256 "$(sha256sum "dist/$file" | cut -d' ' -f1)" \
+            --arg built_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg commit "${GITHUB_SHA::7}" \
+            '{version: $version, version_name: $version_name, version_code: $version_code, file: $file, size: $size, sha256: $sha256, built_at: $built_at, commit: $commit}' \
+            > dist/latest.json
+          cat dist/latest.json
+
+      - name: Remove signing key from the runner
+        if: always() && steps.changes.outputs.build == 'true'
+        run: rm -f apps/mobile/android/app/release.jks apps/mobile/android/key.properties
+
+      - name: Keep the APK as a workflow artifact
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-app
+          path: dist/
+          retention-days: 30
+
+  # Uploads the new APK next to the Laravel public files, after the other deploys so FTP
+  # sessions never overlap. It needs only the backend deploy to have succeeded: a failed
+  # frontend deploy does not hold back an app release.
+  publish-mobile:
+    name: Publish Android app
+    runs-on: ubuntu-latest
+    needs: [build-mobile, deploy-backend, deploy-frontend]
+    if: always() && needs.build-mobile.result == 'success' && needs.build-mobile.outputs.built == 'true' && needs.deploy-backend.result == 'success'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-app
+          path: dist
+
+      # Serve .apk with Android's MIME type, and never cache latest.json, so clients always see
+      # the newest build.
+      - name: Prepare download folder
+        run: |
+          cat > dist/.htaccess <<'EOF2'
+          AddType application/vnd.android.package-archive .apk
+          <IfModule mod_headers.c>
+              <FilesMatch "\.json$">
+                  Header set Cache-Control "no-cache, must-revalidate"
+              </FilesMatch>
+          </IfModule>
+          EOF2
+          ls -la dist
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Configure lftp
+        run: |
+          cat > ~/.lftprc <<'EOF2'
+          set ftp:ssl-allow yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate no
+          set net:max-retries 5
+          set net:reconnect-interval-base 5
+          set net:reconnect-interval-multiplier 1
+          set net:timeout 60
+          set ftp:passive-mode true
+          EOF2
+
+      # The APK goes up first and latest.json last, so latest.json never names a file that is
+      # not there yet. The final mirror only deletes older APKs.
+      - name: Upload APK via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          dir="${REMOTE_WEB_DIR}/${BACKEND_PATH}/downloads/mobile"
+          apk=$(cd dist && ls *.apk)
+          lftp -c "
+            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            mkdir -p -f $dir;
+            put -O $dir ./dist/$apk;
+            put -O $dir ./dist/.htaccess;
+            put -O $dir ./dist/latest.json;
+            mirror -R --delete --only-newer --no-perms ./dist $dir;
+            bye;
+          "
+
+      - name: Check the published release
+        run: |
+          expected=$(jq -r .version dist/latest.json)
+          file=$(jq -r .file dist/latest.json)
+          live=$(curl -sS "$SITE_URL/$BACKEND_PATH/downloads/mobile/latest.json" | jq -r .version)
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -I "$SITE_URL/$BACKEND_PATH/downloads/mobile/$file")
+          echo "latest.json: $live (expected $expected), APK HTTP $code"
+          [ "$live" = "$expected" ] && [ "$code" = "200" ] || { echo "::error::published release is not reachable"; exit 1; }
+          echo "### Android app $expected published" >> "$GITHUB_STEP_SUMMARY"
+          echo "$SITE_URL/$BACKEND_PATH/downloads/mobile/$file" >> "$GITHUB_STEP_SUMMARY"
