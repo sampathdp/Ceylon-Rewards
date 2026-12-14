@@ -87,7 +87,14 @@ function mediaPatterns(): RemotePattern[] {
 }
 
 const nextConfig: NextConfig = {
-  ...(isExport && { output: "export", trailingSlash: true }),
+  ...(isExport && {
+    output: "export",
+    trailingSlash: true,
+    // The export build reads every partner and category from the live API on shared hosting, which
+    // fails some requests under a burst of parallel calls: build fewer pages at once, and retry a
+    // page whose API call failed before failing the build.
+    experimental: { staticGenerationMaxConcurrency: 2, staticGenerationRetryCount: 3 },
+  }),
   poweredByHeader: false,
   images: {
     // The default image optimizer needs a server.
