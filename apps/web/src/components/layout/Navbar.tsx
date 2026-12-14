@@ -4,10 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, Search, X } from "lucide-react";
+import { LogIn, LogOut, Menu, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "./Logo";
 import { useSearch } from "@/components/search/SearchProvider";
+import {
+  ACCOUNT_LINKS,
+  Avatar,
+  UserMenu,
+  displayName,
+  signOutAndLeave,
+} from "@/components/account/UserMenu";
+import { useCustomerSession } from "@/lib/auth/use-account";
 import { site } from "@/lib/data/site";
 
 export function Navbar() {
@@ -15,6 +23,8 @@ export function Navbar() {
   const { open: openSearch } = useSearch();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
+  // null: signed out; undefined: still checking (nothing is shown, so there is no flash).
+  const customer = useCustomerSession();
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 20);
@@ -22,6 +32,10 @@ export function Navbar() {
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
+
+  // Close the drawer whenever the page changes.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on navigation
+  useEffect(() => setMenu(false), [pathname]);
 
   useEffect(() => {
     if (!menu) return;
@@ -83,21 +97,48 @@ export function Navbar() {
               <Search className="size-4 sm:size-5" strokeWidth={1.5} />
             </button>
 
-            <Link
-              href="/login"
-              className="hidden rounded-full px-4 py-2 text-sm font-medium text-foreground/85 transition-colors hover:text-gold-light sm:inline-block"
-            >
-              Sign in
-            </Link>
+            {customer === undefined && (
+              <span
+                aria-hidden
+                className="hidden size-11 animate-pulse rounded-full bg-white/5 sm:block"
+              />
+            )}
 
-            <Button
-              href="/register"
-              size="sm"
-              arrow
-              className="hidden sm:inline-flex shadow-[0_0_25px_-5px_rgba(212,175,55,0.4)]"
-            >
-              Get Your Card
-            </Button>
+            {customer === null && (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-foreground/85 transition-colors hover:text-gold-light sm:inline-flex"
+                >
+                  <LogIn aria-hidden className="size-4" strokeWidth={1.75} />
+                  Sign in
+                </Link>
+                <Button
+                  href="/register"
+                  size="sm"
+                  arrow
+                  className="hidden sm:inline-flex shadow-[0_0_25px_-5px_rgba(212,175,55,0.4)]"
+                >
+                  Get Your Card
+                </Button>
+              </>
+            )}
+
+            {customer && (
+              <>
+                <Button
+                  href="/account/card"
+                  size="sm"
+                  variant="outline"
+                  className="hidden md:inline-flex"
+                >
+                  My Card
+                </Button>
+                <div className="hidden sm:block">
+                  <UserMenu profile={customer} />
+                </div>
+              </>
+            )}
 
             <button
               onClick={() => setMenu(true)}
@@ -145,7 +186,36 @@ export function Navbar() {
                 </button>
               </div>
 
-              <nav aria-label="Mobile" className="mt-8 flex flex-1 flex-col justify-start">
+              {customer && (
+                <div className="mt-6 rounded-2xl border border-gold/20 bg-gold/[0.04] p-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar profile={customer} className="size-11" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{displayName(customer)}</p>
+                      <p className="truncate text-xs text-muted">{customer.email}</p>
+                    </div>
+                  </div>
+                  <ul className="mt-4 grid grid-cols-2 gap-2">
+                    {ACCOUNT_LINKS.map(({ href, label, icon: Icon }) => (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          onClick={() => setMenu(false)}
+                          className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs font-medium text-foreground/85 transition-colors hover:border-gold/50 hover:text-gold-light"
+                        >
+                          <Icon aria-hidden className="size-3.5 shrink-0 text-gold" />
+                          {label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <nav
+                aria-label="Mobile"
+                className="mt-6 flex flex-1 flex-col justify-start overflow-y-auto"
+              >
                 {[...links, { href: "/contact", label: "Contact" }].map((l, i) => (
                   <motion.div
                     key={l.href}
@@ -165,9 +235,25 @@ export function Navbar() {
               </nav>
 
               <div className="mt-8 border-t border-line/60 pt-6">
-                <Button href="/register" size="lg" arrow className="w-full">
-                  Get Your Card
-                </Button>
+                {customer ? (
+                  <button
+                    type="button"
+                    onClick={() => void signOutAndLeave("/")}
+                    className="flex h-14 w-full items-center justify-center gap-2 rounded-full border border-line-strong text-[13px] font-semibold uppercase tracking-[0.16em] text-foreground transition-colors hover:border-gold hover:text-gold-light"
+                  >
+                    <LogOut aria-hidden className="size-4" />
+                    Sign out
+                  </button>
+                ) : (
+                  <div className="grid gap-3">
+                    <Button href="/login" size="lg" variant="outline" className="w-full">
+                      Sign in
+                    </Button>
+                    <Button href="/register" size="lg" arrow className="w-full">
+                      Get Your Card
+                    </Button>
+                  </div>
+                )}
                 <p className="mt-4 text-center text-xs text-muted">
                   The Private Discovery Club of Sri Lanka
                 </p>

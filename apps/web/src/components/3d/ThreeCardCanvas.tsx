@@ -1,9 +1,77 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import * as THREE from "three";
 import { RotateCw } from "lucide-react";
 import { images } from "@/lib/images";
+
+/** Card artwork (front and back image addresses). */
+export type CardArt = { front: string; back: string };
+
+const DEFAULT_ART: CardArt = { front: images.brand.cardFront, back: images.brand.cardBack };
+
+const CardArtContext = createContext<CardArt>(DEFAULT_ART);
+
+/**
+ * Sets the card artwork for every card inside, e.g. an organization's own card on its website.
+ * A side left out keeps the Ceylon Rewards artwork.
+ */
+export function CardArtProvider({
+  front,
+  back,
+  children,
+}: {
+  front?: string | null;
+  back?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <CardArtContext.Provider
+      value={{ front: front || DEFAULT_ART.front, back: back || DEFAULT_ART.back }}
+    >
+      {children}
+    </CardArtContext.Provider>
+  );
+}
+
+/** Corner radius of the card face on the 1024 x 646 texture (0.12 of a 3.25 wide card). */
+const FACE_RADIUS = 38;
+
+/**
+ * Paints card artwork on a face texture: the whole image, kept in proportion and centred, on the
+ * colour of its own top-left corner, inside the card's rounded corners (outside them stays
+ * transparent so the metal rim shows).
+ */
+function paintArt(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, FACE_RADIUS);
+  ctx.clip();
+  const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  if (Math.abs(dw - w) > 2 || Math.abs(dh - h) > 2) {
+    // Not card-shaped: fill the bands with the artwork's own background colour.
+    const probe = document.createElement("canvas");
+    probe.width = probe.height = 1;
+    const p = probe.getContext("2d");
+    p?.drawImage(img, 8, 8, 1, 1, 0, 0, 1, 1);
+    const [r, g, b] = p ? p.getImageData(0, 0, 1, 1).data : [0, 0, 0];
+    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  ctx.restore();
+}
 
 type Props = {
   holderName?: string;
@@ -13,6 +81,9 @@ type Props = {
   candidateMode?: boolean;
   flippable?: boolean;
   showFlipHint?: boolean;
+  /** Artwork for this card only; otherwise the CardArtProvider's, or Ceylon Rewards'. */
+  frontImage?: string | null;
+  backImage?: string | null;
 };
 
 /**
@@ -44,10 +115,19 @@ export function ThreeCardCanvas({
   candidateMode = false,
   flippable = true,
   showFlipHint = true,
+  frontImage,
+  backImage,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [flipped, setFlipped] = useState(false);
   const flippedRef = useRef(flipped);
+
+  // Card artwork. WebGL can only use images whose host allows it (CORS); if one is refused, the
+  // card is shown flat instead (FlatCard), which any image host can serve.
+  const art = useContext(CardArtContext);
+  const front = frontImage || art.front;
+  const back = backImage || art.back;
+  const [flat, setFlat] = useState(false);
 
   useEffect(() => {
     flippedRef.current = flipped;
@@ -83,9 +163,14 @@ export function ThreeCardCanvas({
     const w = canvas.width;
     const h = canvas.height;
 
-    // Clear and draw base card image
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
+    paintArt(ctx, img, w, h);
+
+    // The artwork carries its own design; the live name and number are drawn only while someone
+    // registers (candidate mode), so they can see their name on the card.
+    if (!candidateMode) {
+      if (frontTextureRef.current) frontTextureRef.current.needsUpdate = true;
+      return;
+    }
 
     // Subtle dark vignette gradient over the bottom
     const grad = ctx.createLinearGradient(0, h * 0.55, 0, h);
@@ -151,7 +236,7 @@ export function ThreeCardCanvas({
     if (frontTextureRef.current) {
       frontTextureRef.current.needsUpdate = true;
     }
-  }, [displayName, tierLabel, membershipNo]);
+  }, [displayName, tierLabel, membershipNo, candidateMode]);
 
   // Redraw back canvas texture
   const updateBackTexture = useCallback(() => {
@@ -165,8 +250,11 @@ export function ThreeCardCanvas({
     const w = canvas.width;
     const h = canvas.height;
 
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
+    paintArt(ctx, img, w, h);
+    if (!candidateMode) {
+      if (backTextureRef.current) backTextureRef.current.needsUpdate = true;
+      return;
+    }
 
     // Top Right: Authorized passholder
     ctx.save();
@@ -183,7 +271,7 @@ export function ThreeCardCanvas({
     if (backTextureRef.current) {
       backTextureRef.current.needsUpdate = true;
     }
-  }, [displayName]);
+  }, [displayName, candidateMode]);
 
   useEffect(() => {
     updateFrontTexture();
@@ -192,7 +280,7 @@ export function ThreeCardCanvas({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || flat) return;
 
     const width = container.clientWidth || 460;
     const height = Math.round(width * 0.63);
@@ -238,18 +326,9 @@ export function ThreeCardCanvas({
     backTexture.anisotropy = 8;
     backTextureRef.current = backTexture;
 
-    // Load Base Card Images
-    const frontImg = new window.Image();
-    frontImg.crossOrigin = "anonymous";
-    frontImg.src = images.brand.cardFront;
-    frontImgRef.current = frontImg;
-    frontImg.onload = () => updateFrontTexture();
-
-    const backImg = new window.Image();
-    backImg.crossOrigin = "anonymous";
-    backImg.src = images.brand.cardBack;
-    backImgRef.current = backImg;
-    backImg.onload = () => updateBackTexture();
+    // Artwork loaded already (it loads in its own effect) is painted now.
+    updateFrontTexture();
+    updateBackTexture();
 
     // 5. Materials
     const goldRimMaterial = new THREE.MeshStandardMaterial({
@@ -260,12 +339,14 @@ export function ThreeCardCanvas({
 
     const frontMaterial = new THREE.MeshStandardMaterial({
       map: frontTexture,
+      transparent: true,
       metalness: 0.75,
       roughness: 0.32,
     });
 
     const backMaterial = new THREE.MeshStandardMaterial({
       map: backTexture,
+      transparent: true,
       metalness: 0.75,
       roughness: 0.32,
     });
@@ -427,11 +508,39 @@ export function ThreeCardCanvas({
       renderer.dispose();
       container.replaceChildren();
     };
-  }, [updateFrontTexture, updateBackTexture]);
+  }, [updateFrontTexture, updateBackTexture, flat]);
+
+  useEffect(() => {
+    const load = (src: string, ref: typeof frontImgRef, paint: () => void) => {
+      const img = new window.Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        ref.current = img;
+        paint();
+      };
+      img.onerror = () => setFlat(true);
+      img.src = src;
+    };
+    load(front, frontImgRef, updateFrontTexture);
+    load(back, backImgRef, updateBackTexture);
+  }, [front, back, updateFrontTexture, updateBackTexture]);
 
   const toggleFlip = () => {
     setFlipped((f) => !f);
   };
+
+  if (flat) {
+    return (
+      <FlatCard
+        front={front}
+        back={back}
+        flipped={flipped}
+        onFlip={flippable ? toggleFlip : undefined}
+        showFlipHint={flippable && showFlipHint}
+        className={className}
+      />
+    );
+  }
 
   return (
     <div className={`relative mx-auto w-full max-w-[480px] select-none ${className}`}>
@@ -456,6 +565,72 @@ export function ThreeCardCanvas({
             <RotateCw className="size-3 text-gold transition-transform duration-500 group-hover:rotate-180" />
             <span className="tracking-widest uppercase text-[10px] font-medium font-cinzel">
               {flipped ? "Show Card Front" : "Tap or Click to 3D Flip (QR Pass)"}
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The card as two flat images with a CSS flip: used when the artwork cannot go into WebGL. */
+function FlatCard({
+  front,
+  back,
+  flipped,
+  onFlip,
+  showFlipHint,
+  className,
+}: {
+  front: string;
+  back: string;
+  flipped: boolean;
+  onFlip?: () => void;
+  showFlipHint: boolean;
+  className: string;
+}) {
+  // The whole artwork, never cropped (as on the 3D card): any band left by art that is not
+  // card-shaped shows a blurred copy of the art itself.
+  const face = (src: string, alt: string, back = false) => (
+    <div
+      className={`absolute inset-0 overflow-hidden rounded-[22px] bg-black shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)] [backface-visibility:hidden] ${back ? "[transform:rotateY(180deg)]" : ""}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- artwork from any image host */}
+      <img src={src} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- artwork from any image host */}
+      <img src={src} alt={alt} className="relative size-full object-contain" />
+    </div>
+  );
+  return (
+    <div className={`relative mx-auto w-full max-w-[480px] select-none ${className}`}>
+      <div className="[perspective:1200px]">
+        <div
+          onClick={onFlip}
+          role={onFlip ? "button" : undefined}
+          tabIndex={onFlip ? 0 : undefined}
+          aria-label={onFlip ? "Membership card. Click to flip." : "Membership card"}
+          onKeyDown={(e) => {
+            if (onFlip && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              onFlip();
+            }
+          }}
+          className={`relative aspect-[1.586/1] w-full transition-transform duration-700 [transform-style:preserve-3d] ${onFlip ? "cursor-pointer" : ""} ${flipped ? "[transform:rotateY(180deg)]" : ""}`}
+        >
+          {face(front, "Membership card, front")}
+          {face(back, "Membership card, back", true)}
+        </div>
+      </div>
+      {onFlip && showFlipHint && (
+        <div className="mt-3 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={onFlip}
+            className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/70 px-4 py-1.5 text-xs text-neutral-400 backdrop-blur-md transition-all duration-300 hover:border-gold/50 hover:bg-gold/10 hover:text-gold-light"
+          >
+            <RotateCw className="size-3 text-gold transition-transform duration-500 group-hover:rotate-180" />
+            <span className="tracking-widest uppercase text-[10px] font-medium font-cinzel">
+              {flipped ? "Show Card Front" : "Tap or Click to Flip"}
             </span>
           </button>
         </div>

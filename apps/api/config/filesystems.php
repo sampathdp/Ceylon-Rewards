@@ -97,6 +97,8 @@ return [
 
     'links' => [
         public_path('storage') => storage_path('app/public'),
+        // Local public media (organization logos and images) at MEDIA_PUBLIC_URL = APP_URL/media.
+        public_path('media') => storage_path('app/public-media'),
     ],
 
 ];

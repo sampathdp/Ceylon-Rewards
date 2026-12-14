@@ -21,6 +21,7 @@ export function accountChanged(): void {
 }
 
 async function me<T>(path: string): Promise<T | null> {
+  if (!path) return null; // Disabled: report "signed out" without asking the API.
   try {
     return (await apiFetch<{ data: T }>(path, { credentials: "include", cache: "no-store" })).data;
   } catch (error) {
@@ -53,6 +54,16 @@ export function useRequireCustomer(): { customer: MyProfile | undefined; failed:
   }, [loading, data, failed, router]);
 
   return { customer: data ?? undefined, failed };
+}
+
+/**
+ * The signed-in customer for display only (navigation, menus): null when signed out,
+ * undefined while loading. Unlike `useRequireCustomer` it never redirects.
+ */
+export function useCustomerSession(enabled = true): MyProfile | null | undefined {
+  const { data, loading, failed } = useMe<MyProfile>(enabled ? "/me" : "");
+  if (failed) return null;
+  return loading ? undefined : (data ?? null);
 }
 
 export const useMyMembership = (): Loaded<MyMembership | null> =>

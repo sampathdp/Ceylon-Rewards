@@ -13,10 +13,41 @@ function formatPrice(plan: ApiPlan): string {
   return `${plan.price.currency} ${value.toLocaleString("en-LK", { maximumFractionDigits: 2 })}`;
 }
 
-/** Every plan on sale, in the order set in the admin: durations and prices are data, not code. */
-export function MembershipPlans() {
-  const { data, loading } = useApi(() => orFallback(getPlans(), [], "membership plans"), "plans");
-  const plans = data ?? [];
+type Link = { label: string; href: string };
+
+export type PlansContent = {
+  button?: Link | null;
+  label?: string | null;
+  note?: string | null;
+};
+
+const DEFAULTS = {
+  button: { label: "Get your membership", href: "/contact?topic=membership" } as Link,
+  label: "Included Privileges",
+  note: "Each card carries a personal QR code that partners verify instantly.",
+};
+
+/**
+ * Every plan on sale, in the order set in the admin: durations and prices are data, not code.
+ * An organization website passes its own plans and text.
+ */
+export function MembershipPlans({
+  plans: given,
+  content,
+}: {
+  plans?: ApiPlan[] | null;
+  content?: PlansContent;
+}) {
+  const c = {
+    ...DEFAULTS,
+    ...Object.fromEntries(Object.entries(content ?? {}).filter(([, v]) => v)),
+  };
+  const { data, loading: fetching } = useApi(
+    () => (given ? Promise.resolve(given) : orFallback(getPlans(), [], "membership plans")),
+    given ? `plans-given-${given.map((p) => p.id).join(",")}` : "plans",
+  );
+  const loading = !given && fetching;
+  const plans = given ?? data ?? [];
 
   if (loading) {
     return (
@@ -61,12 +92,12 @@ export function MembershipPlans() {
 
                   <div className="mt-10">
                     <Button
-                      href="/contact?topic=membership"
+                      href={c.button.href}
                       size="lg"
                       arrow
                       className="w-full shadow-[0_0_30px_-5px_rgba(212,175,55,0.4)]"
                     >
-                      Get your membership
+                      {c.button.label}
                     </Button>
                   </div>
                 </div>
@@ -74,7 +105,7 @@ export function MembershipPlans() {
                 {/* Right Column: Privilege Breakdown */}
                 <div className="p-10">
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gold">
-                    Included Privileges
+                    {c.label}
                   </p>
                   <ul className="mt-6 space-y-4">
                     {benefits.map((b) => (
@@ -91,9 +122,7 @@ export function MembershipPlans() {
 
                   <div className="mt-8 flex items-center gap-2 rounded-2xl border border-line bg-black/40 p-4 text-xs text-muted">
                     <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-gold" />
-                    <span>
-                      Each card carries a personal QR code that partners verify instantly.
-                    </span>
+                    <span>{c.note}</span>
                   </div>
                 </div>
               </div>

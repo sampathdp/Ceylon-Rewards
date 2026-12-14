@@ -68,7 +68,14 @@ describe("organization theme", () => {
       container_width: "wide",
       nav_layout: "left",
     },
-    assets: { logo: null, logo_alt: null, logo_dark: null, favicon: null },
+    assets: {
+      logo: null,
+      logo_alt: null,
+      logo_dark: null,
+      favicon: null,
+      card_front: null,
+      card_back: null,
+    },
   });
 
   it("never lets a colour value inject CSS", () => {

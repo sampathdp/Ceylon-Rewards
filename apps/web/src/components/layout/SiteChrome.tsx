@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { SearchProvider } from "@/components/search/SearchProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { CursorSpotlight } from "@/components/ui/CursorSpotlight";
+import { WelcomeGate } from "@/components/layout/WelcomeGate";
 import { organizationLd } from "@/lib/seo";
 
 /** Navigation, search, footer and the skip link around a normal website page. */
@@ -23,6 +24,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         <main id="main">{children}</main>
         <Footer />
       </SearchProvider>
+      <WelcomeGate />
     </>
   );
 }

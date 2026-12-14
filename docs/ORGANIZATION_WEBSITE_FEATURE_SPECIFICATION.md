@@ -28,16 +28,19 @@ Default pages:
 
 | Slug | Template | Default blocks |
 | --- | --- | --- |
-| `""` (home) | `home` | hero, stats (at a glance), feature_cards (discover), partner_grid (featured, 6), offer_grid (featured, 6), feature_cards (experiences), membership_plans, feature_cards (how it works), feature_cards (QR verification), cta (become a partner) |
-| `partners` | `partners` | hero (compact), partner_grid (all, searchable) |
-| `offers` | `offers` | hero (compact), offer_grid (all, searchable) |
-| `membership` | `membership` | hero (compact), membership_plans, feature_cards (how it works), faq, feature_cards (benefits), cta (register) |
-| `how-it-works` | `how_it_works` | hero (compact), feature_cards (how it works), feature_cards (QR verification), faq, cta (membership) |
+| `""` (home) | `home` | cr_hero, cr_stats, cr_categories, cr_partners, cr_offers, cr_experiences, cr_membership, cr_steps, cr_qr, cr_partner_cta |
+| `partners` | `partners` | cr_page_hero, cr_partner_directory |
+| `offers` | `offers` | cr_page_hero, cr_offer_list |
+| `membership` | `membership` | cr_membership_hero, cr_plans, cr_steps, cr_faq, cr_membership, cr_button (register) |
+| `how-it-works` | `how_it_works` | cr_page_hero, cr_steps, cr_qr, cr_faq, cr_button (membership) |
 | `about` | `about` | hero (compact), rich_text (what it is / why it exists / partners / vision), contact, cta (become a partner) |
 
-The structure and copy follow the Ceylon Rewards website's matching pages, using the organization's name.
-`organizations:provision-websites --refresh-untouched` re-applies the current defaults to default pages
-that no editor has saved or published.
+Home, Partners, Offers, Membership and How it works are built from the main-site section blocks (`cr_*`,
+§3) filled with the Ceylon Rewards website's own copy, so they look like the main site and every text,
+image and link is editable. `organizations:provision-websites --refresh-untouched` re-applies the current
+defaults to default pages that no editor has saved or published.
+`organizations:apply-main-site-design [slug…] [--publish]` replaces those five pages of existing websites
+with the current defaults even when edited (asks first; without `--publish` the result is a draft to publish).
 
 The home page is stored with slug `home` and served at `/{org}`; its slug cannot be changed and it cannot
 be deleted or hidden.
@@ -63,6 +66,30 @@ All strings are trimmed; `null` is allowed where marked optional. Limits are enf
 | `contact` | `heading`, `text` (≤500), `show_email`, `show_phone`, `show_address` (bool) |
 | `faq` | `heading`, `items` (1–30: `question ≤200`, `answer ≤1500`) |
 | `spacer` | `size` (`sm`,`md`,`lg`) |
+
+Main-site section blocks render the Ceylon Rewards website's own sections (`components/sections`) in the
+main site's look, not the organization theme. All fields are optional: anything left out shows the main
+site's text or photograph. *Copy* = `eyebrow` (≤60), `heading` (≤150), `heading_accent` (≤150, the gold
+serif part), `intro` (≤500). Partner and offer sections list the main catalogue; plan sections list the
+organization's plans.
+
+| Type | Fields |
+| --- | --- |
+| `cr_hero` | copy, `primary_cta`, `secondary_cta`, `rating` (≤20), `members` (≤80), `slides` (1–8: `image` required, `label ≤40`, `title ≤100`, `region ≤60`, `highlight ≤100`) |
+| `cr_stats` | `items` (1–4: `value ≤20`, `label ≤60`); none = live counts |
+| `cr_categories` | copy |
+| `cr_partners`, `cr_offers` | copy, `button` |
+| `cr_experiences` | copy, `tag` (≤40), `items` (1–12: `title ≤80` required, `text ≤200`, `image`, `link`) |
+| `cr_membership` | copy, `note` (≤150), `button` (none = no button) |
+| `cr_steps` | copy, `items` (1–6: `label ≤40`, `title ≤80` required, `text ≤400`) |
+| `cr_qr` | copy, `items` (1–3: `title ≤80` required, `text ≤200`), `result` (≤40), `result_label` (≤60), `result_note` (≤80) |
+| `cr_partner_cta` | copy, `button`, `note` (≤120), `image` |
+| `cr_page_hero` | copy, `crumb` (≤40), `size` (`compact`,`large`) |
+| `cr_partner_directory`, `cr_offer_list` | none |
+| `cr_membership_hero` | copy, `crumb` (≤40) |
+| `cr_plans` | `button`, `label` (≤60), `note` (≤200) |
+| `cr_faq` | copy, `items` (1–30: `question ≤200`, `answer ≤1500`) |
+| `cr_button` | `button` (required), `note` (≤300) |
 
 A page holds at most 40 blocks. Every block carries a client-generated `id` (`^[a-z0-9-]{6,40}$`) used
 as a React key. Unknown types or keys → 422.

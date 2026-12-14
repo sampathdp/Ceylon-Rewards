@@ -1,4 +1,5 @@
-import Link from "next/link";
+import type Link from "next/link";
+import { SiteLink } from "@/components/site-pages/SiteLinks";
 import { ArrowRight } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -70,9 +71,9 @@ export function Button({
       "href"
     >;
     return (
-      <Link href={href} className={cls} {...linkRest}>
+      <SiteLink href={href} className={cls} {...linkRest}>
         {content}
-      </Link>
+      </SiteLink>
     );
   }
 

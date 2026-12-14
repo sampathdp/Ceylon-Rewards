@@ -5,24 +5,29 @@ import { Reveal } from "@/components/ui/Reveal";
 import { getDistricts, getOffers, getPartners, getPlans, orFallback } from "@/lib/api/public";
 import { useApi } from "@/lib/api/use-api";
 
-type Stat = { value: string; unit?: string; label: string };
+export type Stat = { value: string; unit?: string | null; label: string };
 
 /**
  * Membership at a glance. Every figure is counted from the live API, never typed in:
  * a number that is wrong on a luxury brand's homepage costs more trust than no number.
- * A figure that cannot be loaded (or is zero) is simply left out.
+ * A figure that cannot be loaded (or is zero) is simply left out. An organization website may set
+ * its own figures instead, which are then shown as written.
  */
-export function Stats() {
+export function Stats({ items }: { items?: Stat[] | null }) {
+  const fixed = items && items.length > 0 ? items : null;
   const { data } = useApi(
     () =>
-      Promise.all([
-        orFallback(getPartners({ perPage: 1 }), null, "partner count"),
-        orFallback(getOffers({ perPage: 1 }), null, "offer count"),
-        orFallback(getDistricts(), [], "districts"),
-        orFallback(getPlans(), [], "plans"),
-      ]),
-    "home-stats",
+      fixed
+        ? Promise.resolve(null)
+        : Promise.all([
+            orFallback(getPartners({ perPage: 1 }), null, "partner count"),
+            orFallback(getOffers({ perPage: 1 }), null, "offer count"),
+            orFallback(getDistricts(), [], "districts"),
+            orFallback(getPlans(), [], "plans"),
+          ]),
+    fixed ? "home-stats-fixed" : "home-stats",
   );
+  if (fixed) return <StatsStrip stats={fixed} />;
   if (!data) return null;
   const [partners, offers, districts, plans] = data;
 
@@ -40,7 +45,10 @@ export function Stats() {
     });
 
   if (stats.length < 2) return null;
+  return <StatsStrip stats={stats} />;
+}
 
+function StatsStrip({ stats }: { stats: Stat[] }) {
   return (
     <section
       aria-label="Membership at a glance"

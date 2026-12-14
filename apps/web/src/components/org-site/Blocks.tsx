@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { useApi } from "@/lib/api/use-api";
 import { getSiteOffers, getSitePartners } from "@/lib/org-site/api";
+import { SiteLinksProvider } from "@/components/site-pages/SiteLinks";
+import { MainSiteBlockView, isMainSiteBlock } from "./MainSiteBlocks";
 import type {
   Block,
   RichNode,
@@ -45,6 +47,8 @@ export type BlockContext = {
   membership: SiteMembership | null;
   /** Admin preview of an unpublished site: catalogue blocks show a placeholder instead of loading. */
   preview: boolean;
+  /** Address of the page being shown, e.g. /acme/partners. */
+  path?: string;
 };
 
 const ICONS: Record<string, LucideIcon> = {
@@ -743,16 +747,17 @@ export function BlockView({
         />
       );
     default:
+      if (isMainSiteBlock(block)) return <MainSiteBlockView block={block} ctx={ctx} />;
       return null; // unknown block types (newer API) are skipped, never rendered raw
   }
 }
 
 export function Blocks({ blocks, ctx }: { blocks: Block[]; ctx: BlockContext }) {
   return (
-    <>
+    <SiteLinksProvider organization={ctx.site.organization.slug}>
       {blocks.map((block, i) => (
         <BlockView key={block.id} block={block} ctx={ctx} first={i === 0} />
       ))}
-    </>
+    </SiteLinksProvider>
   );
 }

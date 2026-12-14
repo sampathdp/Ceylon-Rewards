@@ -221,6 +221,37 @@ export function BrandingTab({ id, name, slug }: { id: string; name: string; slug
                 />
               ))}
             </Section>
+            <Section
+              title="Membership card"
+              sub="Front and back artwork of the card (about 1.59 : 1, like a bank card), shown in 3D on the website. Empty: the Ceylon Rewards card."
+            >
+              {(["card_front", "card_back"] as const).map((key) => (
+                <MediaPicker
+                  key={key}
+                  id={id}
+                  label={{ card_front: "Card front", card_back: "Card back" }[key]}
+                  value={branding.assets[key]?.id ?? null}
+                  preview={branding.assets[key]}
+                  onChange={(media) =>
+                    update({
+                      ...branding,
+                      assets: {
+                        ...branding.assets,
+                        [key]: media
+                          ? {
+                              id: media.id,
+                              url: media.url,
+                              alt: media.alt,
+                              width: media.width,
+                              height: media.height,
+                            }
+                          : null,
+                      },
+                    })
+                  }
+                />
+              ))}
+            </Section>
             <Section title="Colours" sub="HEX colours only. Check contrast in the preview.">
               {(Object.keys(COLOR_LABELS) as ColorKey[]).map((key) => (
                 <div key={key} className="flex items-end gap-2">

@@ -17,6 +17,16 @@ export const images = {
   // Hero: Ultra-luxury tropical cliffside pool villa at twilight overlooking the ocean
   hero: u("1571896349842-33c89424de2d", 2400),
 
+  // Home hero slides: generated (ComfyUI, SDXL Juggernaut XL v9) for this site, composed with the
+  // subject on the right and calm space on the left for the headline. 2016 x 1152 JPEG.
+  heroSlides: {
+    southernCoast: "/images/hero/southern-coast.jpg",
+    teaCountry: "/images/hero/tea-country.jpg",
+    colomboFort: "/images/hero/colombo-fort.jpg",
+    fineDining: "/images/hero/fine-dining.jpg",
+    ayurveda: "/images/hero/ayurveda.jpg",
+  },
+
   // Restaurants & Fine Dining
   restaurants: u("1517248135467-4c7edcad34c4"),
   restaurants2: u("1550966871-3ed3cdb5ed0c"), // The Gallery Cafe candlelit table

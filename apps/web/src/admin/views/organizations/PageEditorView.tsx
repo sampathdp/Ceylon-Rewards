@@ -79,10 +79,216 @@ const catalogue: FieldSpec[] = [
   { key: "show_search", label: "Show a search box", kind: "bool" },
 ];
 
-const SPEC: Record<
-  BlockType,
-  { label: string; fields: FieldSpec[]; defaults: Record<string, unknown> }
-> = {
+type BlockSpec = { label: string; fields: FieldSpec[]; defaults: Record<string, unknown> };
+
+/**
+ * The Ceylon Rewards website's own sections (`cr_*`). Every field is optional: whatever is left
+ * empty shows the main site's text or photograph.
+ */
+const crCopy: FieldSpec[] = [
+  { key: "eyebrow", label: "Small title", kind: "text", max: 60 },
+  { key: "heading", label: "Heading", kind: "text", max: 150 },
+  { key: "heading_accent", label: "Heading, gold part", kind: "text", max: 150 },
+  { key: "intro", label: "Introduction", kind: "text", max: 500, multiline: true },
+];
+const crButton: FieldSpec = { key: "button", label: "Button", kind: "link" };
+const crCrumb: FieldSpec = { key: "crumb", label: "Breadcrumb name", kind: "text", max: 40 };
+
+const MAIN_SITE_SPEC: Record<Extract<BlockType, `cr_${string}`>, BlockSpec> = {
+  cr_hero: {
+    label: "Main site · Hero",
+    fields: [
+      ...crCopy,
+      { key: "primary_cta", label: "Main button", kind: "link" },
+      { key: "secondary_cta", label: "Second button", kind: "link" },
+      { key: "rating", label: "Rating", kind: "text", max: 20 },
+      { key: "members", label: "Members note", kind: "text", max: 80 },
+      {
+        key: "slides",
+        label: "Background slides (empty: main site photographs)",
+        kind: "list",
+        min: 0,
+        max: 8,
+        of: [
+          { key: "image", label: "Image", kind: "media", required: true },
+          { key: "label", label: "Short name", kind: "text", max: 40 },
+          { key: "title", label: "Title", kind: "text", max: 100 },
+          { key: "region", label: "Region", kind: "text", max: 60 },
+          { key: "highlight", label: "Highlight", kind: "text", max: 100 },
+        ],
+      },
+    ],
+    defaults: {},
+  },
+  cr_stats: {
+    label: "Main site · Figures",
+    fields: [
+      {
+        key: "items",
+        label: "Figures (empty: live partner, offer and district counts)",
+        kind: "list",
+        min: 0,
+        max: 4,
+        of: [
+          { key: "value", label: "Value", kind: "text", max: 20, required: true },
+          { key: "label", label: "Label", kind: "text", max: 60, required: true },
+        ],
+      },
+    ],
+    defaults: {},
+  },
+  cr_categories: { label: "Main site · Categories", fields: crCopy, defaults: {} },
+  cr_partners: {
+    label: "Main site · Featured partners",
+    fields: [...crCopy, crButton],
+    defaults: {},
+  },
+  cr_offers: { label: "Main site · Special offers", fields: [...crCopy, crButton], defaults: {} },
+  cr_experiences: {
+    label: "Main site · Experiences",
+    fields: [
+      ...crCopy,
+      { key: "tag", label: "Card tag", kind: "text", max: 40 },
+      {
+        key: "items",
+        label: "Cards (empty: main site cards)",
+        kind: "list",
+        min: 0,
+        max: 12,
+        of: [
+          { key: "title", label: "Title", kind: "text", max: 80, required: true },
+          { key: "text", label: "Text", kind: "text", max: 200 },
+          { key: "image", label: "Image", kind: "media" },
+          { key: "link", label: "Link", kind: "link" },
+        ],
+      },
+    ],
+    defaults: {},
+  },
+  cr_membership: {
+    label: "Main site · Membership card",
+    fields: [
+      ...crCopy,
+      { key: "note", label: "Note under the card", kind: "text", max: 150 },
+      { key: "button", label: "Button (empty: none)", kind: "link" },
+    ],
+    defaults: {},
+  },
+  cr_steps: {
+    label: "Main site · How it works steps",
+    fields: [
+      ...crCopy,
+      {
+        key: "items",
+        label: "Steps (empty: main site steps)",
+        kind: "list",
+        min: 0,
+        max: 6,
+        of: [
+          { key: "label", label: "Small title", kind: "text", max: 40 },
+          { key: "title", label: "Title", kind: "text", max: 80, required: true },
+          { key: "text", label: "Text", kind: "text", max: 400, multiline: true },
+        ],
+      },
+    ],
+    defaults: {},
+  },
+  cr_qr: {
+    label: "Main site · QR verification",
+    fields: [
+      ...crCopy,
+      {
+        key: "items",
+        label: "Steps (empty: main site steps)",
+        kind: "list",
+        min: 0,
+        max: 3,
+        of: [
+          { key: "title", label: "Title", kind: "text", max: 80, required: true },
+          { key: "text", label: "Text", kind: "text", max: 200 },
+        ],
+      },
+      { key: "result", label: "Result headline", kind: "text", max: 40 },
+      { key: "result_label", label: "Result label", kind: "text", max: 60 },
+      { key: "result_note", label: "Result note", kind: "text", max: 80 },
+    ],
+    defaults: {},
+  },
+  cr_partner_cta: {
+    label: "Main site · Become a partner",
+    fields: [
+      ...crCopy,
+      crButton,
+      { key: "note", label: "Note", kind: "text", max: 120 },
+      { key: "image", label: "Background image", kind: "media" },
+    ],
+    defaults: {},
+  },
+  cr_page_hero: {
+    label: "Main site · Page title",
+    fields: [
+      ...crCopy,
+      crCrumb,
+      { key: "size", label: "Size", kind: "enum", options: ["compact", "large"] },
+    ],
+    defaults: { heading: "Page title", size: "compact" },
+  },
+  cr_partner_directory: {
+    label: "Main site · Partner directory",
+    fields: [],
+    defaults: {},
+  },
+  cr_offer_list: { label: "Main site · All offers", fields: [], defaults: {} },
+  cr_membership_hero: {
+    label: "Main site · Membership title",
+    fields: [...crCopy, crCrumb],
+    defaults: {},
+  },
+  cr_plans: {
+    label: "Main site · Membership plans",
+    fields: [
+      crButton,
+      { key: "label", label: "Privileges title", kind: "text", max: 60 },
+      { key: "note", label: "Note", kind: "text", max: 200 },
+    ],
+    defaults: {},
+  },
+  cr_faq: {
+    label: "Main site · Questions",
+    fields: [
+      ...crCopy,
+      {
+        key: "items",
+        label: "Questions (empty: main site questions)",
+        kind: "list",
+        min: 0,
+        max: 30,
+        of: [
+          { key: "question", label: "Question", kind: "text", max: 200, required: true },
+          {
+            key: "answer",
+            label: "Answer",
+            kind: "text",
+            max: 1500,
+            required: true,
+            multiline: true,
+          },
+        ],
+      },
+    ],
+    defaults: {},
+  },
+  cr_button: {
+    label: "Main site · Button",
+    fields: [
+      { key: "button", label: "Button", kind: "link", required: true },
+      { key: "note", label: "Note", kind: "text", max: 300, multiline: true },
+    ],
+    defaults: { button: { label: "See membership", href: "/" } },
+  },
+};
+
+const SPEC: Record<BlockType, BlockSpec> = {
   hero: {
     label: "Hero banner",
     fields: [
@@ -256,6 +462,7 @@ const SPEC: Record<
     fields: [{ key: "size", label: "Size", kind: "enum", options: ["sm", "md", "lg"] }],
     defaults: { size: "md" },
   },
+  ...MAIN_SITE_SPEC,
 };
 
 const newId = () =>
@@ -607,7 +814,13 @@ export function PageEditorView() {
             <SiteShell site={preview.site}>
               <Blocks
                 blocks={blocks}
-                ctx={{ site: preview.site, media, membership: preview.membership, preview: true }}
+                ctx={{
+                  site: preview.site,
+                  media,
+                  membership: preview.membership,
+                  preview: true,
+                  path: preview.page.path,
+                }}
               />
             </SiteShell>
           </div>

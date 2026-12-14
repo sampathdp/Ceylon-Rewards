@@ -1,7 +1,12 @@
 "use client";
 
 import { Container } from "@/components/ui/Container";
-import { SectionHeading, Serif } from "@/components/ui/SectionHeading";
+import {
+  SectionHeading,
+  TwoTone,
+  withCopy,
+  type SectionCopy,
+} from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { CategoryTile } from "@/components/cards/CategoryTile";
 import { getCategories, orFallback } from "@/lib/api/public";
@@ -22,7 +27,16 @@ const layout: Record<string, string> = {
 };
 const fallbackLayout = "col-span-1 h-64 lg:col-span-4 lg:h-auto";
 
-export function Discover() {
+const DEFAULTS = {
+  eyebrow: "Discover",
+  heading: "Discover places",
+  accent: "worth knowing.",
+  intro:
+    "From candle-lit tables to clifftop retreats, a curated island of places that reward you for visiting.",
+};
+
+export function Discover({ content }: { content?: SectionCopy }) {
+  const c = withCopy(DEFAULTS, content);
   const { data } = useApi(() => orFallback(getCategories(), [], "categories"), "categories");
   if (!data) return <SectionSkeleton />;
   const categories = data.map(toCategory);
@@ -32,13 +46,9 @@ export function Discover() {
     <section className="py-24 sm:py-32">
       <Container>
         <SectionHeading
-          eyebrow="Discover"
-          title={
-            <>
-              Discover places <Serif>worth knowing.</Serif>
-            </>
-          }
-          description="From candle-lit tables to clifftop retreats, a curated island of places that reward you for visiting."
+          eyebrow={c.eyebrow}
+          title={<TwoTone heading={c.heading} accent={c.accent} />}
+          description={c.intro}
         />
         <ul className="mt-14 grid grid-cols-2 gap-3 sm:gap-4 lg:auto-rows-[260px] lg:grid-cols-12 lg:gap-5">
           {categories.map((c, i) => (

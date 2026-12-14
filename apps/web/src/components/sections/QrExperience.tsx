@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BadgeCheck, QrCode, ScanLine, ShieldCheck, Sparkles, CheckCircle2 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
+import { Eyebrow, TwoTone, withCopy, type SectionCopy } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 
 const stages = [
@@ -25,7 +25,35 @@ const stages = [
   },
 ];
 
-export function QrExperience() {
+export type QrStage = { title: string; body?: string | null };
+
+const ICONS = [ScanLine, ShieldCheck, BadgeCheck];
+
+const DEFAULTS = {
+  eyebrow: "Digital Verification",
+  heading: "A gentle scan.",
+  accent: "A world unlocked.",
+  intro:
+    "No paper coupons, no promotional promo codes to remember, no awkward negotiation. Your membership card is an effortless key to Sri Lanka's most sought-after privileges.",
+  stages: stages as QrStage[],
+  result: "15% Privilege",
+  resultLabel: "Black Tier Member Verified",
+  resultNote: "The Gallery Café • Bill Applied",
+};
+
+export function QrExperience({
+  content,
+}: {
+  content?: SectionCopy & {
+    stages?: QrStage[] | null;
+    result?: string | null;
+    resultLabel?: string | null;
+    resultNote?: string | null;
+  };
+}) {
+  const c = withCopy(DEFAULTS, content);
+  // The terminal animates three steps; the list shows at most three.
+  const shown = c.stages.slice(0, 3);
   const reduce = useReducedMotion();
   const [stage, setStage] = useState(reduce ? 2 : 0);
 
@@ -46,25 +74,22 @@ export function QrExperience() {
       <Container className="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
         <div>
           <Reveal>
-            <Eyebrow>Digital Verification</Eyebrow>
+            <Eyebrow>{c.eyebrow}</Eyebrow>
             <h2 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              A gentle scan.
-              <br />
-              <Serif>A world unlocked.</Serif>
+              <TwoTone heading={c.heading} accent={c.accent} split />
             </h2>
             <p className="mt-6 max-w-lg text-base leading-relaxed text-foreground/75 sm:text-lg">
-              No paper coupons, no promotional promo codes to remember, no awkward negotiation. Your
-              membership card is an effortless key to Sri Lanka&apos;s most sought-after privileges.
+              {c.intro}
             </p>
           </Reveal>
 
           {/* Interactive Steps List */}
           <ol className="mt-10 space-y-3.5">
-            {stages.map((s, i) => {
-              const Icon = s.icon;
+            {shown.map((s, i) => {
+              const Icon = ICONS[i] ?? BadgeCheck;
               const active = stage === i;
               return (
-                <li key={s.title}>
+                <li key={i}>
                   <button
                     type="button"
                     onClick={() => setStage(i)}
@@ -88,7 +113,9 @@ export function QrExperience() {
                       <span className="block font-serif text-lg font-medium text-foreground transition-colors group-hover:text-white">
                         {s.title}
                       </span>
-                      <span className="block mt-0.5 text-xs text-muted sm:text-sm">{s.body}</span>
+                      {s.body && (
+                        <span className="block mt-0.5 text-xs text-muted sm:text-sm">{s.body}</span>
+                      )}
                     </span>
                   </button>
                 </li>
@@ -195,15 +222,15 @@ export function QrExperience() {
                       <CheckCircle2 className="size-9 text-black" strokeWidth={2.2} />
                     </div>
                     <p className="mt-4 font-serif text-4xl font-medium text-gold-gradient sm:text-5xl">
-                      15% Privilege
+                      {c.result}
                     </p>
                     <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.28em] text-foreground/80">
-                      Black Tier Member Verified
+                      {c.resultLabel}
                     </p>
                     <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-gold/10 px-3 py-1">
                       <Sparkles className="size-3 text-gold" />
                       <span className="text-[10px] uppercase tracking-widest text-gold-light">
-                        The Gallery Café • Bill Applied
+                        {c.resultNote}
                       </span>
                     </div>
                   </motion.div>

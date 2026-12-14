@@ -61,6 +61,7 @@ export function OrganizationPreviewView() {
             media: data.page.media,
             membership: data.membership,
             preview: true,
+            path: data.page.path,
           }}
         />
       </SiteShell>

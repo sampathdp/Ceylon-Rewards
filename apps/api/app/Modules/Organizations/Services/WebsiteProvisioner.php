@@ -90,4 +90,41 @@ final class WebsiteProvisioner
 
         return $refreshed;
     }
+
+    /** Default pages built from the main-site section blocks. */
+    public const MAIN_SITE_PAGES = ['home', 'partners', 'offers', 'membership', 'how-it-works'];
+
+    /**
+     * Replaces the draft content of the main-site pages (MAIN_SITE_PAGES) with the current defaults,
+     * whatever an editor wrote, so an existing website takes the main-site design. With $publish, pages
+     * that are already published go live with it at once; otherwise each page shows unpublished changes
+     * for an administrator to review and publish. Call inside a transaction.
+     *
+     * @return list<string> slugs of the pages changed
+     */
+    public function applyMainSiteDesign(Organization $organization, bool $publish): array
+    {
+        if ($organization->is_platform) {
+            return [];
+        }
+        $changed = [];
+        foreach (DefaultWebsite::pages($organization->name, $organization->slug) as $definition) {
+            if (! in_array($definition['slug'], self::MAIN_SITE_PAGES, true)) {
+                continue;
+            }
+            $page = $organization->pages()->where('slug', $definition['slug'])->lockForUpdate()->first();
+            if ($page === null) {
+                continue;
+            }
+            $live = $publish && $page->status === 'published';
+            $page->forceFill([
+                'blocks' => $definition['blocks'],
+                'lock_version' => $page->lock_version + 1,
+                'has_unpublished_changes' => ! $live,
+            ] + ($live ? ['published_blocks' => $definition['blocks'], 'published_title' => $page->title, 'published_at' => now()] : []))->save();
+            $changed[] = $page->slug;
+        }
+
+        return $changed;
+    }
 }

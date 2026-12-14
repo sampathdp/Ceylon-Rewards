@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useApi } from "@/lib/api/use-api";
 import { getSite, getSiteMembership, getSitePage } from "@/lib/org-site/api";
 import { isOrganizationSlug } from "@/lib/org-site/reserved";
 import type { Site, SitePage } from "@/lib/org-site/types";
+import { ProfileView } from "@/components/account/ProfileView";
+import { AccountLoading } from "@/components/account/AccountLoading";
 import { Blocks } from "./Blocks";
 import { SiteShell } from "./SiteShell";
 
@@ -89,6 +91,15 @@ export function SiteNotFound() {
   );
 }
 
+/** /{organization}/profile: the member profile inside the website (a page address the API reserves). */
+const PROFILE_PAGE = "profile";
+
+function useProfileTitle(site: Site | undefined, active: boolean) {
+  useEffect(() => {
+    if (active && site) document.title = `Your profile | ${site.website.display_name}`;
+  }, [site, active]);
+}
+
 function Loading() {
   return (
     <main className="grid min-h-dvh place-items-center" aria-busy="true" aria-live="polite">
@@ -105,22 +116,40 @@ export function OrgSiteView() {
     () => (valid ? getSite(org) : Promise.reject(new Error("invalid"))),
     `site:${org}`,
   );
+  const isProfile = page === PROFILE_PAGE;
   const content = useApi(
-    () => (valid ? getSitePage(org, page) : Promise.reject(new Error("invalid"))),
+    () =>
+      valid && !isProfile ? getSitePage(org, page) : Promise.reject(new Error("not a page")),
     `site-page:${org}:${page}`,
   );
-  const needsMembership = content.data?.blocks.some((b) => b.type === "membership_plans") ?? false;
+  const needsMembership =
+    content.data?.blocks.some((b) =>
+      ["membership_plans", "cr_membership", "cr_plans"].includes(b.type),
+    ) ?? false;
   const membership = useApi(
     () => (needsMembership ? getSiteMembership(org) : Promise.resolve(null)),
     `site-membership:${org}:${needsMembership}`,
   );
   useDocumentMeta(site.data, content.data);
+  useProfileTitle(site.data, isProfile);
+
+  if (valid && isProfile) {
+    if (site.failed) return <SiteNotFound />;
+    if (!site.data) return <Loading />;
+    return (
+      <SiteShell site={site.data} members>
+        <Suspense fallback={<AccountLoading />}>
+          <ProfileView home={`/${site.data.organization.slug}`} />
+        </Suspense>
+      </SiteShell>
+    );
+  }
 
   if (!valid || site.failed || content.failed) return <SiteNotFound />;
   if (!site.data || !content.data) return <Loading />;
 
   return (
-    <SiteShell site={site.data}>
+    <SiteShell site={site.data} members>
       <Blocks
         blocks={content.data.blocks}
         ctx={{
@@ -128,6 +157,7 @@ export function OrgSiteView() {
           media: content.data.media,
           membership: membership.data ?? null,
           preview: false,
+          path: content.data.path,
         }}
       />
     </SiteShell>

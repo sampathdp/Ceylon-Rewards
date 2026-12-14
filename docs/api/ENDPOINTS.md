@@ -24,6 +24,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | GET | `/api/v1/public/sites/{site}/partners` | public | Partners assigned to the organization (paginated). |
 | GET | `/api/v1/public/sites/{site}/offers` | public | Offers assigned to the organization (paginated). |
 | GET | `/api/v1/me/organization` | customer | Own organization and registration field configuration. |
+| GET | `/api/v1/me/organizations` | customer | Organizations the customer belongs to (account organization, memberships, open applications; platform excluded), each with `website_path` when its website is live; `meta.active` = the account's organization. Drives the post-sign-in redirect. |
 | GET | `/api/v1/me/programme` | customer | Deprecated alias of `/api/v1/me/organization`. |
 | GET | `/api/v1/me/memberships` | customer | Own current and historical memberships. |
 | GET | `/api/v1/me/organization/partners` | customer | Organization-scoped partner catalogue. Filters `q`, `category`, `district`, `featured`; `per_page` (max 50). |

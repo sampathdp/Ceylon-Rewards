@@ -78,6 +78,46 @@ final class BlockSchema
             'items' => ['!list:1:30', 'of' => ['question' => '!text:200', 'answer' => '!text:1500']],
         ],
         'spacer' => ['size' => 'enum:sm|md|lg'],
+
+        // The Ceylon Rewards website's own sections. Every prop is optional: the web engine shows the
+        // main site's text or photograph for anything left out.
+        'cr_hero' => self::COPY + [
+            'primary_cta' => 'link', 'secondary_cta' => 'link', 'rating' => 'text:20', 'members' => 'text:80',
+            'slides' => ['list:1:8', 'of' => [
+                'image' => '!media', 'label' => 'text:40', 'title' => 'text:100', 'region' => 'text:60', 'highlight' => 'text:100',
+            ]],
+        ],
+        'cr_stats' => ['items' => ['list:1:4', 'of' => ['value' => '!text:20', 'label' => '!text:60']]],
+        'cr_categories' => self::COPY,
+        'cr_partners' => self::COPY + ['button' => 'link'],
+        'cr_offers' => self::COPY + ['button' => 'link'],
+        'cr_experiences' => self::COPY + [
+            'tag' => 'text:40',
+            'items' => ['list:1:12', 'of' => ['title' => '!text:80', 'text' => 'text:200', 'image' => 'media', 'link' => 'link']],
+        ],
+        'cr_membership' => self::COPY + ['note' => 'text:150', 'button' => 'link'],
+        'cr_steps' => self::COPY + [
+            'items' => ['list:1:6', 'of' => ['label' => 'text:40', 'title' => '!text:80', 'text' => 'text:400']],
+        ],
+        'cr_qr' => self::COPY + [
+            'items' => ['list:1:3', 'of' => ['title' => '!text:80', 'text' => 'text:200']],
+            'result' => 'text:40', 'result_label' => 'text:60', 'result_note' => 'text:80',
+        ],
+        'cr_partner_cta' => self::COPY + ['button' => 'link', 'note' => 'text:120', 'image' => 'media'],
+        'cr_page_hero' => self::COPY + ['crumb' => 'text:40', 'size' => 'enum:compact|large'],
+        'cr_partner_directory' => [],
+        'cr_offer_list' => [],
+        'cr_membership_hero' => self::COPY + ['crumb' => 'text:40'],
+        'cr_plans' => ['button' => 'link', 'label' => 'text:60', 'note' => 'text:200'],
+        'cr_faq' => self::COPY + [
+            'items' => ['list:1:30', 'of' => ['question' => '!text:200', 'answer' => '!text:1500']],
+        ],
+        'cr_button' => ['button' => '!link', 'note' => 'text:300'],
+    ];
+
+    /** Editable copy of a main-site section block. */
+    private const COPY = [
+        'eyebrow' => 'text:60', 'heading' => 'text:150', 'heading_accent' => 'text:150', 'intro' => 'text:500',
     ];
 
     /** @var array<string, list<string>> */

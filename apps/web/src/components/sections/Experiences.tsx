@@ -1,14 +1,27 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { SiteLink } from "@/components/site-pages/SiteLinks";
 import { useRef } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import { SectionHeading, Serif } from "@/components/ui/SectionHeading";
+import {
+  SectionHeading,
+  TwoTone,
+  withCopy,
+  type SectionCopy,
+} from "@/components/ui/SectionHeading";
 import { images } from "@/lib/images";
 
-const experiences = [
+export type Experience = {
+  title: string;
+  note?: string | null;
+  /** Image address; left out, a photograph from the main site is used. */
+  img?: string | null;
+  href?: string | null;
+};
+
+const experiences: Experience[] = [
   {
     title: "Luxury dining",
     note: "Tasting menus & candlelit courtyards",
@@ -53,7 +66,22 @@ const experiences = [
   },
 ];
 
-export function Experiences() {
+const DEFAULTS = {
+  eyebrow: "Curated Itineraries",
+  heading: "Experiences worth",
+  accent: "leaving home for.",
+  intro:
+    "From secluded tea bungalow terraces to candlelit ocean ramparts, explore unforgettable ways to spend your days across the island.",
+  tag: "Private Access",
+  items: experiences,
+};
+
+export function Experiences({
+  content,
+}: {
+  content?: SectionCopy & { tag?: string | null; items?: Experience[] | null };
+}) {
+  const c = withCopy(DEFAULTS, content);
   const scrollRef = useRef<HTMLUListElement>(null);
 
   const scroll = (direction: "left" | "right") => {
@@ -73,13 +101,9 @@ export function Experiences() {
       <Container>
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <SectionHeading
-            eyebrow="Curated Itineraries"
-            title={
-              <>
-                Experiences worth <Serif>leaving home for.</Serif>
-              </>
-            }
-            description="From secluded tea bungalow terraces to candlelit ocean ramparts, explore unforgettable ways to spend your days across the island."
+            eyebrow={c.eyebrow}
+            title={<TwoTone heading={c.heading} accent={c.accent} />}
+            description={c.intro}
           />
 
           {/* Navigation Controls */}
@@ -109,25 +133,25 @@ export function Experiences() {
         aria-label="Featured experiences, scroll horizontally"
         className="no-scrollbar mt-14 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 sm:gap-6 sm:px-8 lg:px-[max(3rem,calc((100vw-1320px)/2+3rem))]"
       >
-        {experiences.map((e, i) => (
+        {c.items.map((e, i) => (
           <li
-            key={e.title}
+            key={`${i}-${e.title}`}
             className={`shrink-0 snap-start ${
               i % 2 === 1
                 ? "w-[75vw] sm:w-[360px] lg:w-[400px]"
                 : "w-[82vw] sm:w-[420px] lg:w-[460px]"
             }`}
           >
-            <Link
-              href={e.href}
+            <SiteLink
+              href={e.href || "/partners"}
               prefetch={false}
               className={`group relative block overflow-hidden rounded-[28px] border border-line bg-surface transition-all duration-700 ease-[var(--ease-luxe)] hover:border-gold/50 hover:shadow-[0_30px_70px_-20px_rgba(0,0,0,0.95),0_0_40px_-10px_rgba(212,175,55,0.22)] ${
                 i % 2 === 1 ? "aspect-[3/4] lg:mt-10" : "aspect-[3/4]"
               }`}
             >
               <Image
-                src={e.img}
-                alt={`${e.title}: ${e.note}`}
+                src={e.img || experiences[i % experiences.length].img!}
+                alt={e.note ? `${e.title}: ${e.note}` : e.title}
                 fill
                 sizes="(min-width:1024px) 460px, 85vw"
                 className="object-cover transition-transform duration-[1200ms] ease-[var(--ease-luxe)] group-hover:scale-[1.08] filter brightness-[0.88] contrast-[1.05]"
@@ -155,12 +179,14 @@ export function Experiences() {
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6 sm:p-7">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-gold">
-                    Private Access
+                    {c.tag}
                   </p>
                   <h3 className="mt-1.5 font-serif text-2xl font-medium tracking-tight text-white sm:text-3xl">
                     {e.title}
                   </h3>
-                  <p className="mt-1.5 text-xs text-foreground/75 sm:text-sm">{e.note}</p>
+                  {e.note && (
+                    <p className="mt-1.5 text-xs text-foreground/75 sm:text-sm">{e.note}</p>
+                  )}
                 </div>
 
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md transition-all duration-500 group-hover:border-gold group-hover:bg-gold group-hover:text-black group-hover:scale-105">
@@ -177,7 +203,7 @@ export function Experiences() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-gold/10 transition-colors duration-500 group-hover:ring-gold/30"
               />
-            </Link>
+            </SiteLink>
           </li>
         ))}
       </ul>

@@ -34,6 +34,7 @@ Route::prefix('public')->middleware(RouteGroups::PUBLIC)->group(function (): voi
 });
 
 Route::middleware(RouteGroups::CUSTOMER)->group(function (): void {
+    Route::get('me/organizations', [MyOrganizationController::class, 'index'])->name('customer.organizations.index');
     foreach (['organization' => 'customer.organization', 'programme' => 'customer.programme'] as $path => $name) {
         Route::get("me/{$path}", [MyOrganizationController::class, 'show'])->name("{$name}.show");
         Route::get("me/{$path}/partners", [MyOrganizationController::class, 'partners'])->name("{$name}.partners");
