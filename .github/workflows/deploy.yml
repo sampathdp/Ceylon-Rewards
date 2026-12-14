@@ -170,10 +170,9 @@ jobs:
           case "${REMOTE_APP_DIR%/}/" in "${REMOTE_WEB_DIR%/}/"*)
             echo "::error::REMOTE_APP_DIR ($REMOTE_APP_DIR) is inside REMOTE_WEB_DIR ($REMOTE_WEB_DIR)"; exit 1;; esac
           # A wrong REMOTE_WEB_DIR (or an FTP account that opens inside public_html) shows up as a
-          # missing or empty web root: stop before uploading anything to the wrong place.
-          root=$(lftp -c "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\"; cls -1a ${REMOTE_WEB_DIR}/" 2>/dev/null || true)
-          if ! grep -Eq '(^|/)(index\.html|\.htaccess|backend)/?$' <<< "$root"; then
-            echo "::error::${REMOTE_WEB_DIR} not found over FTP, or it holds no site. Check REMOTE_WEB_DIR and that the FTP account opens at the home folder, not inside public_html."
+          # missing web root: stop before uploading anything to the wrong place. An empty one is fine.
+          if ! lftp -c "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\"; cd ${REMOTE_WEB_DIR}" >/dev/null 2>&1; then
+            echo "::error::${REMOTE_WEB_DIR} not found over FTP. Check REMOTE_WEB_DIR and the folder the FTP account opens in."
             exit 1
           fi
           listing=$(lftp -c "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\"; cls -1a ${REMOTE_WEB_DIR}/${BACKEND_PATH}/" 2>/dev/null || true)
