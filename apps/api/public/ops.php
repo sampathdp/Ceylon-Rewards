@@ -8,6 +8,7 @@
  *
  *   GET  ?action=fix-storage   create the storage/cache folders and the public media link
  *   GET  ?action=reset         clear every Laravel cache (config, routes, views, events)
+ *   GET  ?action=pending       list migration files that have not run yet ("pending" key)
  *   POST ?action=migrate       run the listed migration files: paths=database/migrations/a.php,...
  *   POST ?action=migrate-all   run every pending migration (first install)
  *   POST ?action=seed          run the production-safe ReferenceDataSeeder (roles, permissions, lookups)
@@ -70,6 +71,22 @@ function ops_fix_storage(): array
     return $steps;
 }
 
+/** @return array{command: string, exit: int, output: string, pending: list<string>} */
+function ops_pending_migrations(): array
+{
+    $migrator = app('migrator');
+    $files = $migrator->getMigrationFiles(array_merge([database_path('migrations')], $migrator->paths()));
+    $ran = $migrator->repositoryExists() ? $migrator->getRepository()->getRan() : [];
+    $pending = array_values(array_diff(array_keys($files), $ran));
+
+    return [
+        'command' => 'migrate:pending',
+        'exit' => 0,
+        'output' => $pending === [] ? 'No pending migrations' : count($pending).' pending',
+        'pending' => $pending,
+    ];
+}
+
 /** @return list<string> */
 function ops_migration_paths(string $list): array
 {
@@ -110,6 +127,7 @@ try {
     $steps = match ($action) {
         'fix-storage' => ops_fix_storage(),
         'reset' => [ops_artisan('optimize:clear')],
+        'pending' => [ops_pending_migrations()],
         'migrate' => [ops_artisan('migrate', [
             '--force' => true,
             '--path' => ops_migration_paths((string) ($_POST['paths'] ?? '')),

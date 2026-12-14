@@ -34,12 +34,15 @@ The earlier pipeline uploaded the whole Laravel app into `public_html/backend` b
 
 ## What each deploy does
 
+Each push checks and deploys only what it touched: `apps/api` (API checks, backend upload, migrations), `apps/web`, `packages/` or the root `package.json`/lockfile (web checks, static export upload), `apps/mobile` (Flutter checks, APK). Prettier always runs. A change under `.github/workflows/`, a first or forced push, or a manual run counts as touching everything. The backend uploads all of `vendor/` only when `composer.json`/`composer.lock` changed (or the server has none); otherwise only `vendor/composer` and `vendor/autoload.php`.
+
 1. Runs the full CI: Laravel Pint, Larastan, migrations on an isolated MySQL test database, PHPUnit and Composer audit; web typecheck, ESLint, Vitest, build and production npm audit; Prettier; Flutter format, analyze and tests.
 2. **Backend**: installs production Composer dependencies, uploads the app to `REMOTE_APP_DIR/backend` and `public/` to `REMOTE_WEB_DIR/backend` (with `index.php` and `ops.php` pointed at the app folder), then calls `ops.php` to create the storage folders and the media link and to clear the Laravel caches.
 3. **Migrations**: when the pushed commits add or change files in `apps/api/database/migrations/`, only those files are run through `ops.php?action=migrate`. A failed migration is a warning, not a failed deploy: apply it by hand. Seeders never run on an ordinary push. Additive migrations only: put the API in maintenance mode first for anything that rewrites data.
-4. Checks `https://SITE/backend/up` (must answer 200) and `/backend/api/v1/health` (warning only).
-5. **Frontend**: builds `apps/web` with `STATIC_EXPORT=1`, checks the `.htaccess`, the admin placeholder pages, the required routes and the sitemap, and uploads the export to `REMOTE_WEB_DIR` (`_next/` with old chunks deleted). Smoke-tests `/`, `/partners/`, `/admin/login/`, `/api/v1/health` and `/backend/up`.
-6. **Android app** (off until the repository variable `ANDROID_RELEASE` is `true` and the signing secrets are set; then only when `apps/mobile` changed, or on a manual run with `build_mobile`): builds a signed release APK against `https://SITE` and publishes it with `latest.json` to `/backend/downloads/mobile/`.
+4. Lists any migrations still pending on production (as a warning). Migrations that an earlier push did not add, for example ones from before this pipeline, never run automatically: take a backup, then dispatch the workflow by hand with `run_pending_migrations` ticked (every pending migration, no seeders).
+5. Checks `https://SITE/backend/up` (must answer 200) and `/backend/api/v1/health` (warning only).
+6. **Frontend**: builds `apps/web` with `STATIC_EXPORT=1`, checks the `.htaccess`, the admin placeholder pages, the required routes and the sitemap, and uploads the export to `REMOTE_WEB_DIR` (`_next/` with old chunks deleted). Smoke-tests `/`, `/partners/`, `/admin/login/`, `/api/v1/health` and `/backend/up`.
+7. **Android app** (off until the repository variable `ANDROID_RELEASE` is `true` and the signing secrets are set; then only when `apps/mobile` changed, or on a manual run with `build_mobile`): builds a signed release APK against `https://SITE` and publishes it with `latest.json` to `/backend/downloads/mobile/`.
 
 ### First install
 
@@ -47,7 +50,7 @@ Dispatch the workflow by hand with `first_install` ticked. It runs every migrati
 
 ### `ops.php`
 
-`https://SITE/backend/ops.php` answers only requests whose `X-Ops-Token` header equals `OPS_TOKEN` in the server `.env`. With `OPS_TOKEN` empty or shorter than 32 characters it answers 404 to everyone. Actions: `fix-storage`, `reset` (GET); `migrate`, `migrate-all`, `seed`, `create-admin` (POST). Rotate `OPS_TOKEN` in the `.env` and the GitHub secret together if it may have leaked.
+`https://SITE/backend/ops.php` answers only requests whose `X-Ops-Token` header equals `OPS_TOKEN` in the server `.env`. With `OPS_TOKEN` empty or shorter than 32 characters it answers 404 to everyone. Actions: `fix-storage`, `reset`, `pending` (GET); `migrate`, `migrate-all`, `seed`, `create-admin` (POST). Rotate `OPS_TOKEN` in the `.env` and the GitHub secret together if it may have leaked.
 
 ## After releasing
 

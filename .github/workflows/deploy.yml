@@ -44,6 +44,10 @@ on:
         description: "First install: also create this Super Admin (the one-time password is printed once in the log)"
         type: string
         default: ""
+      run_pending_migrations:
+        description: "Run EVERY pending migration (no seeders). Take a database backup first."
+        type: boolean
+        default: false
       build_mobile:
         description: "Build and publish the Android app even if apps/mobile did not change"
         type: boolean
@@ -64,16 +68,63 @@ env:
   BACKEND_PATH: backend
 
 jobs:
-  # Test gate: the full CI (API tests on MySQL, web typecheck/lint/tests/build, Prettier, Flutter).
-  # Nothing is deployed unless every check passes.
+  # Which parts this push touched. Only those are checked and deployed: a web-only push skips the
+  # API tests and the backend upload, an API-only push skips the web build. A change to the
+  # workflows, a first or forced push, or a manual run counts as touching everything.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+      web: ${{ steps.diff.outputs.web }}
+      mobile: ${{ steps.diff.outputs.mobile }}
+      vendor: ${{ steps.diff.outputs.vendor }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compare the pushed commit range
+        id: diff
+        run: |
+          all() { for k in api web mobile vendor; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; }
+          if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
+            echo "Manual run: everything"; all
+            [ '${{ inputs.build_mobile }}' = 'true' ] || echo "mobile=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BEFORE='${{ github.event.before }}'
+          SHA='${{ github.sha }}'
+          if [ -z "$BEFORE" ] || ! git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null 2>&1; then
+            echo "No usable previous commit (first or forced push): everything"; all; exit 0
+          fi
+          files=$(git diff --name-only "$BEFORE" "$SHA")
+          echo "Changed in $BEFORE..$SHA:"; echo "${files:-<none>}"
+          if grep -q '^\.github/workflows/' <<< "$files"; then echo "Workflows changed: everything"; all; exit 0; fi
+          has() { grep -Eq "$1" <<< "$files" && echo true || echo false; }
+          {
+            echo "api=$(has '^apps/api/')"
+            echo "web=$(has '^(apps/web/|packages/|package(-lock)?\.json$)')"
+            echo "mobile=$(has '^apps/mobile/')"
+            echo "vendor=$(has '^apps/api/composer\.(json|lock)$')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  # Test gate: CI for the parts this push touched (API tests on MySQL, web typecheck/lint/tests/
+  # build, Flutter), plus Prettier always. Nothing is deployed unless every check that ran passes.
   checks:
     name: Checks
+    needs: changes
     uses: ./.github/workflows/ci.yml
+    with:
+      api: ${{ needs.changes.outputs.api == 'true' }}
+      web: ${{ needs.changes.outputs.web == 'true' }}
+      mobile: ${{ needs.changes.outputs.mobile == 'true' }}
 
   deploy-backend:
     name: Build & Deploy Backend (Laravel)
     runs-on: ubuntu-latest
-    needs: checks
+    needs: [changes, checks]
+    if: needs.changes.outputs.api == 'true'
     timeout-minutes: 30
     steps:
       # fetch-depth: 0 so the "new migrations" step below can diff the pushed commit range.
@@ -190,16 +241,30 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          VENDOR_CHANGED: ${{ needs.changes.outputs.vendor }}
         run: |
           app="${REMOTE_APP_DIR}/backend"
+          open="open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\""
+          # vendor/ is most of the upload. Send it whole only when composer.json/lock changed or the
+          # server has none yet; otherwise send just vendor/composer and vendor/autoload.php, which
+          # carry the optimized class map for the app's own classes.
+          if [ "$VENDOR_CHANGED" = "true" ] || ! lftp -c "$open; cls $app/vendor/laravel/" >/dev/null 2>&1; then
+            echo "Uploading all of vendor/"
+            mirror="mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.env*' ./deploy/laravel $app;"
+          else
+            echo "composer.lock unchanged: uploading only vendor/composer and vendor/autoload.php"
+            mirror="mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.env*' --exclude '^vendor/' ./deploy/laravel $app;
+            mirror -R --parallel=8 --no-perms ./deploy/laravel/vendor/composer $app/vendor/composer;
+            put -O $app/vendor ./deploy/laravel/vendor/autoload.php;"
+          fi
           lftp -c "
-            open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER\";
+            $open;
             mkdir -p -f $app/storage/framework/cache/data;
             mkdir -p -f $app/storage/framework/sessions;
             mkdir -p -f $app/storage/framework/views;
             mkdir -p -f $app/storage/logs;
             mkdir -p -f $app/bootstrap/cache;
-            mirror -R --parallel=8 --only-newer --no-perms --exclude-glob '.env*' ./deploy/laravel $app;
+            $mirror
             bye;
           "
 
@@ -283,7 +348,7 @@ jobs:
       # Runs ONLY when this push added migration files. Never fails the deploy: a migration
       # error is surfaced as a warning and applied by hand later. Seeds are never triggered.
       - name: Run new database migrations
-        if: steps.newmigs.outputs.has == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.first_install)
+        if: steps.newmigs.outputs.has == 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.first_install || inputs.run_pending_migrations))
         continue-on-error: true
         env:
           OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
@@ -303,6 +368,35 @@ jobs:
           fi
           echo "migrations applied OK"
 
+      # Manual run with run_pending_migrations ticked: catch up a database that missed migrations
+      # (for example ones added before this pipeline existed). Fails the deploy on error.
+      - name: Run all pending migrations
+        if: github.event_name == 'workflow_dispatch' && inputs.run_pending_migrations && !inputs.first_install
+        env:
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+        run: |
+          out=$(curl -sS -w $'\n%{http_code}' -X POST -H "X-Ops-Token: $OPS_TOKEN" "$SITE_URL/$BACKEND_PATH/ops.php?action=migrate-all")
+          code=$(printf '%s' "$out" | tail -n1); json=$(printf '%s' "$out" | sed '$d')
+          echo "$json"
+          if [ "$code" != "200" ] || printf '%s' "$json" | jq -e 'has("error")' >/dev/null 2>&1; then
+            echo "::error::pending migrations failed (HTTP $code)"; exit 1
+          fi
+
+      # Migrations this push did not add are never run automatically: list any that are still
+      # pending so a missed one is visible instead of surfacing later as API 500 errors.
+      - name: Report pending migrations
+        env:
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+        run: |
+          json=$(curl -sS -H "X-Ops-Token: $OPS_TOKEN" "$SITE_URL/$BACKEND_PATH/ops.php?action=pending")
+          pending=$(printf '%s' "$json" | jq -r '.steps[0].pending[]?' 2>/dev/null || true)
+          if [ -n "$pending" ]; then
+            echo "Pending migrations:"; echo "$pending"
+            echo "::warning::$(echo "$pending" | wc -l) migration(s) have not run on production. Take a backup, then run this workflow by hand with run_pending_migrations ticked."
+          else
+            echo "No pending migrations"
+          fi
+
       - name: Health check
         run: |
           code=$(curl -sS -o /dev/null -w '%{http_code}' "$SITE_URL/$BACKEND_PATH/up")
@@ -316,8 +410,12 @@ jobs:
     name: Build & Deploy Frontend (static export)
     runs-on: ubuntu-latest
     # After the backend: the build reads partners and categories from the live API, and the two
-    # jobs never open concurrent FTP sessions against the same hosting account.
-    needs: deploy-backend
+    # jobs never open concurrent FTP sessions against the same hosting account. Runs when the web
+    # changed, whether the backend was deployed in this run or skipped (no API changes).
+    needs: [changes, checks, deploy-backend]
+    if: >-
+      !cancelled() && needs.checks.result == 'success' && needs.changes.outputs.web == 'true' &&
+      (needs.deploy-backend.result == 'success' || needs.deploy-backend.result == 'skipped')
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -415,33 +513,20 @@ jobs:
   build-mobile:
     name: Build Android app
     # Off until the repository variable ANDROID_RELEASE is set to true (and the signing secrets exist).
-    if: vars.ANDROID_RELEASE == 'true'
+    if: vars.ANDROID_RELEASE == 'true' && needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
-    needs: checks
+    needs: [changes, checks]
     timeout-minutes: 30
     outputs:
       built: ${{ steps.changes.outputs.build }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Detect mobile app changes
+      # The changes job already decided this job should run (apps/mobile changed, or a manual run
+      # with build_mobile ticked).
+      - name: Mark the app as built
         id: changes
-        run: |
-          if [ '${{ github.event_name }}' = 'workflow_dispatch' ] && [ '${{ inputs.build_mobile }}' = 'true' ]; then
-            echo "Manual run with build_mobile ticked"; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          BEFORE='${{ github.event.before }}'
-          SHA='${{ github.sha }}'
-          if [ -z "$BEFORE" ] || ! git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null 2>&1; then
-            BEFORE="$(git rev-parse -q --verify "$SHA^" || echo "$SHA")"
-          fi
-          if git diff --quiet "$BEFORE" "$SHA" -- apps/mobile/; then
-            echo "apps/mobile unchanged in $BEFORE..$SHA - skipping the app build"; echo "build=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "apps/mobile changed in $BEFORE..$SHA"; echo "build=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "build=true" >> "$GITHUB_OUTPUT"
 
       # Every published APK must carry the same signature, or phones refuse to update over the
       # installed version. So never fall back to the debug key here.
@@ -540,7 +625,9 @@ jobs:
     name: Publish Android app
     runs-on: ubuntu-latest
     needs: [build-mobile, deploy-backend, deploy-frontend]
-    if: always() && needs.build-mobile.result == 'success' && needs.build-mobile.outputs.built == 'true' && needs.deploy-backend.result == 'success'
+    if: >-
+      !cancelled() && needs.build-mobile.result == 'success' && needs.build-mobile.outputs.built == 'true' &&
+      (needs.deploy-backend.result == 'success' || needs.deploy-backend.result == 'skipped')
     steps:
       - uses: actions/download-artifact@v4
         with:
