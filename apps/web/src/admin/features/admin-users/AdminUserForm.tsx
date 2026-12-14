@@ -31,38 +31,38 @@ export function AdminUserForm({ roles }: { roles: RoleRow[] }) {
       }
     >
       <FormSection title="Profile">
-      <Field
-        label="Display name"
-        name="display_name"
-        required
-        maxLength={150}
-        error={err("display_name")}
-      />
-      <Field
-        label="Job title (optional)"
-        name="job_title"
-        maxLength={100}
-        error={err("job_title")}
-      />
+        <Field
+          label="Display name"
+          name="display_name"
+          required
+          maxLength={150}
+          error={err("display_name")}
+        />
+        <Field
+          label="Job title (optional)"
+          name="job_title"
+          maxLength={100}
+          error={err("job_title")}
+        />
       </FormSection>
       <FormSection title="Sign-in">
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        required
-        autoComplete="off"
-        error={err("email")}
-      />
-      <Field
-        label="Temporary password"
-        name="password"
-        type="password"
-        required
-        autoComplete="new-password"
-        hint="At least 8 characters. Share it securely and ask them to change it after signing in."
-        error={err("password")}
-      />
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          required
+          autoComplete="off"
+          error={err("email")}
+        />
+        <Field
+          label="Temporary password"
+          name="password"
+          type="password"
+          required
+          autoComplete="new-password"
+          hint="At least 8 characters. Share it securely and ask them to change it after signing in."
+          error={err("password")}
+        />
       </FormSection>
       <FormSection title="Roles" sub="Pick 1 to 5. Each role adds what it allows.">
         <Full>

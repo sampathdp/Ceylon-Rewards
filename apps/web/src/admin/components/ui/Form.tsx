@@ -12,7 +12,15 @@ const alertTones: Record<Tone, { fg: string; bg: string; Icon: typeof Info }> = 
 };
 
 /** Inline banner for errors, confirmations and warnings. */
-export function Alert({ tone = "bad", children, className = "" }: { tone?: Tone; children: ReactNode; className?: string }) {
+export function Alert({
+  tone = "bad",
+  children,
+  className = "",
+}: {
+  tone?: Tone;
+  children: ReactNode;
+  className?: string;
+}) {
   const t = alertTones[tone];
   return (
     <div
@@ -39,7 +47,14 @@ type FormCardProps = Omit<React.FormHTMLAttributes<HTMLFormElement>, "action"> &
 const widths = { sm: "max-w-md", md: "max-w-2xl", lg: "max-w-4xl" };
 
 /** A form as one card: optional banner, sections separated by rules, footer bar with the actions. */
-export function FormCard({ footer, banner, width = "md", className = "", children, ...rest }: FormCardProps) {
+export function FormCard({
+  footer,
+  banner,
+  width = "md",
+  className = "",
+  children,
+  ...rest
+}: FormCardProps) {
   return (
     <form
       {...rest}
@@ -72,7 +87,9 @@ export function FormSection({
     <section className="px-5 py-5">
       {title && (
         <header className="mb-4">
-          <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ac-bright)]">{title}</h2>
+          <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ac-bright)]">
+            {title}
+          </h2>
           {sub && <p className="mt-1 text-[12px] text-[var(--tx-2)]">{sub}</p>}
         </header>
       )}
@@ -108,7 +125,15 @@ type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
   hint?: ReactNode;
 };
 
-export function SelectField({ label, error, hint, id, className = "", children, ...rest }: SelectProps) {
+export function SelectField({
+  label,
+  error,
+  hint,
+  id,
+  className = "",
+  children,
+  ...rest
+}: SelectProps) {
   const generated = useId();
   const fieldId = id ?? generated;
   return (
@@ -148,7 +173,15 @@ type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
   hint?: ReactNode;
 };
 
-export function TextareaField({ label, error, hint, id, className = "", rows = 4, ...rest }: TextareaProps) {
+export function TextareaField({
+  label,
+  error,
+  hint,
+  id,
+  className = "",
+  rows = 4,
+  ...rest
+}: TextareaProps) {
   const generated = useId();
   const fieldId = id ?? generated;
   return (
@@ -183,10 +216,17 @@ export function CheckField({ label, description, id, className = "", ...rest }: 
       htmlFor={fieldId}
       className={`flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--line)] bg-[var(--bg-3)] px-3 py-2.5 text-[13px] transition-colors hover:border-[var(--ac-line)] has-[:checked]:border-[var(--ac-line)] has-[:checked]:bg-[var(--ac-dim)] ${className}`}
     >
-      <input {...rest} id={fieldId} type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--ac)]" />
+      <input
+        {...rest}
+        id={fieldId}
+        type="checkbox"
+        className="mt-0.5 size-4 shrink-0 accent-[var(--ac)]"
+      />
       <span className="min-w-0">
         <span className="font-medium text-[var(--tx-0)]">{label}</span>
-        {description && <span className="mt-0.5 block text-xs text-[var(--tx-2)]">{description}</span>}
+        {description && (
+          <span className="mt-0.5 block text-xs text-[var(--tx-2)]">{description}</span>
+        )}
       </span>
     </label>
   );

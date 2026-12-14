@@ -50,35 +50,38 @@ export function PartnersView() {
       />
       <QueryBoundary query={result}>
         {(page) => (
-            <DataTable
-              rows={page.data}
-              rowKey={(p) => p.id}
-              empty="No partners match these filters."
-              footer={<Pagination meta={page.meta} basePath="/partners" params={filters} />}
-              columns={[
-                {
-                  header: "Partner",
-                  cell: (p) => (
-                    <Link href={`/partners/${p.id}`} prefetch={false} className={rowLink}>
-                      {p.business_name}
-                      <span className={subLine}>/{p.slug}</span>
-                    </Link>
+          <DataTable
+            rows={page.data}
+            rowKey={(p) => p.id}
+            empty="No partners match these filters."
+            footer={<Pagination meta={page.meta} basePath="/partners" params={filters} />}
+            columns={[
+              {
+                header: "Partner",
+                cell: (p) => (
+                  <Link href={`/partners/${p.id}`} prefetch={false} className={rowLink}>
+                    {p.business_name}
+                    <span className={subLine}>/{p.slug}</span>
+                  </Link>
+                ),
+              },
+              { header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
+              {
+                header: "Featured",
+                cell: (p) =>
+                  p.is_featured ? (
+                    <Star
+                      className="size-4 fill-[var(--ac)] text-[var(--ac)]"
+                      aria-label="Featured"
+                    />
+                  ) : (
+                    <span className="text-[var(--tx-3)]">—</span>
                   ),
-                },
-                { header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
-                {
-                  header: "Featured",
-                  cell: (p) =>
-                    p.is_featured ? (
-                      <Star className="size-4 fill-[var(--ac)] text-[var(--ac)]" aria-label="Featured" />
-                    ) : (
-                      <span className="text-[var(--tx-3)]">—</span>
-                    ),
-                },
-                { header: "Offers", align: "right", cell: (p) => p.offers_count ?? "-" },
-                { header: "Updated", cell: (p) => formatDateTime(p.updated_at) },
-              ]}
-            />
+              },
+              { header: "Offers", align: "right", cell: (p) => p.offers_count ?? "-" },
+              { header: "Updated", cell: (p) => formatDateTime(p.updated_at) },
+            ]}
+          />
         )}
       </QueryBoundary>
     </section>

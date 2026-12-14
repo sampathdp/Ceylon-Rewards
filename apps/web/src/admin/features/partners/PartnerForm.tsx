@@ -4,7 +4,15 @@ import { useActionState } from "react";
 import { Save } from "lucide-react";
 import { Button } from "@/admin/components/ui/Button";
 import { Field } from "@/admin/components/ui/Field";
-import { Alert, CheckField, FormCard, FormSection, Full, GroupError, TextareaField } from "@/admin/components/ui/Form";
+import {
+  Alert,
+  CheckField,
+  FormCard,
+  FormSection,
+  Full,
+  GroupError,
+  TextareaField,
+} from "@/admin/components/ui/Form";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import type { Category, PartnerRow } from "./types";
 
@@ -92,7 +100,13 @@ export function PartnerForm({ categories, partner, action, submitLabel }: Props)
 
       <FormSection title="Categories" sub="Choose up to 5.">
         {categories.map((c) => (
-          <CheckField key={c.id} name="category_ids" value={c.id} defaultChecked={selected.has(c.id)} label={c.name} />
+          <CheckField
+            key={c.id}
+            name="category_ids"
+            value={c.id}
+            defaultChecked={selected.has(c.id)}
+            label={c.name}
+          />
         ))}
         <Full>
           <GroupError>{err("category_ids") ?? err("category_ids.0")}</GroupError>

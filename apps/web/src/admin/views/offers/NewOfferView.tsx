@@ -26,8 +26,14 @@ export function NewOfferView() {
         description="New offers start as drafts. Publish them from the offer page."
       />
       {waiting ? (
-        <div className="flex flex-col items-center gap-3 py-12 text-[13px] text-[var(--tx-2)]" aria-live="polite">
-          <span className="size-7 animate-spin rounded-full border-[3px] border-[var(--line)] border-t-[var(--ac)]" aria-hidden />
+        <div
+          className="flex flex-col items-center gap-3 py-12 text-[13px] text-[var(--tx-2)]"
+          aria-live="polite"
+        >
+          <span
+            className="size-7 animate-spin rounded-full border-[3px] border-[var(--line)] border-t-[var(--ac)]"
+            aria-hidden
+          />
           Loading…
         </div>
       ) : (

@@ -51,51 +51,49 @@ export function MembershipsView() {
       />
       <QueryBoundary query={result}>
         {(page) => (
-            <DataTable
-              rows={page.data}
-              rowKey={(m) => m.id}
-              empty="No memberships match these filters."
-              footer={<Pagination meta={page.meta} basePath="/memberships" params={filters} />}
-              columns={[
-                {
-                  header: "Membership",
-                  cell: (m) => (
-                    <Link
-                      href={`/memberships/${m.id}`}
-                      prefetch={false}
-                      className={`num ${rowLink}`}
-                    >
-                      {m.membership_number}
-                    </Link>
-                  ),
-                },
-                {
-                  header: "Customer",
-                  cell: (m) =>
-                    m.customer ? (
-                      <span>
-                        <span className="font-medium text-[var(--tx-0)]">{m.customer.name ?? m.customer.email}</span>
-                        <span className={subLine}>{m.customer.email}</span>
+          <DataTable
+            rows={page.data}
+            rowKey={(m) => m.id}
+            empty="No memberships match these filters."
+            footer={<Pagination meta={page.meta} basePath="/memberships" params={filters} />}
+            columns={[
+              {
+                header: "Membership",
+                cell: (m) => (
+                  <Link href={`/memberships/${m.id}`} prefetch={false} className={`num ${rowLink}`}>
+                    {m.membership_number}
+                  </Link>
+                ),
+              },
+              {
+                header: "Customer",
+                cell: (m) =>
+                  m.customer ? (
+                    <span>
+                      <span className="font-medium text-[var(--tx-0)]">
+                        {m.customer.name ?? m.customer.email}
                       </span>
-                    ) : (
-                      "-"
-                    ),
-                },
-                { header: "Plan", cell: (m) => m.plan?.name ?? "-" },
-                {
-                  header: "Card",
-                  cell: (m) =>
-                    m.card_number ? (
-                      <span className="num">{m.card_number}</span>
-                    ) : (
-                      <span className="text-[var(--tx-3)]">None</span>
-                    ),
-                },
-                { header: "Status", cell: (m) => <StatusBadge status={m.status} /> },
-                { header: "Starts", cell: (m) => formatDateTime(m.starts_at) },
-                { header: "Expires", cell: (m) => formatDateTime(m.expires_at) },
-              ]}
-            />
+                      <span className={subLine}>{m.customer.email}</span>
+                    </span>
+                  ) : (
+                    "-"
+                  ),
+              },
+              { header: "Plan", cell: (m) => m.plan?.name ?? "-" },
+              {
+                header: "Card",
+                cell: (m) =>
+                  m.card_number ? (
+                    <span className="num">{m.card_number}</span>
+                  ) : (
+                    <span className="text-[var(--tx-3)]">None</span>
+                  ),
+              },
+              { header: "Status", cell: (m) => <StatusBadge status={m.status} /> },
+              { header: "Starts", cell: (m) => formatDateTime(m.starts_at) },
+              { header: "Expires", cell: (m) => formatDateTime(m.expires_at) },
+            ]}
+          />
         )}
       </QueryBoundary>
     </section>

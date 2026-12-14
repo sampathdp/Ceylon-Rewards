@@ -37,7 +37,9 @@ export function CardActions({ cardId, status, canAssign, canBlock }: Props) {
   const [open, setOpen] = useState<CardActionName | null>(null);
 
   if (entries.length === 0) {
-    return <p className="text-[12.5px] text-[var(--tx-2)]">No actions available for a {status} card.</p>;
+    return (
+      <p className="text-[12.5px] text-[var(--tx-2)]">No actions available for a {status} card.</p>
+    );
   }
 
   const current = entries.find((entry) => entry.action === open);

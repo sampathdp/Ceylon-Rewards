@@ -28,7 +28,9 @@ export function CardsView() {
   const filters = { status: params.status, kind: params.kind, batch: params.batch, q: params.q };
 
   const summaryQuery = useAdminQuery<{ data: CardSummary }>("/admin/cards/summary");
-  const listQuery = useAdminQuery<Page<CardRow>>(`/admin/cards${query({ ...filters, page: params.page })}`);
+  const listQuery = useAdminQuery<Page<CardRow>>(
+    `/admin/cards${query({ ...filters, page: params.page })}`,
+  );
   const summary = summaryQuery.data?.data;
 
   return (
@@ -78,8 +80,12 @@ export function CardsView() {
                 cell: (card) =>
                   card.membership ? (
                     <span>
-                      <span className="num text-[var(--tx-0)]">{card.membership.membership_number}</span>
-                      {card.membership.member_name && <span className={subLine}>{card.membership.member_name}</span>}
+                      <span className="num text-[var(--tx-0)]">
+                        {card.membership.membership_number}
+                      </span>
+                      {card.membership.member_name && (
+                        <span className={subLine}>{card.membership.member_name}</span>
+                      )}
                     </span>
                   ) : (
                     <span className="text-[var(--tx-3)]">—</span>
@@ -88,7 +94,11 @@ export function CardsView() {
               {
                 header: "Batch",
                 cell: (card) =>
-                  card.batch ? <span className="num">{card.batch.batch_code}</span> : <span className="text-[var(--tx-3)]">—</span>,
+                  card.batch ? (
+                    <span className="num">{card.batch.batch_code}</span>
+                  ) : (
+                    <span className="text-[var(--tx-3)]">—</span>
+                  ),
               },
               { header: "Issued", cell: (card) => formatDateTime(card.issued_at) },
             ]}

@@ -20,7 +20,9 @@ export function QueryBoundary<T>({ query, children, notFound }: Props<T>) {
   if (query.notFound) {
     return (
       <div className="flex flex-col items-center gap-3 py-14 text-center text-[13px] text-[var(--tx-2)]">
-        <p className="text-base font-semibold text-[var(--tx-0)]">{notFound ?? "This item does not exist."}</p>
+        <p className="text-base font-semibold text-[var(--tx-0)]">
+          {notFound ?? "This item does not exist."}
+        </p>
         <Link
           href="/"
           className="rounded-lg border border-[var(--line)] bg-[var(--bg-2)] px-3.5 py-2 text-[13px] font-semibold text-[var(--tx-0)] hover:bg-[var(--bg-3)]"

@@ -34,30 +34,30 @@ export function ChangePasswordForm() {
       }
     >
       <FormSection title="Password" cols={1}>
-      <Field
-        label="Current password"
-        name="current_password"
-        type="password"
-        required
-        autoComplete="current-password"
-        error={err("current_password")}
-      />
-      <Field
-        label="New password"
-        name="password"
-        type="password"
-        required
-        autoComplete="new-password"
-        error={err("password")}
-      />
-      <Field
-        label="Repeat new password"
-        name="password_confirmation"
-        type="password"
-        required
-        autoComplete="new-password"
-        error={err("password_confirmation")}
-      />
+        <Field
+          label="Current password"
+          name="current_password"
+          type="password"
+          required
+          autoComplete="current-password"
+          error={err("current_password")}
+        />
+        <Field
+          label="New password"
+          name="password"
+          type="password"
+          required
+          autoComplete="new-password"
+          error={err("password")}
+        />
+        <Field
+          label="Repeat new password"
+          name="password_confirmation"
+          type="password"
+          required
+          autoComplete="new-password"
+          error={err("password_confirmation")}
+        />
       </FormSection>
     </FormCard>
   );

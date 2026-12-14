@@ -596,7 +596,12 @@ function FlatCard({
       className={`absolute inset-0 overflow-hidden rounded-[22px] bg-black shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)] [backface-visibility:hidden] ${back ? "[transform:rotateY(180deg)]" : ""}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- artwork from any image host */}
-      <img src={src} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl" />
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl"
+      />
       {/* eslint-disable-next-line @next/next/no-img-element -- artwork from any image host */}
       <img src={src} alt={alt} className="relative size-full object-contain" />
     </div>

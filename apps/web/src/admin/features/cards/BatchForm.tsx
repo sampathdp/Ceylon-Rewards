@@ -59,7 +59,9 @@ export function BatchForm({ maxQuantity, organizations, defaultOrganization }: P
               {batch.generated_count.toLocaleString("en-LK")} cards
             </h2>
             {batch.organization && (
-              <p className="text-[13px] text-[var(--tx-2)]">For members of {batch.organization.name}</p>
+              <p className="text-[13px] text-[var(--tx-2)]">
+                For members of {batch.organization.name}
+              </p>
             )}
           </div>
         </div>
@@ -110,52 +112,58 @@ export function BatchForm({ maxQuantity, organizations, defaultOrganization }: P
       }
     >
       <FormSection title="Production run">
-      <Full>
-        {organizations.length > 0 ? (
-          <SelectField
-            label="Organization"
-            name="organization"
-            defaultValue={defaultOrganization ?? organizations.find((o) => o.is_platform)?.id ?? organizations[0]?.id}
-            required
-            hint="Cards carry this organization's prefix and are only given to its members."
-            error={state.fieldErrors?.organization?.[0]}
-          >
-            {organizations.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-                {o.is_platform ? " (platform)" : ""}
-              </option>
-            ))}
-          </SelectField>
-        ) : (
-          <p className="text-[13px] text-[var(--tx-2)]">Cards are made for the platform organization.</p>
-        )}
-      </Full>
-      <Field
-        label="Quantity"
-        name="quantity"
-        type="number"
-        min={1}
-        max={maxQuantity}
-        defaultValue={100}
-        required
-        hint={`Up to ${maxQuantity} cards per batch. All are created together or not at all.`}
-        error={state.fieldErrors?.quantity?.[0]}
-      />
-      <Field
-        label="Manufacturer (optional)"
-        name="manufacturer"
-        maxLength={120}
-        error={state.fieldErrors?.manufacturer?.[0]}
-      />
-      <Full>
-      <Field
-        label="Notes (optional)"
-        name="notes"
-        maxLength={1000}
-        error={state.fieldErrors?.notes?.[0]}
-      />
-      </Full>
+        <Full>
+          {organizations.length > 0 ? (
+            <SelectField
+              label="Organization"
+              name="organization"
+              defaultValue={
+                defaultOrganization ??
+                organizations.find((o) => o.is_platform)?.id ??
+                organizations[0]?.id
+              }
+              required
+              hint="Cards carry this organization's prefix and are only given to its members."
+              error={state.fieldErrors?.organization?.[0]}
+            >
+              {organizations.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                  {o.is_platform ? " (platform)" : ""}
+                </option>
+              ))}
+            </SelectField>
+          ) : (
+            <p className="text-[13px] text-[var(--tx-2)]">
+              Cards are made for the platform organization.
+            </p>
+          )}
+        </Full>
+        <Field
+          label="Quantity"
+          name="quantity"
+          type="number"
+          min={1}
+          max={maxQuantity}
+          defaultValue={100}
+          required
+          hint={`Up to ${maxQuantity} cards per batch. All are created together or not at all.`}
+          error={state.fieldErrors?.quantity?.[0]}
+        />
+        <Field
+          label="Manufacturer (optional)"
+          name="manufacturer"
+          maxLength={120}
+          error={state.fieldErrors?.manufacturer?.[0]}
+        />
+        <Full>
+          <Field
+            label="Notes (optional)"
+            name="notes"
+            maxLength={1000}
+            error={state.fieldErrors?.notes?.[0]}
+          />
+        </Full>
       </FormSection>
     </FormCard>
   );

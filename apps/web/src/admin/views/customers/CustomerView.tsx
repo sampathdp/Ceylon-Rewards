@@ -53,7 +53,8 @@ function CustomerDetail({ id, customer }: { id: string; customer: CustomerRow })
     }
   }
 
-  const name = [customer.first_name, customer.last_name].filter(Boolean).join(" ") || customer.email;
+  const name =
+    [customer.first_name, customer.last_name].filter(Boolean).join(" ") || customer.email;
 
   return (
     <section>
@@ -68,7 +69,11 @@ function CustomerDetail({ id, customer }: { id: string; customer: CustomerRow })
         }
         actions={
           <>
-            <LinkButton href={`/memberships?q=${encodeURIComponent(customer.email)}`} prefetch={false} variant="secondary">
+            <LinkButton
+              href={`/memberships?q=${encodeURIComponent(customer.email)}`}
+              prefetch={false}
+              variant="secondary"
+            >
               <BadgeCheck className="size-4" aria-hidden />
               Memberships
             </LinkButton>
@@ -87,8 +92,16 @@ function CustomerDetail({ id, customer }: { id: string; customer: CustomerRow })
           <StatStrip
             items={[
               { label: "Status", value: <StatusBadge status={customer.status} /> },
-              { label: "Last sign-in", value: <span className="text-[14px]">{formatDateTime(customer.last_login_at)}</span> },
-              { label: "Joined", value: <span className="text-[14px]">{formatDateTime(customer.created_at)}</span> },
+              {
+                label: "Last sign-in",
+                value: (
+                  <span className="text-[14px]">{formatDateTime(customer.last_login_at)}</span>
+                ),
+              },
+              {
+                label: "Joined",
+                value: <span className="text-[14px]">{formatDateTime(customer.created_at)}</span>,
+              },
             ]}
           />
           <div className="border-t border-[var(--line)] pt-5">
@@ -106,14 +119,24 @@ function CustomerDetail({ id, customer }: { id: string; customer: CustomerRow })
                         <StatusBadge status="not verified" tone="warn" />
                       ),
                     ],
-                    ["Phone", <span key="p" className="num">{customer.phone ?? "—"}</span>],
+                    [
+                      "Phone",
+                      <span key="p" className="num">
+                        {customer.phone ?? "—"}
+                      </span>,
+                    ],
                   ],
                 },
                 {
                   title: "Preferences",
                   items: [
                     ["Marketing emails", customer.marketing_opt_in ? "Opted in" : "Opted out"],
-                    ["Customer ID", <code key="i" className="num text-xs">{customer.id}</code>],
+                    [
+                      "Customer ID",
+                      <code key="i" className="num text-xs">
+                        {customer.id}
+                      </code>,
+                    ],
                   ],
                 },
               ]}

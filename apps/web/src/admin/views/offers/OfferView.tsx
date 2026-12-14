@@ -86,10 +86,16 @@ export function OfferView() {
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0 lg:order-1">
                 {canUpdate ? (
-                  <OfferForm action={updateOfferAction.bind(null, id)} submitLabel="Save changes" offer={row} />
+                  <OfferForm
+                    action={updateOfferAction.bind(null, id)}
+                    submitLabel="Save changes"
+                    offer={row}
+                  />
                 ) : (
                   <Panel title="Details">
-                    <p className="text-[13px] text-[var(--tx-1)]">{row.description ?? "No description."}</p>
+                    <p className="text-[13px] text-[var(--tx-1)]">
+                      {row.description ?? "No description."}
+                    </p>
                   </Panel>
                 )}
               </div>

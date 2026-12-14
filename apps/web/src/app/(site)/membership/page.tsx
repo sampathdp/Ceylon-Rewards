@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
@@ -110,9 +111,9 @@ export default function MembershipPage() {
         </Button>
         <p className="mt-6 text-sm text-muted">
           Terms apply. View our{" "}
-          <a href="/terms" className="underline underline-offset-4 hover:text-gold-light">
+          <Link href="/terms" className="underline underline-offset-4 hover:text-gold-light">
             Terms of Service
-          </a>
+          </Link>
           .
         </p>
       </Container>

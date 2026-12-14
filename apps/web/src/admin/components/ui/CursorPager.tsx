@@ -25,7 +25,10 @@ export function CursorPager({ meta, basePath, params, cursor }: Props) {
   if (!meta.next_cursor && !meta.prev_cursor && !cursor) return null;
 
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-end gap-2 border-t border-[var(--line)] px-4 py-2.5">
+    <nav
+      aria-label="Pagination"
+      className="flex items-center justify-end gap-2 border-t border-[var(--line)] px-4 py-2.5"
+    >
       {cursor && (
         <Link href={href(basePath, params)} prefetch={false} className={link}>
           Newest

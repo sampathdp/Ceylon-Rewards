@@ -118,8 +118,7 @@ export function OrgSiteView() {
   );
   const isProfile = page === PROFILE_PAGE;
   const content = useApi(
-    () =>
-      valid && !isProfile ? getSitePage(org, page) : Promise.reject(new Error("not a page")),
+    () => (valid && !isProfile ? getSitePage(org, page) : Promise.reject(new Error("not a page"))),
     `site-page:${org}:${page}`,
   );
   const needsMembership =

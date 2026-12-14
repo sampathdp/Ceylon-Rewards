@@ -53,7 +53,11 @@ export function ListFilters({
     <div className="adm-card mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--bg-1)] p-3 shadow-[var(--sh-1)]">
       {statuses.length > 0 && (
         <nav aria-label="Status" className="flex flex-wrap gap-1.5">
-          <Link href={href(basePath, { ...keep, q: current.q })} prefetch={false} className={chip(!current.status)}>
+          <Link
+            href={href(basePath, { ...keep, q: current.q })}
+            prefetch={false}
+            className={chip(!current.status)}
+          >
             All
           </Link>
           {statuses.map((status) => (
@@ -75,7 +79,10 @@ export function ListFilters({
         </nav>
       )}
       {search ? (
-        <form onSubmit={submitFilters(basePath, router.push)} className="flex min-w-0 max-w-lg flex-1 flex-wrap justify-end gap-2">
+        <form
+          onSubmit={submitFilters(basePath, router.push)}
+          className="flex min-w-0 max-w-lg flex-1 flex-wrap justify-end gap-2"
+        >
           {Object.entries({ ...keep, status: current.status }).map(
             ([key, value]) => value && <input key={key} type="hidden" name={key} value={value} />,
           )}
@@ -83,7 +90,10 @@ export function ListFilters({
             Search
           </label>
           <div className="relative min-w-48 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--tx-2)]" aria-hidden />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--tx-2)]"
+              aria-hidden
+            />
             <input
               id="list-search"
               name="q"

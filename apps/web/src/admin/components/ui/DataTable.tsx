@@ -20,7 +20,8 @@ type Props<Row> = {
 };
 
 /** Primary cell link: strong text that turns gold on hover. */
-export const rowLink = "font-semibold text-[var(--tx-0)] transition-colors hover:text-[var(--ac-bright)]";
+export const rowLink =
+  "font-semibold text-[var(--tx-0)] transition-colors hover:text-[var(--ac-bright)]";
 /** Secondary line under a primary cell value. */
 export const subLine = "block text-xs font-normal text-[var(--tx-2)]";
 

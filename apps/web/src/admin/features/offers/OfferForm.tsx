@@ -4,7 +4,14 @@ import { useActionState } from "react";
 import { Save } from "lucide-react";
 import { Button } from "@/admin/components/ui/Button";
 import { Field } from "@/admin/components/ui/Field";
-import { Alert, CheckField, FormCard, FormSection, Full, TextareaField } from "@/admin/components/ui/Form";
+import {
+  Alert,
+  CheckField,
+  FormCard,
+  FormSection,
+  Full,
+  TextareaField,
+} from "@/admin/components/ui/Form";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import { isoToLocal } from "@/admin/lib/format";
 import type { OfferRow } from "./types";
@@ -64,7 +71,13 @@ export function OfferForm({ action, submitLabel, offer, partnerId, partnerName }
           maxLength={150}
           error={err("title")}
         />
-        <Field label="Summary" name="summary" defaultValue={offer?.summary ?? ""} maxLength={300} error={err("summary")} />
+        <Field
+          label="Summary"
+          name="summary"
+          defaultValue={offer?.summary ?? ""}
+          maxLength={300}
+          error={err("summary")}
+        />
         <Full>
           <TextareaField
             label="Description"
@@ -78,7 +91,13 @@ export function OfferForm({ action, submitLabel, offer, partnerId, partnerName }
       </FormSection>
 
       <FormSection title="Call to action">
-        <Field label="Button label" name="cta_label" defaultValue={offer?.cta_label ?? ""} maxLength={60} error={err("cta_label")} />
+        <Field
+          label="Button label"
+          name="cta_label"
+          defaultValue={offer?.cta_label ?? ""}
+          maxLength={60}
+          error={err("cta_label")}
+        />
         <Field
           label="Button link"
           name="cta_url"
@@ -117,7 +136,11 @@ export function OfferForm({ action, submitLabel, offer, partnerId, partnerName }
           error={err("display_order")}
         />
         <div className="self-end">
-          <CheckField name="is_featured" defaultChecked={offer?.is_featured} label="Featured on the public site" />
+          <CheckField
+            name="is_featured"
+            defaultChecked={offer?.is_featured}
+            label="Featured on the public site"
+          />
         </div>
       </FormSection>
     </FormCard>

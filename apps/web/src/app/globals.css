@@ -292,8 +292,7 @@ h6 {
   --color-sky-400: var(--info);
 
   background:
-    radial-gradient(1200px 600px at 80% -10%, var(--body-glow), transparent 60%),
-    var(--bg-0);
+    radial-gradient(1200px 600px at 80% -10%, var(--body-glow), transparent 60%), var(--bg-0);
   color: var(--tx-0);
   font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
@@ -486,7 +485,9 @@ h6 {
   font-weight: 500;
 }
 
-.admin-theme .programme-page :is(input, select, textarea):not([type="checkbox"]):not([type="color"]):not([type="file"]) {
+.admin-theme
+  .programme-page
+  :is(input, select, textarea):not([type="checkbox"]):not([type="color"]):not([type="file"]) {
   border-radius: 0.5rem;
   border: 1px solid var(--border);
   background: var(--background);

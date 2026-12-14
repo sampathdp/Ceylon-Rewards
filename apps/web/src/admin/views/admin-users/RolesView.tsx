@@ -52,11 +52,17 @@ function RolesTable({ roles }: { roles: RoleRow[] }) {
               </tr>
               {permissions.map((permission) => (
                 <tr key={permission} className="transition-colors hover:bg-[var(--bg-2)]">
-                  <th scope="row" className="num border-b border-[var(--line-soft)] px-3.5 py-2 text-left text-xs font-normal text-[var(--tx-1)]">
+                  <th
+                    scope="row"
+                    className="num border-b border-[var(--line-soft)] px-3.5 py-2 text-left text-xs font-normal text-[var(--tx-1)]"
+                  >
                     {permission}
                   </th>
                   {roles.map((role) => (
-                    <td key={role.name} className="border-b border-[var(--line-soft)] px-3 py-2 text-center">
+                    <td
+                      key={role.name}
+                      className="border-b border-[var(--line-soft)] px-3 py-2 text-center"
+                    >
                       {role.permissions.includes(permission) ? (
                         <Check className="mx-auto size-4 text-[var(--ok)]" aria-label="Allowed" />
                       ) : (

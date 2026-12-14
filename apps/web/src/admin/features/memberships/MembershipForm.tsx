@@ -12,7 +12,10 @@ import { CustomerPicker } from "./CustomerPicker";
 type Props = { customerId?: string; plans: { value: string; label: string }[] };
 
 export function MembershipForm({ customerId, plans }: Props) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(createMembershipAction, {});
+  const [state, action, pending] = useActionState<ActionState, FormData>(
+    createMembershipAction,
+    {},
+  );
   const err = (name: string) => state.fieldErrors?.[name]?.[0];
 
   return (

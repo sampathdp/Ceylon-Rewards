@@ -17,12 +17,21 @@ export type CardRow = {
   issued_at: string;
   activated_at: string | null;
   assigned_at: string | null;
-  batch?: { id: string; batch_code: string; organization?: { id: string; name: string } | null } | null;
+  batch?: {
+    id: string;
+    batch_code: string;
+    organization?: { id: string; name: string } | null;
+  } | null;
   membership?: { id: string; membership_number: string; member_name: string | null } | null;
   replaced_by?: string | null;
 };
 
-export type CardBatchOrganization = { id: string; slug: string; name: string; is_platform: boolean };
+export type CardBatchOrganization = {
+  id: string;
+  slug: string;
+  name: string;
+  is_platform: boolean;
+};
 
 export type CardBatch = {
   id: string;

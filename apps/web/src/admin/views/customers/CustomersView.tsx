@@ -32,11 +32,7 @@ export function CustomersView() {
       <PageHeader
         title="Customers"
         description="People who registered on the public site, or were added by staff."
-        actions={
-          can(session, "customers.create") && (
-            <AddMemberButton />
-          )
-        }
+        actions={can(session, "customers.create") && <AddMemberButton />}
       />
       <ListFilters
         basePath="/customers"
@@ -46,27 +42,27 @@ export function CustomersView() {
       />
       <QueryBoundary query={result}>
         {(page) => (
-            <DataTable
-              rows={page.data}
-              rowKey={(c) => c.id}
-              empty="No customers match these filters."
-              footer={<Pagination meta={page.meta} basePath="/customers" params={filters} />}
-              columns={[
-                {
-                  header: "Customer",
-                  cell: (c) => (
-                    <Link href={`/customers/${c.id}`} prefetch={false} className={rowLink}>
-                      {[c.first_name, c.last_name].filter(Boolean).join(" ") || c.email}
-                      <span className={subLine}>{c.email}</span>
-                    </Link>
-                  ),
-                },
-                { header: "Phone", cell: (c) => <span className="num">{c.phone ?? "—"}</span> },
-                { header: "Status", cell: (c) => <StatusBadge status={c.status} /> },
-                { header: "Last sign-in", cell: (c) => formatDateTime(c.last_login_at) },
-                { header: "Joined", cell: (c) => formatDateTime(c.created_at) },
-              ]}
-            />
+          <DataTable
+            rows={page.data}
+            rowKey={(c) => c.id}
+            empty="No customers match these filters."
+            footer={<Pagination meta={page.meta} basePath="/customers" params={filters} />}
+            columns={[
+              {
+                header: "Customer",
+                cell: (c) => (
+                  <Link href={`/customers/${c.id}`} prefetch={false} className={rowLink}>
+                    {[c.first_name, c.last_name].filter(Boolean).join(" ") || c.email}
+                    <span className={subLine}>{c.email}</span>
+                  </Link>
+                ),
+              },
+              { header: "Phone", cell: (c) => <span className="num">{c.phone ?? "—"}</span> },
+              { header: "Status", cell: (c) => <StatusBadge status={c.status} /> },
+              { header: "Last sign-in", cell: (c) => formatDateTime(c.last_login_at) },
+              { header: "Joined", cell: (c) => formatDateTime(c.created_at) },
+            ]}
+          />
         )}
       </QueryBoundary>
     </section>

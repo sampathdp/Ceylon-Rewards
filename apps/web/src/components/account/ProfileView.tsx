@@ -115,18 +115,18 @@ export function ProfileView({ home }: { home?: string } = {}) {
           </h1>
         </Container>
       ) : (
-      <PageHero
-        eyebrow="Your account"
-        title={
-          <>
-            Your <Serif>profile.</Serif>
-          </>
-        }
-        crumbs={[
-          { name: "Account", path: "/account" },
-          { name: "Profile", path: "/account/profile" },
-        ]}
-      />
+        <PageHero
+          eyebrow="Your account"
+          title={
+            <>
+              Your <Serif>profile.</Serif>
+            </>
+          }
+          crumbs={[
+            { name: "Account", path: "/account" },
+            { name: "Profile", path: "/account/profile" },
+          ]}
+        />
       )}
       <Container className={embedded ? "max-w-6xl py-10" : "max-w-6xl py-16"}>
         {!embedded && <AccountNav />}

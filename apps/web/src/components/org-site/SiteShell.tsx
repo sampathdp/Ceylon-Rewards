@@ -200,12 +200,7 @@ export function SiteShell({
               </>
             )}
             {member && (
-              <UserMenu
-                profile={member}
-                tone="org"
-                afterSignOut={home}
-                profileHref={profileHref}
-              />
+              <UserMenu profile={member} tone="org" afterSignOut={home} profileHref={profileHref} />
             )}
           </div>
 

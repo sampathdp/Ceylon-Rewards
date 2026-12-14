@@ -48,15 +48,31 @@ export function CardBatchesView() {
               {
                 header: "Batch",
                 cell: (batch) => (
-                  <Link href={`/cards?batch=${batch.id}`} prefetch={false} className={`num ${rowLink}`}>
+                  <Link
+                    href={`/cards?batch=${batch.id}`}
+                    prefetch={false}
+                    className={`num ${rowLink}`}
+                  >
                     {batch.batch_code}
                     <span className={subLine}>View cards</span>
                   </Link>
                 ),
               },
-              { header: "Organization", cell: (batch) => batch.organization?.name ?? <span className="text-[var(--tx-3)]">—</span> },
-              { header: "Cards", align: "right", cell: (batch) => batch.generated_count.toLocaleString("en-LK") },
-              { header: "Manufacturer", cell: (batch) => batch.manufacturer ?? <span className="text-[var(--tx-3)]">—</span> },
+              {
+                header: "Organization",
+                cell: (batch) =>
+                  batch.organization?.name ?? <span className="text-[var(--tx-3)]">—</span>,
+              },
+              {
+                header: "Cards",
+                align: "right",
+                cell: (batch) => batch.generated_count.toLocaleString("en-LK"),
+              },
+              {
+                header: "Manufacturer",
+                cell: (batch) =>
+                  batch.manufacturer ?? <span className="text-[var(--tx-3)]">—</span>,
+              },
               { header: "Status", cell: (batch) => <StatusBadge status={batch.status} /> },
               { header: "Created", cell: (batch) => formatDateTime(batch.created_at) },
               { header: "Exported", cell: (batch) => formatDateTime(batch.exported_at) },
@@ -66,7 +82,11 @@ export function CardBatchesView() {
                       header: "",
                       align: "right" as const,
                       cell: (batch: CardBatch) => (
-                        <DeleteBatchButton id={batch.id} code={batch.batch_code} cards={batch.generated_count} />
+                        <DeleteBatchButton
+                          id={batch.id}
+                          code={batch.batch_code}
+                          cards={batch.generated_count}
+                        />
                       ),
                     },
                   ]

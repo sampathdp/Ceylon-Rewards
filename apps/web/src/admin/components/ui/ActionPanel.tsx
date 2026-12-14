@@ -29,7 +29,13 @@ export type PanelAction = {
 };
 
 /** A row of action buttons; each opens a small confirm dialog with its fields. Generic over module. */
-export function ActionPanel({ actions, empty = "No actions available." }: { actions: PanelAction[]; empty?: string }) {
+export function ActionPanel({
+  actions,
+  empty = "No actions available.",
+}: {
+  actions: PanelAction[];
+  empty?: string;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   if (actions.length === 0) return <p className="text-[12.5px] text-[var(--tx-2)]">{empty}</p>;
   const current = actions.find((a) => a.key === open);
@@ -38,13 +44,23 @@ export function ActionPanel({ actions, empty = "No actions available." }: { acti
     <>
       <div className="flex flex-wrap gap-2">
         {actions.map((a) => (
-          <Button key={a.key} type="button" variant={a.danger ? "danger" : "secondary"} onClick={() => setOpen(a.key)}>
+          <Button
+            key={a.key}
+            type="button"
+            variant={a.danger ? "danger" : "secondary"}
+            onClick={() => setOpen(a.key)}
+          >
             {a.label}
           </Button>
         ))}
       </div>
       {current && (
-        <Modal open title={current.label} description={current.description} onClose={() => setOpen(null)}>
+        <Modal
+          open
+          title={current.label}
+          description={current.description}
+          onClose={() => setOpen(null)}
+        >
           <ActionForm key={current.key} action={current} onDone={() => setOpen(null)} />
         </Modal>
       )}
@@ -62,7 +78,9 @@ function ActionForm({ action, onDone }: { action: PanelAction; onDone: () => voi
   return (
     <form action={submit} className="space-y-4">
       {state.error && <Alert>{state.error}</Alert>}
-      {!action.fields?.length && <p className="text-[13px] text-[var(--tx-1)]">Confirm to continue.</p>}
+      {!action.fields?.length && (
+        <p className="text-[13px] text-[var(--tx-1)]">Confirm to continue.</p>
+      )}
       {(action.fields ?? []).map((field) =>
         field.options ? (
           <SelectField

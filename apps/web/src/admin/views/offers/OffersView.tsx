@@ -58,27 +58,29 @@ export function OffersView() {
       />
       <QueryBoundary query={result}>
         {(page) => (
-            <DataTable
-              rows={page.data}
-              rowKey={(o) => o.id}
-              empty="No offers match these filters."
-              footer={<Pagination meta={page.meta} basePath="/offers" params={filters} />}
-              columns={[
-                {
-                  header: "Offer",
-                  cell: (o) => (
-                    <Link href={`/offers/${o.id}`} prefetch={false} className={rowLink}>
-                      {o.title}
-                      {o.summary && <span className={`${subLine} max-w-xs truncate`}>{o.summary}</span>}
-                    </Link>
-                  ),
-                },
-                { header: "Partner", cell: (o) => o.partner?.business_name ?? "-" },
-                { header: "Status", cell: (o) => <StatusBadge status={o.status} /> },
-                { header: "Starts", cell: (o) => formatDateTime(o.starts_at) },
-                { header: "Ends", cell: (o) => formatDateTime(o.ends_at) },
-              ]}
-            />
+          <DataTable
+            rows={page.data}
+            rowKey={(o) => o.id}
+            empty="No offers match these filters."
+            footer={<Pagination meta={page.meta} basePath="/offers" params={filters} />}
+            columns={[
+              {
+                header: "Offer",
+                cell: (o) => (
+                  <Link href={`/offers/${o.id}`} prefetch={false} className={rowLink}>
+                    {o.title}
+                    {o.summary && (
+                      <span className={`${subLine} max-w-xs truncate`}>{o.summary}</span>
+                    )}
+                  </Link>
+                ),
+              },
+              { header: "Partner", cell: (o) => o.partner?.business_name ?? "-" },
+              { header: "Status", cell: (o) => <StatusBadge status={o.status} /> },
+              { header: "Starts", cell: (o) => formatDateTime(o.starts_at) },
+              { header: "Ends", cell: (o) => formatDateTime(o.ends_at) },
+            ]}
+          />
         )}
       </QueryBoundary>
     </section>

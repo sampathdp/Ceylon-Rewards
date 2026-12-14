@@ -124,14 +124,23 @@ function MembershipDetail({ id, m }: { id: string; m: MembershipRow }) {
         <Card className="space-y-6">
           <StatStrip
             items={[
-              { label: "Starts", value: <span className="text-[14px]">{formatDateTime(m.starts_at)}</span> },
-              { label: "Expires", value: <span className="text-[14px]">{formatDateTime(m.expires_at)}</span> },
+              {
+                label: "Starts",
+                value: <span className="text-[14px]">{formatDateTime(m.starts_at)}</span>,
+              },
+              {
+                label: "Expires",
+                value: <span className="text-[14px]">{formatDateTime(m.expires_at)}</span>,
+              },
               {
                 label: daysLeft >= 0 ? "Days left" : "Expired",
                 value: (
                   <span
                     className="num"
-                    style={{ color: daysLeft < 0 ? "var(--bad)" : daysLeft <= 30 ? "var(--warn)" : "var(--ok)" }}
+                    style={{
+                      color:
+                        daysLeft < 0 ? "var(--bad)" : daysLeft <= 30 ? "var(--warn)" : "var(--ok)",
+                    }}
                   >
                     {daysLeft >= 0 ? daysLeft : `${-daysLeft} days ago`}
                   </span>
@@ -148,7 +157,11 @@ function MembershipDetail({ id, m }: { id: string; m: MembershipRow }) {
                     [
                       "Customer",
                       m.customer ? (
-                        <Link key="c" href={`/customers/${m.customer.id}`} className="hover:text-[var(--ac-bright)]">
+                        <Link
+                          key="c"
+                          href={`/customers/${m.customer.id}`}
+                          className="hover:text-[var(--ac-bright)]"
+                        >
                           {m.customer.name ?? m.customer.email}
                         </Link>
                       ) : (
@@ -165,12 +178,21 @@ function MembershipDetail({ id, m }: { id: string; m: MembershipRow }) {
                     [
                       "Card",
                       m.card_number ? (
-                        <span key="n" className="num">{m.card_number}</span>
+                        <span key="n" className="num">
+                          {m.card_number}
+                        </span>
                       ) : (
-                        <span key="n" className="text-[var(--tx-3)]">None</span>
+                        <span key="n" className="text-[var(--tx-3)]">
+                          None
+                        </span>
                       ),
                     ],
-                    ["ID (for card assignment)", <code key="i" className="num text-xs">{m.id}</code>],
+                    [
+                      "ID (for card assignment)",
+                      <code key="i" className="num text-xs">
+                        {m.id}
+                      </code>,
+                    ],
                   ],
                 },
               ]}

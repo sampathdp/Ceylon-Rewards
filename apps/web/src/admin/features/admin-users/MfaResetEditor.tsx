@@ -20,8 +20,8 @@ export function MfaResetEditor({
   return (
     <form action={submit} className="space-y-4" autoComplete="off">
       <Alert tone="warn">
-        Use only after confirming the colleague’s identity. Their MFA access is removed and they must
-        set it up at next sign in.
+        Use only after confirming the colleague’s identity. Their MFA access is removed and they
+        must set it up at next sign in.
       </Alert>
       {state.error && <Alert>{state.error}</Alert>}
       {state.ok && <Alert tone="ok">MFA reset recorded.</Alert>}

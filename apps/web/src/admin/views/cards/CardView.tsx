@@ -44,9 +44,22 @@ export function CardView() {
               <Card className="space-y-6">
                 <StatStrip
                   items={[
-                    { label: "Issued", value: <span className="text-[14px]">{formatDateTime(card.issued_at)}</span> },
-                    { label: "Assigned", value: <span className="text-[14px]">{formatDateTime(card.assigned_at)}</span> },
-                    { label: "Activated", value: <span className="text-[14px]">{formatDateTime(card.activated_at)}</span> },
+                    {
+                      label: "Issued",
+                      value: <span className="text-[14px]">{formatDateTime(card.issued_at)}</span>,
+                    },
+                    {
+                      label: "Assigned",
+                      value: (
+                        <span className="text-[14px]">{formatDateTime(card.assigned_at)}</span>
+                      ),
+                    },
+                    {
+                      label: "Activated",
+                      value: (
+                        <span className="text-[14px]">{formatDateTime(card.activated_at)}</span>
+                      ),
+                    },
                   ]}
                 />
                 <div className="border-t border-[var(--line)] pt-5">
@@ -55,19 +68,43 @@ export function CardView() {
                       {
                         title: "Card",
                         items: [
-                          ["Number", <span key="n" className="num">{card.card_number}</span>],
-                          ["Kind", <span key="k" className="capitalize">{card.kind}</span>],
+                          [
+                            "Number",
+                            <span key="n" className="num">
+                              {card.card_number}
+                            </span>,
+                          ],
+                          [
+                            "Kind",
+                            <span key="k" className="capitalize">
+                              {card.kind}
+                            </span>,
+                          ],
                           [
                             "Batch",
                             card.batch ? (
-                              <Link key="b" href={`/cards?batch=${card.batch.id}`} prefetch={false} className="num hover:text-[var(--ac-bright)]">
+                              <Link
+                                key="b"
+                                href={`/cards?batch=${card.batch.id}`}
+                                prefetch={false}
+                                className="num hover:text-[var(--ac-bright)]"
+                              >
                                 {card.batch.batch_code}
                               </Link>
                             ) : (
                               "—"
                             ),
                           ],
-                          ["Credential hint", card.credential_hint ? <code key="h" className="num text-xs">{card.credential_hint}</code> : "—"],
+                          [
+                            "Credential hint",
+                            card.credential_hint ? (
+                              <code key="h" className="num text-xs">
+                                {card.credential_hint}
+                              </code>
+                            ) : (
+                              "—"
+                            ),
+                          ],
                         ],
                       },
                       {
@@ -75,7 +112,13 @@ export function CardView() {
                         items: [
                           [
                             "Membership",
-                            card.membership ? <span key="m" className="num">{card.membership.membership_number}</span> : "—",
+                            card.membership ? (
+                              <span key="m" className="num">
+                                {card.membership.membership_number}
+                              </span>
+                            ) : (
+                              "—"
+                            ),
                           ],
                           ["Member", card.membership?.member_name ?? "—"],
                         ],
@@ -105,7 +148,11 @@ export function CardView() {
                         empty="This card has never been assigned."
                         items={history.assignments.map((a) => ({
                           key: a.assigned_at,
-                          title: <span className="num normal-case">{a.membership?.membership_number ?? "—"}</span>,
+                          title: (
+                            <span className="num normal-case">
+                              {a.membership?.membership_number ?? "—"}
+                            </span>
+                          ),
                           meta: `${formatDateTime(a.assigned_at)} → ${a.unassigned_at ? formatDateTime(a.unassigned_at) : "now"}${a.end_reason ? ` · ${a.end_reason}` : ""}`,
                           note: a.reason,
                           tone: a.unassigned_at ? "var(--tx-3)" : "var(--ok)",

@@ -10,7 +10,11 @@ import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { Pagination } from "@/admin/components/ui/Pagination";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { StatusBadge } from "@/admin/components/ui/StatusBadge";
-import { resetAdminMfaAction, resetAdminPasswordAction, syncRolesAction } from "@/admin/features/admin-users/actions";
+import {
+  resetAdminMfaAction,
+  resetAdminPasswordAction,
+  syncRolesAction,
+} from "@/admin/features/admin-users/actions";
 import { MfaResetEditor } from "@/admin/features/admin-users/MfaResetEditor";
 import { PasswordResetEditor } from "@/admin/features/admin-users/PasswordResetEditor";
 import { RolesEditor } from "@/admin/features/admin-users/RolesEditor";
@@ -26,7 +30,10 @@ type Dialog = { kind: "roles" | "password" | "mfa"; user: AdminUserRow } | null;
 const TITLES = { roles: "Edit roles", password: "Reset password", mfa: "Reset MFA" } as const;
 
 function initials(name: string): string {
-  const parts = name.trim().split(/[\s@.]+/).filter(Boolean);
+  const parts = name
+    .trim()
+    .split(/[\s@.]+/)
+    .filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
@@ -78,7 +85,9 @@ export function AdminUsersView() {
                             {initials(u.name ?? u.email)}
                           </span>
                           <span className="min-w-0">
-                            <span className="font-semibold text-[var(--tx-0)]">{u.name ?? u.email}</span>
+                            <span className="font-semibold text-[var(--tx-0)]">
+                              {u.name ?? u.email}
+                            </span>
                             <span className={subLine}>
                               {u.email}
                               {u.job_title ? ` · ${u.job_title}` : ""}
@@ -109,17 +118,29 @@ export function AdminUsersView() {
                             align: "right" as const,
                             cell: (u: AdminUserRow) => (
                               <span className="flex justify-end gap-1">
-                                <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "roles", user: u })}>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setDialog({ kind: "roles", user: u })}
+                                >
                                   <UserCog className="size-3.5" aria-hidden />
                                   Roles
                                 </Button>
                                 {u.id !== session.user.id && (
                                   <>
-                                    <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "password", user: u })}>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => setDialog({ kind: "password", user: u })}
+                                    >
                                       <KeyRound className="size-3.5" aria-hidden />
                                       Password
                                     </Button>
-                                    <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "mfa", user: u })}>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => setDialog({ kind: "mfa", user: u })}
+                                    >
                                       <ShieldOff className="size-3.5" aria-hidden />
                                       MFA
                                     </Button>
@@ -150,10 +171,16 @@ export function AdminUsersView() {
                       />
                     )}
                     {dialog.kind === "password" && (
-                      <PasswordResetEditor action={resetAdminPasswordAction.bind(null, dialog.user.id)} onClose={close} />
+                      <PasswordResetEditor
+                        action={resetAdminPasswordAction.bind(null, dialog.user.id)}
+                        onClose={close}
+                      />
                     )}
                     {dialog.kind === "mfa" && (
-                      <MfaResetEditor action={resetAdminMfaAction.bind(null, dialog.user.id)} onClose={close} />
+                      <MfaResetEditor
+                        action={resetAdminMfaAction.bind(null, dialog.user.id)}
+                        onClose={close}
+                      />
                     )}
                   </Modal>
                 )}

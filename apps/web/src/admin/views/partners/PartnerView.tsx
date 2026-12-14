@@ -80,7 +80,11 @@ export function PartnerView() {
               }
               actions={
                 <>
-                  <LinkButton href={`/offers?partner=${row.id}`} prefetch={false} variant="secondary">
+                  <LinkButton
+                    href={`/offers?partner=${row.id}`}
+                    prefetch={false}
+                    variant="secondary"
+                  >
                     <Tag className="size-4" aria-hidden />
                     {row.offers_count ?? 0} offers
                   </LinkButton>

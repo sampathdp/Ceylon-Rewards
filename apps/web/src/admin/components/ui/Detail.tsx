@@ -21,7 +21,9 @@ export function StatStrip({ items }: { items: { label: string; value: ReactNode 
     <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-y-4">
       {items.map((s, i) => (
         <div key={s.label} className={i ? "border-l border-[var(--line)] px-5" : "pr-5"}>
-          <p className="mb-1 text-[11px] uppercase tracking-[0.06em] text-[var(--tx-2)]">{s.label}</p>
+          <p className="mb-1 text-[11px] uppercase tracking-[0.06em] text-[var(--tx-2)]">
+            {s.label}
+          </p>
           <div className="text-[17px] font-bold text-[var(--tx-0)]">{s.value}</div>
         </div>
       ))}
@@ -37,12 +39,19 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
     <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-x-10 gap-y-6">
       {groups.map((g) => (
         <div key={g.title}>
-          <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ac-bright)]">{g.title}</h3>
+          <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ac-bright)]">
+            {g.title}
+          </h3>
           <dl>
             {g.items.map(([label, value]) => (
-              <div key={label} className="flex items-baseline justify-between gap-4 border-b border-[var(--line-soft)] py-[7px]">
+              <div
+                key={label}
+                className="flex items-baseline justify-between gap-4 border-b border-[var(--line-soft)] py-[7px]"
+              >
                 <dt className="shrink-0 text-[12.5px] text-[var(--tx-2)]">{label}</dt>
-                <dd className="min-w-0 break-words text-right text-[13.5px] font-semibold text-[var(--tx-0)]">{value}</dd>
+                <dd className="min-w-0 break-words text-right text-[13.5px] font-semibold text-[var(--tx-0)]">
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>
@@ -52,11 +61,18 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
   );
 }
 
-export type TimelineEntry = { key: string; title: ReactNode; meta?: ReactNode; note?: ReactNode; tone?: string };
+export type TimelineEntry = {
+  key: string;
+  title: ReactNode;
+  meta?: ReactNode;
+  note?: ReactNode;
+  tone?: string;
+};
 
 /** Vertical timeline: dot, title, small meta line, optional note. */
 export function Timeline({ items, empty }: { items: TimelineEntry[]; empty: string }) {
-  if (!items.length) return <p className="py-6 text-center text-[12.5px] text-[var(--tx-3)]">{empty}</p>;
+  if (!items.length)
+    return <p className="py-6 text-center text-[12.5px] text-[var(--tx-3)]">{empty}</p>;
   return (
     <ol className="relative ml-1.5 border-l border-[var(--line)]">
       {items.map((e) => (
