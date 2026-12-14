@@ -107,8 +107,8 @@ class OrganizationWebsiteTest extends TestCase
             $schema->validate($page->blocks, $organization);
         }
         $home = $organization->pages()->where('slug', 'home')->firstOrFail();
-        $this->assertSame('hero', $home->blocks[0]['type']);
-        $this->assertContains('stats', array_column($home->blocks, 'type'));
+        $this->assertSame('cr_hero', $home->blocks[0]['type']);
+        $this->assertContains('cr_stats', array_column($home->blocks, 'type'));
 
         // Provisioning is idempotent.
         $this->artisan('organizations:provision-websites')->assertSuccessful();
@@ -122,6 +122,24 @@ class OrganizationWebsiteTest extends TestCase
         $this->assertSame([], $about->refresh()->blocks);
         $this->assertNotSame([], $organization->pages()->where('slug', 'offers')->firstOrFail()->blocks);
         $this->artisan('organizations:verify-migration')->assertSuccessful();
+
+        // Applying the main-site design replaces the five main pages, even edited ones, as drafts.
+        $home->forceFill(['blocks' => [], 'lock_version' => 3])->save();
+        $this->artisan('organizations:apply-main-site-design', ['organization' => [$organization->slug], '--force' => true])
+            ->assertSuccessful();
+        $home->refresh();
+        $this->assertSame('cr_hero', $home->blocks[0]['type']);
+        $this->assertSame(4, $home->lock_version);
+        $this->assertTrue($home->has_unpublished_changes);
+        $this->assertSame([], $about->refresh()->blocks);
+
+        // With --publish, a published page goes live with the new content at once.
+        $home->forceFill(['status' => 'published', 'published_blocks' => [], 'blocks' => []])->save();
+        $this->artisan('organizations:apply-main-site-design', ['organization' => [$organization->slug], '--force' => true, '--publish' => true])
+            ->assertSuccessful();
+        $home->refresh();
+        $this->assertSame('cr_hero', $home->published_blocks[0]['type']);
+        $this->assertFalse($home->has_unpublished_changes);
     }
 
     public function test_slugs_are_unique_and_reserved_routes_are_refused(): void

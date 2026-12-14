@@ -40,10 +40,12 @@ class OrganizationContractTest extends TestCase
 
     public function test_every_block_type_has_a_web_renderer_and_editor(): void
     {
-        $renderer = (string) file_get_contents(self::WEB.'/components/org-site/Blocks.tsx');
+        // Main-site section blocks (cr_*) are rendered by MainSiteBlocks.tsx, the others by Blocks.tsx.
+        $renderer = file_get_contents(self::WEB.'/components/org-site/Blocks.tsx')
+            .file_get_contents(self::WEB.'/components/org-site/MainSiteBlocks.tsx');
         $editor = (string) file_get_contents(self::WEB.'/admin/views/organizations/PageEditorView.tsx');
         foreach (BlockSchema::types() as $type) {
-            $this->assertStringContainsString("case \"{$type}\"", $renderer, "Blocks.tsx does not render {$type}");
+            $this->assertStringContainsString("case \"{$type}\"", $renderer, "No web renderer for {$type}");
             $this->assertMatchesRegularExpression('/\b'.$type.': \{/', $editor, "PageEditorView.tsx cannot edit {$type}");
         }
     }

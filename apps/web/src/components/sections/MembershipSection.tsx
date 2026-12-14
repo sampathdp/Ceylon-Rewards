@@ -2,7 +2,7 @@
 
 import { Check, Sparkles } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
+import { Eyebrow, TwoTone, withCopy, type SectionCopy } from "@/components/ui/SectionHeading";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { MembershipCard } from "@/components/membership/MembershipCard";
@@ -10,12 +10,37 @@ import { LuxuryParticles } from "@/components/ui/LuxuryParticles";
 import { getPlans, orFallback } from "@/lib/api/public";
 import { useApi } from "@/lib/api/use-api";
 
-export function MembershipSection({ showCta = true }: { showCta?: boolean }) {
-  const { data: plans } = useApi(() => orFallback(getPlans(), [], "membership plans"), "plans");
+type Link = { label: string; href: string };
+
+const DEFAULTS = {
+  eyebrow: "The Privileges",
+  heading: "One card.",
+  accent: "A year of possibilities.",
+  intro:
+    "Designed for those who appreciate the extraordinary. Enjoy instant privileges wherever your travels take you across Sri Lanka.",
+  note: "Matte Black Physical Card + Instant Apple & Google Wallet Pass",
+  button: { label: "Get Your Ceylon Rewards Card", href: "/membership" } as Link,
+};
+
+export function MembershipSection({
+  showCta = true,
+  content,
+  benefits: given,
+}: {
+  showCta?: boolean;
+  content?: SectionCopy & { note?: string | null; button?: Link | null };
+  /** Benefits to list instead of the main site's plan (an organization's own plan). */
+  benefits?: string[] | null;
+}) {
+  const c = withCopy(DEFAULTS, content);
+  const { data: plans } = useApi(
+    () => (given ? Promise.resolve([]) : orFallback(getPlans(), [], "membership plans")),
+    given ? "plans-given" : "plans",
+  );
   // The benefits are the plan's own, managed in the admin; none are typed in here.
   // The promo shows the longest plan; every plan is listed on /membership.
   const plan = [...(plans ?? [])].sort((a, b) => b.duration_months - a.duration_months)[0];
-  const benefits = plan?.benefits ?? [];
+  const benefits = given ?? plan?.benefits ?? [];
 
   return (
     <section className="relative isolate overflow-hidden py-24 sm:py-32 bg-black">
@@ -34,22 +59,19 @@ export function MembershipSection({ showCta = true }: { showCta?: boolean }) {
           </div>
           <div className="mt-8 flex items-center justify-center gap-2 text-xs uppercase tracking-[0.24em] text-muted">
             <Sparkles className="size-3 text-gold" />
-            <span>Matte Black Physical Card + Instant Apple & Google Wallet Pass</span>
+            <span>{c.note}</span>
           </div>
         </Reveal>
 
         {/* Right Column: Narrative & Connected Benefits List */}
         <div>
           <Reveal>
-            <Eyebrow>The Privileges</Eyebrow>
+            <Eyebrow>{c.eyebrow}</Eyebrow>
             <h2 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              One card.
-              <br />
-              <Serif>A year of possibilities.</Serif>
+              <TwoTone heading={c.heading} accent={c.accent} split />
             </h2>
             <p className="mt-6 text-base leading-relaxed text-foreground/75 sm:text-lg">
-              Designed for those who appreciate the extraordinary. Enjoy instant privileges wherever
-              your travels take you across Sri Lanka.
+              {c.intro}
             </p>
           </Reveal>
 
@@ -83,12 +105,12 @@ export function MembershipSection({ showCta = true }: { showCta?: boolean }) {
           {showCta && (
             <Reveal delay={0.25} className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
               <Button
-                href="/membership"
+                href={c.button.href}
                 size="lg"
                 arrow
                 className="shadow-[0_0_35px_-8px_rgba(212,175,55,0.4)]"
               >
-                Get Your Ceylon Rewards Card
+                {c.button.label}
               </Button>
             </Reveal>
           )}

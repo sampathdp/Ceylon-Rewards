@@ -1,17 +1,44 @@
 import { ArrowRight, Sparkles, Star, Crown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { SiteLink } from "@/components/site-pages/SiteLinks";
 import { Container } from "@/components/ui/Container";
+import { withCopy, type SectionCopy } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { HeroCardStack } from "@/components/sections/HeroCardStack";
 import {
   HeroCarouselProvider,
   HeroBackgroundLayer,
   HeroSlideNav,
+  type HeroSlide,
 } from "@/components/sections/HeroBackgroundCarousel";
 
-export function Hero() {
+type Link = { label: string; href: string };
+
+export type HeroContent = SectionCopy & {
+  primary?: Link | null;
+  secondary?: Link | null;
+  rating?: string | null;
+  members?: string | null;
+  slides?: HeroSlide[] | null;
+};
+
+const DEFAULTS = {
+  eyebrow: "Private Lifestyle Membership · Sri Lanka",
+  heading: "Ceylon,",
+  accent: "rewarded.",
+  intro:
+    "One membership card for Sri Lanka's finest restaurants, hotels, spas, and salons. Present it, enjoy exclusive privileges, repeat.",
+  primary: { label: "Get Your Card", href: "/register" } as Link,
+  secondary: { label: "Browse Offers", href: "/offers" } as Link,
+  rating: "4.9/5",
+  members: "2,500+ Discerning Members",
+  slides: [] as HeroSlide[],
+};
+
+export function Hero({ content }: { content?: HeroContent }) {
+  const c = withCopy(DEFAULTS, content);
   return (
-    <HeroCarouselProvider>
+    <HeroCarouselProvider slides={c.slides}>
       <section className="relative isolate flex min-h-[100svh] flex-col justify-between overflow-hidden text-foreground">
         <HeroBackgroundLayer />
 
@@ -22,23 +49,26 @@ export function Hero() {
               <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-black/60 px-4 py-1.5 backdrop-blur-xl shadow-[0_0_15px_rgba(212,175,55,0.15)]">
                 <Sparkles className="size-3.5 text-gold shrink-0" />
                 <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-light">
-                  Private Lifestyle Membership · Sri Lanka
+                  {c.eyebrow}
                 </span>
               </div>
             </Reveal>
 
             <Reveal delay={0.08}>
               <h1 className="mt-6 font-serif text-5xl font-light leading-[0.92] tracking-tight text-white sm:text-7xl lg:text-[84px] drop-shadow-[0_4px_30px_rgba(0,0,0,0.8)]">
-                Ceylon,
-                <br />
-                <span className="font-serif italic text-gold-gradient font-normal">rewarded.</span>
+                {c.heading}
+                {c.heading && c.accent && <br />}
+                {c.accent && (
+                  <span className="font-serif italic text-gold-gradient font-normal">
+                    {c.accent}
+                  </span>
+                )}
               </h1>
             </Reveal>
 
             <Reveal delay={0.16}>
               <p className="mt-6 max-w-lg text-base leading-relaxed text-white/90 sm:text-lg drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                One membership card for Sri Lanka&apos;s finest restaurants, hotels, spas, and
-                salons. Present it, enjoy exclusive privileges, repeat.
+                {c.intro}
               </p>
             </Reveal>
 
@@ -47,23 +77,23 @@ export function Hero() {
               className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6"
             >
               <Button
-                href="/register"
+                href={c.primary.href}
                 size="lg"
                 arrow
                 className="shadow-[0_0_35px_rgba(212,175,55,0.45)]"
               >
-                Get Your Card
+                {c.primary.label}
               </Button>
-              <a
-                href="/offers"
+              <SiteLink
+                href={c.secondary.href}
                 className="group inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/40 px-6 py-3.5 text-sm font-medium text-white backdrop-blur-md transition-all duration-300 hover:border-gold hover:bg-gold/15 hover:text-gold-light"
               >
-                <span>Browse Offers</span>
+                <span>{c.secondary.label}</span>
                 <ArrowRight
                   aria-hidden="true"
                   className="size-4 transition-transform group-hover:translate-x-1 text-gold"
                 />
-              </a>
+              </SiteLink>
             </Reveal>
 
             {/* Trust Pill / Member Badge */}
@@ -75,12 +105,12 @@ export function Hero() {
                   <Star className="size-3.5 fill-gold text-gold" />
                   <Star className="size-3.5 fill-gold text-gold" />
                   <Star className="size-3.5 fill-gold text-gold" />
-                  <span className="ml-1.5 font-bold text-white">4.9/5</span>
+                  <span className="ml-1.5 font-bold text-white">{c.rating}</span>
                 </div>
                 <div className="h-3 w-px bg-white/20" />
                 <div className="flex items-center gap-2">
                   <Crown className="size-3.5 text-gold" />
-                  <span>2,500+ Discerning Members</span>
+                  <span>{c.members}</span>
                 </div>
               </div>
             </Reveal>

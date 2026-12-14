@@ -11,7 +11,15 @@ export type MyProfile = {
   phone: string | null;
   first_name: string | null;
   last_name: string | null;
+  /** YYYY-MM-DD */
+  date_of_birth?: string | null;
+  address_line?: string | null;
+  /** District slug (see GET /public/districts). */
+  district?: string | null;
   has_photo: boolean;
+  marketing_opt_in?: boolean;
+  /** When the account was created (ISO 8601). */
+  created_at?: string | null;
 };
 
 export type MyMembership = {

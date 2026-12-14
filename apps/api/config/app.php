@@ -123,4 +123,18 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Deploy Hook Token
+    |--------------------------------------------------------------------------
+    |
+    | public/ops.php (cache clear and migrations for the FTP-only deploy in
+    | .github/workflows/deploy.yml) answers only requests that carry this
+    | value in the X-Ops-Token header. Empty or shorter than 32 characters
+    | disables the endpoint.
+    |
+    */
+
+    'ops_token' => env('OPS_TOKEN'),
+
 ];

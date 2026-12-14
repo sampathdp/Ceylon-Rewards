@@ -25,7 +25,14 @@ class OrganizationBranding extends Model
 {
     public const COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'text_muted', 'button', 'link'];
 
-    public const ASSETS = ['logo', 'logo_alt', 'logo_dark', 'favicon'];
+    /** Image slots: logos, favicon and the membership card design (front and back artwork). */
+    public const ASSETS = ['logo', 'logo_alt', 'logo_dark', 'favicon', 'card_front', 'card_back'];
+
+    /** Asset slot => relation name. */
+    public const ASSET_RELATIONS = [
+        'logo' => 'logo', 'logo_alt' => 'logoAlt', 'logo_dark' => 'logoDark', 'favicon' => 'favicon',
+        'card_front' => 'cardFront', 'card_back' => 'cardBack',
+    ];
 
     public const OPTIONS = [
         'header_style' => ['solid', 'transparent', 'minimal'],
@@ -40,7 +47,7 @@ class OrganizationBranding extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'logo_media_id', 'logo_alt_media_id', 'logo_dark_media_id', 'favicon_media_id',
+        'logo_media_id', 'logo_alt_media_id', 'logo_dark_media_id', 'favicon_media_id', 'card_front_media_id', 'card_back_media_id',
         'color_primary', 'color_secondary', 'color_accent', 'color_background', 'color_surface',
         'color_text', 'color_text_muted', 'color_button', 'color_link',
         'heading_font', 'body_font', 'nav_font', 'base_font_size', 'heading_scale', 'heading_weight', 'body_weight',
@@ -83,5 +90,17 @@ class OrganizationBranding extends Model
     public function favicon(): BelongsTo
     {
         return $this->belongsTo(OrganizationMedia::class, 'favicon_media_id');
+    }
+
+    /** @return BelongsTo<OrganizationMedia, $this> */
+    public function cardFront(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationMedia::class, 'card_front_media_id');
+    }
+
+    /** @return BelongsTo<OrganizationMedia, $this> */
+    public function cardBack(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationMedia::class, 'card_back_media_id');
     }
 }

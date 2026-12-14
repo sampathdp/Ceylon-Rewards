@@ -92,7 +92,7 @@ final class BrandingController
     /** @return array<string, mixed> */
     private function view(Organization $organization): array
     {
-        $branding = $organization->branding()->with(['logo.file', 'logoAlt.file', 'logoDark.file', 'favicon.file'])->firstOrFail();
+        $branding = $organization->branding()->with(array_map(static fn (string $r): string => $r.'.file', array_values(OrganizationBranding::ASSET_RELATIONS)))->firstOrFail();
 
         return [...$this->presenter->branding($branding), 'fonts' => config('organizations.fonts'), 'options' => OrganizationBranding::OPTIONS];
     }

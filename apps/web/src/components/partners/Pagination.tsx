@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/site-pages/SiteLinks";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { PageMeta } from "@/lib/api/public";
 

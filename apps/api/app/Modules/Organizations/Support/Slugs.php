@@ -14,6 +14,9 @@ final class Slugs
 
     public const PAGE_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
+    /** Page addresses the website itself uses (/{organization}/profile is the member profile). */
+    public const RESERVED_PAGES = ['profile'];
+
     /** @return list<string> */
     public static function reserved(): array
     {

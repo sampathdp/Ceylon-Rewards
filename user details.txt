@@ -1,0 +1,2 @@
+Ceylon Rewards	member.ceylon@example.test	Member@2026	/account (not linked to any organization)
+Euro Motors	member.euro@example.test	Member@2026	/euro (Euro Motors is its organization)

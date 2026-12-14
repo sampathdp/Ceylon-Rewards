@@ -23,7 +23,7 @@ final class SitePresenter
     /** @return array<string, mixed> */
     public function site(Organization $organization, bool $draft = false): array
     {
-        $organization->loadMissing(['website', 'settings', 'branding.logo.file', 'branding.logoAlt.file', 'branding.logoDark.file', 'branding.favicon.file']);
+        $organization->loadMissing(['website', 'settings', ...array_map(static fn (string $r): string => 'branding.'.$r.'.file', array_values(OrganizationBranding::ASSET_RELATIONS))]);
         $website = $organization->website;
         $pages = $this->pages($organization, $draft);
         $bySlug = $pages->keyBy('slug');
@@ -127,7 +127,7 @@ final class SitePresenter
             $colors[$name] = $b->getAttribute('color_'.$name) ?? null;
         }
         $assets = [];
-        foreach (['logo' => 'logo', 'logo_alt' => 'logoAlt', 'logo_dark' => 'logoDark', 'favicon' => 'favicon'] as $key => $relation) {
+        foreach (OrganizationBranding::ASSET_RELATIONS as $key => $relation) {
             $media = $b->exists ? $b->{$relation} : null;
             $assets[$key] = $media instanceof OrganizationMedia ? $media->toImage() : null;
         }

@@ -108,11 +108,23 @@ export const resetPassword = (input: {
 
 export const resendVerification = () => send("POST", "/auth/email/verification-notification");
 
+/** Self-service profile edit: only the fields given are changed (PATCH /me). */
 export const updateProfile = async (input: {
-  first_name: string;
-  last_name: string;
-  phone: string | null;
+  first_name?: string;
+  last_name?: string;
+  phone?: string | null;
+  date_of_birth?: string | null;
+  address_line?: string | null;
+  district?: string | null;
+  marketing_opt_in?: boolean;
 }): Promise<MyProfile> => (await send<{ data: MyProfile }>("PATCH", "/me", input)).data;
+
+/** Changes the password; the current one is re-checked by the API (PUT /me/password). */
+export const changePassword = (input: {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}) => send("PUT", "/me/password", input);
 
 export const uploadPhoto = (file: File) => {
   const form = new FormData();

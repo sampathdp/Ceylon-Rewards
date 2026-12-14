@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { Smartphone, KeyRound, Mail, Lock, ShieldCheck, RotateCw } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/Button";
@@ -12,13 +11,22 @@ import { PhoneField } from "./PhoneField";
 import { DEFAULT_COUNTRY, toE164 } from "@/lib/phone";
 import { ApiError } from "@/lib/api/errors";
 import { requestLoginCode, signIn, verifyLoginCode } from "@/lib/auth/customer-client";
+import {
+  destinationAfterLogin,
+  getMyOrganizations,
+  markEntryResolved,
+  rememberedOrganization,
+  resolveDestination,
+} from "@/lib/auth/org-routing";
+import { useGoToDestination } from "@/lib/auth/use-org-redirect";
+import { accountChanged } from "@/lib/auth/use-account";
 
 type Mode = "phone" | "email";
 
 /** Sri Lankan mobile as typed -> what the API accepts (it normalises again). */
 
 export function LoginForm() {
-  const router = useRouter();
+  const goTo = useGoToDestination();
   const [mode, setMode] = useState<Mode>("phone");
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
@@ -51,8 +59,29 @@ export function LoginForm() {
     setBusy(false);
   }
 
-  function done() {
-    router.push("/account");
+  // Already signed in (an existing session cookie): skip the form and route as after a login.
+  useEffect(() => {
+    let live = true;
+    getMyOrganizations()
+      .then((organizations) => {
+        if (!live || !organizations) return;
+        markEntryResolved();
+        goTo(resolveDestination(organizations, rememberedOrganization()), "/account");
+      })
+      .catch(() => {}); // API unreachable: the form stays usable.
+    return () => {
+      live = false;
+    };
+  }, [goTo]);
+
+  /**
+   * After a successful sign-in the API (not the browser) says which organizations this
+   * customer belongs to; `destinationAfterLogin` falls back to the account page on any error.
+   */
+  async function done() {
+    markEntryResolved();
+    accountChanged(); // The navigation bar picks up the new session.
+    goTo(await destinationAfterLogin(), "/account");
   }
 
   function switchMode(next: Mode) {
@@ -90,7 +119,7 @@ export function LoginForm() {
     setError(null);
     try {
       await verifyLoginCode(e164 ?? "", code);
-      done();
+      void done();
     } catch (err) {
       fail(err, "We could not sign you in. Please verify your passcode and try again.");
     }
@@ -103,7 +132,7 @@ export function LoginForm() {
     setError(null);
     try {
       await signIn(String(data.get("email") ?? ""), String(data.get("password") ?? ""));
-      done();
+      void done();
     } catch (err) {
       fail(err, "We could not sign you in. Please check your credentials.");
     }

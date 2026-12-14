@@ -54,7 +54,7 @@ final class PageController
         $actor = $this->authorize($request, $organization, Ability::OrganizationPagesCreate);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
-            'slug' => ['required', 'string', 'min:2', 'max:60', 'regex:'.Slugs::PAGE_PATTERN, Rule::notIn([OrganizationPage::HOME]),
+            'slug' => ['required', 'string', 'min:2', 'max:60', 'regex:'.Slugs::PAGE_PATTERN, Rule::notIn([OrganizationPage::HOME, ...Slugs::RESERVED_PAGES]),
                 Rule::unique('organization_pages', 'slug')->where('organization_id', $organization->id)],
         ]);
         $blocks = [['id' => strtolower(bin2hex(random_bytes(6))), 'type' => 'hero', 'props' => ['heading' => $data['title'], 'size' => 'compact', 'align' => 'left']]];
@@ -78,7 +78,7 @@ final class PageController
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:150'],
-            'slug' => ['sometimes', 'string', 'min:2', 'max:60', 'regex:'.Slugs::PAGE_PATTERN,
+            'slug' => ['sometimes', 'string', 'min:2', 'max:60', 'regex:'.Slugs::PAGE_PATTERN, Rule::notIn(Slugs::RESERVED_PAGES),
                 Rule::unique('organization_pages', 'slug')->where('organization_id', $organization->id)->ignore($model->id)],
             'seo_title' => ['nullable', 'string', 'max:150'],
             'meta_description' => ['nullable', 'string', 'max:320'],

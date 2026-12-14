@@ -1,25 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { signOut } from "@/lib/auth/customer-client";
+import { signOutAndLeave } from "./UserMenu";
 
-export function SignOutButton() {
-  const router = useRouter();
+export function SignOutButton({ destination = "/" }: { destination?: string }) {
   const [busy, setBusy] = useState(false);
 
   return (
     <Button
       variant="outline"
       disabled={busy}
-      onClick={async () => {
+      onClick={() => {
         setBusy(true);
-        try {
-          await signOut();
-        } finally {
-          router.push("/");
-        }
+        void signOutAndLeave(destination);
       }}
     >
       {busy ? "Signing out…" : "Sign out"}

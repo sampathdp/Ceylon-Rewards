@@ -1,7 +1,12 @@
 "use client";
 
 import { Container } from "@/components/ui/Container";
-import { SectionHeading, Serif } from "@/components/ui/SectionHeading";
+import {
+  SectionHeading,
+  TwoTone,
+  withCopy,
+  type SectionCopy,
+} from "@/components/ui/SectionHeading";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { PartnerCard } from "@/components/cards/PartnerCard";
@@ -11,7 +16,20 @@ import { useApi } from "@/lib/api/use-api";
 import { SectionSkeleton } from "@/components/sections/SectionSkeleton";
 
 /** Featured partners from the API; if none are flagged yet, the first of the directory. */
-export function FeaturedPartners() {
+const DEFAULTS = {
+  eyebrow: "Featured partners",
+  heading: "Member favourites,",
+  accent: "this season.",
+  intro: "",
+  button: { label: "All partners", href: "/partners" },
+};
+
+export function FeaturedPartners({
+  content,
+}: {
+  content?: SectionCopy & { button?: { label: string; href: string } | null };
+}) {
+  const c = withCopy(DEFAULTS, content);
   const { data: page, loading } = useApi(async () => {
     const featured = await orFallback(
       getPartners({ featured: true, perPage: 6 }),
@@ -31,15 +49,12 @@ export function FeaturedPartners() {
     <section className="pb-24 sm:pb-32">
       <Container>
         <SectionHeading
-          eyebrow="Featured partners"
-          title={
-            <>
-              Member favourites, <Serif>this season.</Serif>
-            </>
-          }
+          eyebrow={c.eyebrow}
+          title={<TwoTone heading={c.heading} accent={c.accent} />}
+          description={c.intro || undefined}
           action={
-            <Button href="/partners" variant="outline" arrow>
-              All partners
+            <Button href={c.button.href} variant="outline" arrow>
+              {c.button.label}
             </Button>
           }
         />

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { MainSiteOnly, SiteLink as Link } from "@/components/site-pages/SiteLinks";
 import { ChevronRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd } from "@/lib/seo";
@@ -9,7 +9,9 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
   const all = [{ name: "Home", path: "/" }, ...items];
   return (
     <nav aria-label="Breadcrumb">
-      <JsonLd data={breadcrumbLd(all)} />
+      <MainSiteOnly>
+        <JsonLd data={breadcrumbLd(all)} />
+      </MainSiteOnly>
       <ol className="flex flex-wrap items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-muted">
         {all.map((c, i) => {
           const last = i === all.length - 1;

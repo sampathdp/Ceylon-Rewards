@@ -25,7 +25,7 @@ export interface HeroSlide {
 export const HERO_SLIDES: HeroSlide[] = [
   {
     id: "southern-coast",
-    image: images.hero,
+    image: images.heroSlides.southernCoast,
     shortTitle: "Southern coast",
     title: "Clifftop stays above the ocean",
     region: "Southern Coast",
@@ -34,7 +34,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: "tea-country",
-    image: images.experiences,
+    image: images.heroSlides.teaCountry,
     shortTitle: "Tea country",
     title: "Misty trails through tea country",
     region: "Central Highlands",
@@ -43,7 +43,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: "colombo-fort",
-    image: images.hotels2,
+    image: images.heroSlides.colomboFort,
     shortTitle: "Colombo Fort",
     title: "Colonial terraces by the sea",
     region: "Colombo",
@@ -52,7 +52,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: "colombo-dining",
-    image: images.restaurants2,
+    image: images.heroSlides.fineDining,
     shortTitle: "Fine dining",
     title: "Candlelit tables, island flavours",
     region: "Colombo",
@@ -61,7 +61,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: "ayurveda",
-    image: images.spas,
+    image: images.heroSlides.ayurveda,
     shortTitle: "Ayurveda",
     title: "Quiet pavilions to reset",
     region: "Kandy & Galle",
@@ -91,21 +91,30 @@ export function useHeroCarousel() {
   return ctx;
 }
 
-export function HeroCarouselProvider({ children }: { children: ReactNode }) {
+export function HeroCarouselProvider({
+  children,
+  slides: given,
+}: {
+  children: ReactNode;
+  /** Replaces the default photography (organization websites). */
+  slides?: HeroSlide[];
+}) {
+  const slides = given && given.length > 0 ? given : HERO_SLIDES;
+  const count = slides.length;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const prefersReduced = useReducedMotion();
 
   const nextSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    setCurrentIndex((prev) => (prev + 1) % count);
     setProgress(0);
-  }, []);
+  }, [count]);
 
   const prevSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+    setCurrentIndex((prev) => (prev - 1 + count) % count);
     setProgress(0);
-  }, []);
+  }, [count]);
 
   const goToSlide = useCallback((index: number) => {
     setCurrentIndex(index);
@@ -134,9 +143,9 @@ export function HeroCarouselProvider({ children }: { children: ReactNode }) {
   return (
     <CarouselContext.Provider
       value={{
-        slides: HERO_SLIDES,
+        slides,
         currentIndex,
-        currentSlide: HERO_SLIDES[currentIndex],
+        currentSlide: slides[currentIndex % count],
         nextSlide,
         prevSlide,
         goToSlide,
@@ -186,7 +195,8 @@ export function HeroBackgroundLayer() {
       </AnimatePresence>
 
       {/* Primary Left-to-Right Obsidian Scrim for text clarity and background depth */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#030303]/90 via-[#050505]/60 to-transparent" />
+      {/* Light: the photograph stays visible; the text carries its own drop shadow. */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#030303]/55 via-[#050505]/20 to-transparent" />
 
       {/* Top Vignette for Navbar Integration */}
       <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/40 to-transparent" />
