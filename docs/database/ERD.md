@@ -852,6 +852,8 @@ erDiagram
         bigint logo_alt_media_id FK
         bigint logo_dark_media_id FK
         bigint favicon_media_id FK
+        bigint card_front_media_id FK
+        bigint card_back_media_id FK
         char_7_ color_primary
         char_7_ color_secondary
         char_7_ color_accent
@@ -926,6 +928,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    organization_media |o--o{ organization_branding : "card_back_media_id"
+    organization_media |o--o{ organization_branding : "card_front_media_id"
     organization_media |o--o{ organization_branding : "favicon_media_id"
     organization_media |o--o{ organization_branding : "logo_alt_media_id"
     organization_media |o--o{ organization_branding : "logo_dark_media_id"

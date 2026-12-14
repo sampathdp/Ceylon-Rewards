@@ -1048,6 +1048,8 @@ Design tokens of an organization website; fonts and styles come from allow-lists
 | `logo_alt_media_id` | `bigint unsigned` | yes | NULL | MUL |  |
 | `logo_dark_media_id` | `bigint unsigned` | yes | NULL | MUL |  |
 | `favicon_media_id` | `bigint unsigned` | yes | NULL | MUL |  |
+| `card_front_media_id` | `bigint unsigned` | yes | NULL | MUL |  |
+| `card_back_media_id` | `bigint unsigned` | yes | NULL | MUL |  |
 | `color_primary` | `char(7)` | no | `#0B0C10` |  |  |
 | `color_secondary` | `char(7)` | no | `#DFB74A` |  |  |
 | `color_accent` | `char(7)` | no | `#DFB74A` |  |  |
@@ -1078,6 +1080,8 @@ Design tokens of an organization website; fonts and styles come from allow-lists
 
 | Columns | References | On delete | On update |
 | --- | --- | --- | --- |
+| `card_back_media_id` | `organization_media(id)` | SET NULL | NO ACTION |
+| `card_front_media_id` | `organization_media(id)` | SET NULL | NO ACTION |
 | `favicon_media_id` | `organization_media(id)` | SET NULL | NO ACTION |
 | `logo_alt_media_id` | `organization_media(id)` | SET NULL | NO ACTION |
 | `logo_dark_media_id` | `organization_media(id)` | SET NULL | NO ACTION |
@@ -1088,6 +1092,8 @@ Design tokens of an organization website; fonts and styles come from allow-lists
 
 | Name | Columns | Kind |
 | --- | --- | --- |
+| `organization_branding_card_back_media_id_foreign` | `card_back_media_id` | INDEX |
+| `organization_branding_card_front_media_id_foreign` | `card_front_media_id` | INDEX |
 | `organization_branding_favicon_media_id_foreign` | `favicon_media_id` | INDEX |
 | `organization_branding_logo_alt_media_id_foreign` | `logo_alt_media_id` | INDEX |
 | `organization_branding_logo_dark_media_id_foreign` | `logo_dark_media_id` | INDEX |
