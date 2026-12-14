@@ -90,7 +90,14 @@ describe("organization theme", () => {
 
   it("falls back to defaults without branding and picks readable text colours", () => {
     expect(themeVars(null)["--org-primary"]).toBe(DEFAULT_COLORS.primary);
+    expect(themeVars(null)["--org-heading-font"]).toContain(FONT_VARIABLES.cinzel);
     expect(readableOn("#FFFFFF")).toBe("#111111");
     expect(readableOn("#14263D")).toBe("#FFFFFF");
+  });
+
+  it("keeps prices and figures visible when the primary colour matches a dark background", () => {
+    expect(themeVars(null)["--org-emphasis"]).toBe(DEFAULT_COLORS.accent);
+    const light = themeVars(branding({ primary: "#14263D", background: "#FFFFFF" }));
+    expect(light["--org-emphasis"]).toBe("#14263D");
   });
 });

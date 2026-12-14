@@ -27,7 +27,7 @@ class GenerateDatabaseDocs extends Command
     /** @var array<string, list<string>> */
     public const DOMAINS = [
         'Geography' => ['provinces', 'districts'],
-        'Identity' => ['users', 'customer_profiles', 'admin_profiles', 'password_reset_tokens', 'login_otps'],
+        'Identity' => ['users', 'customer_profiles', 'admin_profiles', 'password_reset_tokens', 'login_otps', 'customer_access_tokens'],
         'Authorization' => ['roles', 'permissions', 'role_permissions', 'user_roles'],
         'Media' => ['media_files'],
         'Membership' => ['membership_plans', 'membership_plan_benefits', 'memberships', 'membership_status_history', 'membership_renewals'],

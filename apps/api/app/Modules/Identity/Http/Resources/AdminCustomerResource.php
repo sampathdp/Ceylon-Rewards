@@ -30,6 +30,10 @@ class AdminCustomerResource extends JsonResource
             'status' => $this->status->value,
             'email_verified' => $this->hasVerifiedEmail(),
             'marketing_opt_in' => (bool) $profile?->marketing_opt_in,
+            // Only where the organization was loaded (detail and create), so lists stay one query.
+            'organization' => $this->when($profile !== null && $profile->relationLoaded('organization'), fn (): ?array => $profile?->organization === null ? null : [
+                'id' => $profile->organization->public_id, 'name' => $profile->organization->name, 'is_platform' => (bool) $profile->organization->is_platform,
+            ]),
             'last_login_at' => $this->last_login_at?->toIso8601ZuluString(),
             'created_at' => $this->created_at?->toIso8601ZuluString(),
         ];

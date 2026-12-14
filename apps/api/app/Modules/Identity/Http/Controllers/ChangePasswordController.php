@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Modules\Identity\Actions\ChangePassword;
+use App\Modules\Identity\Auth\CustomerTokens;
 use App\Modules\Identity\Http\Requests\ChangePasswordRequest;
 use App\Modules\Identity\Models\User;
 use Illuminate\Http\Response;
@@ -17,7 +18,7 @@ final class ChangePasswordController
         /** @var User $user */
         $user = $request->user();
 
-        $change($user, (string) $request->validated('password'));
+        $change($user, (string) $request->validated('password'), CustomerTokens::current($request));
 
         return response()->noContent();
     }

@@ -10,15 +10,17 @@ use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Cards\Models\CardBatch;
 use App\Modules\Cards\Support\CardCredentials;
 use App\Modules\Identity\Models\User;
+use App\Modules\Organizations\Models\Organization;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Manufactures a batch of UNASSIGNED physical cards in ONE transaction: either every card
- * exists or none does. Each card gets a random 128-bit secret (stored only as a hash) and a
- * sequential card number (CR-0001). The secrets are returned once, for the manufacturer export; they cannot
- * be recovered afterwards (ADR-0008).
+ * Manufactures a batch of UNASSIGNED physical cards for ONE organization in ONE transaction: either
+ * every card exists or none does. Each card gets a random 128-bit secret (stored only as a hash) and a
+ * sequential card number carrying the organization's card prefix (CR-0001 for the platform, ACME-0001
+ * for "acme"); only that organization's members are given these cards. The secrets are returned once,
+ * for the manufacturer export; they cannot be recovered afterwards (ADR-0008).
  */
 final class GenerateCardBatch
 {
@@ -29,22 +31,25 @@ final class GenerateCardBatch
     public function __construct(private readonly AuditLogger $audit) {}
 
     /** @return array{batch: CardBatch, tokens: array<string, string>} card number => secret token */
-    public function __invoke(User $actor, int $quantity, ?string $manufacturer = null, ?string $notes = null): array
+    public function __invoke(User $actor, int $quantity, ?string $manufacturer = null, ?string $notes = null, ?Organization $organization = null): array
     {
+        $organization ??= Organization::platform();
+        $prefix = self::prefix($organization);
+
         if ($quantity < 1 || $quantity > self::MAX_QUANTITY) {
             throw new \InvalidArgumentException('Quantity must be between 1 and '.self::MAX_QUANTITY.'.');
         }
 
-        return DB::transaction(function () use ($actor, $quantity, $manufacturer, $notes): array {
-            $batch = $this->createBatch($actor, $quantity, $manufacturer, $notes);
+        return DB::transaction(function () use ($actor, $quantity, $manufacturer, $notes, $organization, $prefix): array {
+            $batch = $this->createBatch($actor, $organization, $prefix, $quantity, $manufacturer, $notes);
 
             $tokens = [];
             $now = now();
-            $last = $this->lastSequence();
+            $last = $this->lastSequence($prefix);
             for ($left = $quantity; $left > 0; $left -= self::CHUNK) {
                 $rows = [];
                 $size = min($left, self::CHUNK);
-                $chunkNumbers = $this->nextCardNumbers($last, $size);
+                $chunkNumbers = $this->nextCardNumbers($prefix, $last, $size);
                 $last += $size;
                 foreach ($chunkNumbers as $number) {
                     $credential = CardCredentials::generate();
@@ -60,20 +65,33 @@ final class GenerateCardBatch
             }
 
             $batch->forceFill(['generated_count' => $quantity])->save();
-            $this->audit->record('card.batch_created', $batch, null, ['batch_code' => $batch->batch_code, 'quantity' => $quantity, 'manufacturer' => $manufacturer], $actor);
+            $this->audit->record('card.batch_created', $batch, null, [
+                'batch_code' => $batch->batch_code, 'organization' => $organization->slug, 'quantity' => $quantity, 'manufacturer' => $manufacturer,
+            ], $actor);
 
             return ['batch' => $batch, 'tokens' => $tokens];
         });
     }
 
-    private function createBatch(User $actor, int $quantity, ?string $manufacturer, ?string $notes): CardBatch
+    /** The organization's card prefix (`CR` for the platform); A-Z and 0-9 only, so it is safe in LIKE and REGEXP. */
+    private static function prefix(Organization $organization): string
+    {
+        $prefix = $organization->is_platform ? 'CR' : (string) $organization->settings()->value('card_prefix');
+        if (preg_match('/^[A-Z0-9]{1,6}$/', $prefix) !== 1) {
+            throw new \LogicException("Organization {$organization->id} has no valid card prefix.");
+        }
+
+        return $prefix;
+    }
+
+    private function createBatch(User $actor, Organization $organization, string $prefix, int $quantity, ?string $manufacturer, ?string $notes): CardBatch
     {
         $year = now()->format('Y');
         for ($attempt = 1; ; $attempt++) {
-            $sequence = (int) DB::table('card_batches')->where('batch_code', 'like', "CR-BATCH-{$year}-%")->count() + $attempt;
+            $sequence = (int) DB::table('card_batches')->where('batch_code', 'like', "{$prefix}-BATCH-{$year}-%")->count() + $attempt;
             try {
-                $batch = new CardBatch(['batch_code' => sprintf('CR-BATCH-%s-%03d', $year, $sequence), 'quantity' => $quantity, 'manufacturer' => $manufacturer, 'notes' => $notes]);
-                $batch->forceFill(['created_by_user_id' => $actor->id])->save();
+                $batch = new CardBatch(['batch_code' => sprintf('%s-BATCH-%s-%03d', $prefix, $year, $sequence), 'quantity' => $quantity, 'manufacturer' => $manufacturer, 'notes' => $notes]);
+                $batch->forceFill(['organization_id' => $organization->id, 'created_by_user_id' => $actor->id])->save();
 
                 return $batch;
             } catch (UniqueConstraintViolationException $e) {
@@ -84,30 +102,30 @@ final class GenerateCardBatch
         }
     }
 
-    /** Highest sequence already used by a "CR-0001" style card number (0 when none). */
-    private function lastSequence(): int
+    /** Highest sequence already used by a "PREFIX-0001" style card number (0 when none). */
+    private function lastSequence(string $prefix): int
     {
         $last = DB::table('membership_cards')
-            ->where('card_number', 'like', 'CR-%')
-            ->whereRaw("card_number regexp '^CR-[0-9]+$'")
+            ->where('card_number', 'like', $prefix.'-%')
+            ->whereRaw('card_number regexp ?', ['^'.$prefix.'-[0-9]+$'])
             ->orderByRaw('length(card_number) desc')
             ->orderByDesc('card_number')
             ->value('card_number');
 
-        return $last === null ? 0 : (int) substr((string) $last, 3);
+        return $last === null ? 0 : (int) substr((string) $last, strlen($prefix) + 1);
     }
 
     /**
-     * Next sequential card numbers: CR-0001, CR-0002, ... continuing after the highest existing
-     * one. The unique index on card_number guards against concurrent batches.
+     * Next sequential card numbers of one prefix: CR-0001, CR-0002, ... continuing after the highest
+     * existing one. The unique index on card_number guards against concurrent batches.
      *
      * @return list<string>
      */
-    private function nextCardNumbers(int $start, int $count): array
+    private function nextCardNumbers(string $prefix, int $start, int $count): array
     {
         $numbers = [];
         for ($i = 1; $i <= $count; $i++) {
-            $numbers[] = sprintf('CR-%04d', $start + $i);
+            $numbers[] = sprintf('%s-%04d', $prefix, $start + $i);
         }
 
         return $numbers;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Requests;
 
+use App\Shared\Http\Middleware\CustomerSurface;
 use App\Shared\Http\Middleware\SurfaceSession;
 use App\Shared\Http\Requests\ApiFormRequest;
 use App\Shared\Rules\PasswordPolicy;
@@ -19,7 +20,10 @@ class ChangePasswordRequest extends ApiFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $guard = SurfaceSession::for($this);
+        // The guard that authenticated this request: the session guard of the surface, or the mobile token guard.
+        $guard = CustomerSurface::usesBearer($this) && SurfaceSession::for($this) === SurfaceSession::CUSTOMER
+            ? 'customer_token'
+            : SurfaceSession::for($this);
 
         return [
             'current_password' => ['required', 'string', 'max:'.PasswordPolicy::MAX_LENGTH, 'current_password:'.$guard],

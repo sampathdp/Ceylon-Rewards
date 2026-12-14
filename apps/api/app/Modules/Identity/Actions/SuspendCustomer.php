@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Actions;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Identity\Auth\CustomerTokens;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
 use App\Shared\Http\Problems\ProblemException;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class SuspendCustomer
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly CustomerTokens $tokens) {}
 
     public function suspend(User $customer, ?string $reason = null): User
     {
@@ -42,6 +43,10 @@ final class SuspendCustomer
 
             $from = $locked->status;
             $locked->forceFill(['status' => $to])->save();
+            if ($to === UserStatus::Suspended) {
+                // Sessions stop on the next request (typed provider); mobile tokens are removed outright.
+                $this->tokens->revokeAll($locked);
+            }
 
             $this->audit->record($action, $locked, ['status' => $from->value], ['status' => $to->value, 'reason' => $reason]);
 

@@ -15,6 +15,7 @@ use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Cards\Support\BatchExportTicket;
 use App\Modules\Cards\Support\VerificationUrls;
 use App\Modules\Identity\Models\User;
+use App\Modules\Organizations\Models\Organization;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,18 +27,27 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class CardBatchController
 {
-    public function index(): AnonymousResourceCollection
+    private const WITH = ['organization:id,public_id,slug,name,is_platform'];
+
+    /** Newest first; `organization` (public id) narrows to one organization's stock. */
+    public function index(Request $request): AnonymousResourceCollection
     {
         Gate::authorize('viewAny', MembershipCard::class);
+        $filters = $request->validate(['organization' => ['nullable', 'string', 'size:26'], 'page' => ['nullable', 'integer', 'min:1']]);
 
-        return CardBatchResource::collection(CardBatch::query()->orderByDesc('id')->paginate(24));
+        $query = CardBatch::query()->with(self::WITH);
+        if (isset($filters['organization'])) {
+            $query->whereIn('organization_id', Organization::query()->select('id')->where('public_id', $filters['organization']));
+        }
+
+        return CardBatchResource::collection($query->orderByDesc('id')->paginate(24)->withQueryString());
     }
 
     public function show(CardBatch $batch): CardBatchResource
     {
         Gate::authorize('viewAny', MembershipCard::class);
 
-        return new CardBatchResource($batch);
+        return new CardBatchResource($batch->load(self::WITH));
     }
 
     /**
@@ -51,9 +61,9 @@ final class CardBatchController
         $manufacturer = $request->validated('manufacturer');
         $notes = $request->validated('notes');
 
-        $result = $generate($actor, (int) $request->validated('quantity'), is_string($manufacturer) ? $manufacturer : null, is_string($notes) ? $notes : null);
+        $result = $generate($actor, (int) $request->validated('quantity'), is_string($manufacturer) ? $manufacturer : null, is_string($notes) ? $notes : null, $request->organization());
 
-        return (new CardBatchResource($result['batch']))->additional(['export_ticket' => BatchExportTicket::store($result['batch'], $actor, $result['tokens'])])
+        return (new CardBatchResource($result['batch']->load(self::WITH)))->additional(['export_ticket' => BatchExportTicket::store($result['batch'], $actor, $result['tokens'])])
             ->response()->setStatusCode(201);
     }
 

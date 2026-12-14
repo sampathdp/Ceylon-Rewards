@@ -19,8 +19,14 @@ final class RouteGroups
     /** Customer auth endpoints that need the customer session (login, register, logout...). */
     public const CUSTOMER_SESSION = ['throttle:api', 'surface.customer', 'no-store'];
 
-    /** Authenticated customer endpoints. */
-    public const CUSTOMER = ['throttle:api', 'surface.customer', 'no-store', 'auth:customer', 'throttle:me'];
+    /**
+     * Authenticated customer endpoints, for the website (session cookie + CSRF) and the mobile
+     * app (bearer token, no session). See CustomerSurface and AuthenticateCustomer.
+     */
+    public const CUSTOMER = ['throttle:api', 'customer.surface', 'no-store', 'auth.customer', 'throttle:me'];
+
+    /** Mobile-app sign-in endpoints: no session, no cookie, nothing cached. Rate limits are added per route. */
+    public const TOKEN_AUTH = ['throttle:api', 'no-store'];
 
     /** Admin auth endpoints that need the admin session but not a logged-in admin (login, csrf). */
     public const ADMIN_SESSION = ['throttle:api', 'surface.admin', 'no-store'];

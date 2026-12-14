@@ -19,6 +19,28 @@ final class PartnerController
     {
         $query = $this->publicQuery();
 
+        self::filter($query, $request);
+
+        $page = $query->orderByDesc('is_featured')->orderBy('business_name')->orderBy('id')
+            ->paginate($request->perPage())->withQueryString();
+
+        return PartnerPublicResource::collection($page)->response()->header('Cache-Control', self::CACHE_CONTROL);
+    }
+
+    public function show(string $slug): JsonResponse
+    {
+        $partner = $this->publicQuery()->where('slug', $slug)->firstOrFail();
+
+        return (new PartnerPublicResource($partner))->response()->header('Cache-Control', self::CACHE_CONTROL);
+    }
+
+    /**
+     * The directory filters, shared with the organization catalogue.
+     *
+     * @param  Builder<Partner>  $query
+     */
+    public static function filter(Builder $query, ListPublicPartnersRequest $request): void
+    {
         if (($featured = $request->featured()) !== null) {
             $query->where('is_featured', $featured);
         }
@@ -32,18 +54,6 @@ final class PartnerController
         if (($term = $request->search()) !== null) {
             $query->search($term);
         }
-
-        $page = $query->orderByDesc('is_featured')->orderBy('business_name')->orderBy('id')
-            ->paginate($request->perPage())->withQueryString();
-
-        return PartnerPublicResource::collection($page)->response()->header('Cache-Control', self::CACHE_CONTROL);
-    }
-
-    public function show(string $slug): JsonResponse
-    {
-        $partner = $this->publicQuery()->where('slug', $slug)->firstOrFail();
-
-        return (new PartnerPublicResource($partner))->response()->header('Cache-Control', self::CACHE_CONTROL);
     }
 
     /** @return Builder<Partner> */

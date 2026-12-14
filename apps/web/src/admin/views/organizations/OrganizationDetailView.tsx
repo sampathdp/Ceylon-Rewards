@@ -11,9 +11,11 @@ import { Alert, Full, SelectField, TextareaField } from "@/admin/components/ui/F
 import { Modal, ModalFooter } from "@/admin/components/ui/Modal";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { StatusBadge } from "@/admin/components/ui/StatusBadge";
+import { AddMemberButton } from "@/admin/features/customers/AddMemberButton";
 import { adminApi } from "@/admin/lib/api/client";
 import { can, useAdminSession } from "@/admin/lib/auth/session";
 import type { Permission } from "@/admin/lib/auth/permissions";
+import { DEFAULT_COLORS } from "@/lib/org-site/theme";
 import { BrandingTab } from "./BrandingTab";
 import { MediaLibrary } from "./MediaLibrary";
 import { AccessTab, ActivityTab, ImportsTab, MembersTab, MembershipTab } from "./OperationsTabs";
@@ -104,11 +106,14 @@ export function OrganizationDetailView() {
           </span>
         }
         actions={
-          can(session, "organizations.update") && (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" aria-hidden /> Edit details
-            </Button>
-          )
+          <>
+            {can(session, "customers.create") && <AddMemberButton organization={org.id} />}
+            {can(session, "organizations.update") && (
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                <Pencil className="size-4" aria-hidden /> Edit details
+              </Button>
+            )}
+          </>
         }
       />
       <TabBar tabs={tabs.map((t) => [t.key, t.label] as const)} active={active} onChange={setTab} />
@@ -160,7 +165,7 @@ function Overview({ org }: { org: OrganizationDetail }) {
             <div
               className="grid size-16 place-items-center rounded-xl text-2xl font-bold"
               style={{
-                background: org.branding.colors.primary ?? "#14263D",
+                background: org.branding.colors.primary ?? DEFAULT_COLORS.primary,
                 color: org.branding.colors.secondary ?? "#DFB74A",
               }}
             >

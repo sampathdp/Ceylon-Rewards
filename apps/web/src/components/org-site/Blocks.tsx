@@ -406,7 +406,7 @@ function MembershipPlans({
               className="org-card flex flex-col gap-3 rounded-[var(--org-radius)] bg-[var(--org-bg)] p-6"
             >
               <span className={`${heading} text-xl`}>{plan.name}</span>
-              <span className="text-2xl font-bold text-[var(--org-primary)]">
+              <span className="text-2xl font-bold text-[var(--org-emphasis)]">
                 {plan.price.amount === 0 ? "Free" : money(plan.price.amount, plan.price.currency)}
                 <span className="ml-1 text-sm font-normal text-[var(--org-muted)]">
                   / {plan.duration_months} months
@@ -643,7 +643,7 @@ export function BlockView({
                 className="org-card rounded-[var(--org-radius)] bg-[var(--org-surface)] p-6"
               >
                 <dt className="text-sm text-[var(--org-muted)]">{item.label}</dt>
-                <dd className="mt-1 text-3xl font-bold text-[var(--org-primary)]">{item.value}</dd>
+                <dd className="mt-1 text-3xl font-bold text-[var(--org-emphasis)]">{item.value}</dd>
               </div>
             ))}
           </dl>

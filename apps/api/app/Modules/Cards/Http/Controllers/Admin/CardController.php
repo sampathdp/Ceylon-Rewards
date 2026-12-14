@@ -16,6 +16,7 @@ use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Cards\Support\VerificationUrls;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Models\Membership;
+use App\Modules\Organizations\Models\Organization;
 use App\Shared\Database\Search;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,7 @@ final class CardController
 {
     private const WITH = [
         'membership:id,public_id,membership_number,customer_id', 'membership.customer:user_id,first_name,last_name',
-        'replacedBy:id,public_id', 'batch:id,public_id,batch_code',
+        'replacedBy:id,public_id', 'batch:id,public_id,batch_code,organization_id', 'batch.organization:id,public_id,name',
     ];
 
     public function index(ListCardsRequest $request): AnonymousResourceCollection
@@ -42,6 +43,10 @@ final class CardController
         }
         if (($batch = $request->batch()) !== null) {
             $query->whereIn('card_batch_id', CardBatch::query()->where('public_id', $batch)->select('id'));
+        }
+        if (($organization = $request->organization()) !== null) {
+            $query->whereIn('card_batch_id', CardBatch::query()->select('id')
+                ->whereIn('organization_id', Organization::query()->select('id')->where('public_id', $organization)));
         }
         if (($term = $request->search()) !== null) {
             $this->search($query, $term);

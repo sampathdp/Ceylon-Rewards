@@ -92,7 +92,7 @@ export function SiteNotFound() {
 function Loading() {
   return (
     <main className="grid min-h-dvh place-items-center" aria-busy="true" aria-live="polite">
-      <span className="size-8 animate-spin rounded-full border-4 border-black/10 border-t-black/60" />
+      <span className="size-8 animate-spin rounded-full border-4 border-white/10 border-t-[#DFB74A]" />
       <span className="sr-only">Loading…</span>
     </main>
   );

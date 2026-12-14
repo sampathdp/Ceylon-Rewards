@@ -1,4 +1,5 @@
 import {
+  Cinzel,
   DM_Sans,
   Cormorant_Garamond,
   Inter,
@@ -64,6 +65,13 @@ const nunito = Nunito({
   preload: false,
   variable: "--org-font-nunito",
 });
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--org-font-cinzel",
+});
 const playfair = Playfair_Display({
   subsets: ["latin"],
   display: "swap",
@@ -105,6 +113,7 @@ export const orgFontVariables = [
   dmSans,
   workSans,
   nunito,
+  cinzel,
   playfair,
   lora,
   merriweather,

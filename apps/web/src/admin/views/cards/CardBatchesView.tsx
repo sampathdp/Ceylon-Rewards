@@ -54,6 +54,7 @@ export function CardBatchesView() {
                   </Link>
                 ),
               },
+              { header: "Organization", cell: (batch) => batch.organization?.name ?? <span className="text-[var(--tx-3)]">—</span> },
               { header: "Cards", align: "right", cell: (batch) => batch.generated_count.toLocaleString("en-LK") },
               { header: "Manufacturer", cell: (batch) => batch.manufacturer ?? <span className="text-[var(--tx-3)]">—</span> },
               { header: "Status", cell: (batch) => <StatusBadge status={batch.status} /> },

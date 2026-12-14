@@ -24,7 +24,12 @@ export async function customerSuspensionAction(
   return { ok: result.ok, error: result.error, fieldErrors: result.fieldErrors };
 }
 
-/** Creates the customer (the API generates the ID) and opens their page. Sent as multipart so a photo can ride along. */
+/**
+ * Creates the customer (the API generates the ID) and opens their page. Sent as multipart so a photo
+ * can ride along. With an `organization` the account joins it; with `next=membership` the admin goes
+ * straight on to selling the new member a plan (platform members, whose card is assigned at the sale);
+ * with `stay` the admin stays where they are.
+ */
 export async function createCustomerAction(_: ActionState, form: FormData): Promise<ActionState> {
   const body = new FormData();
   for (const key of ["first_name", "last_name", "email", "phone", "password"]) {
@@ -33,6 +38,8 @@ export async function createCustomerAction(_: ActionState, form: FormData): Prom
   // Checkboxes: laravel reads "1"/"0" as booleans.
   body.set("marketing_opt_in", form.get("marketing_opt_in") ? "1" : "0");
   body.set("terms_accepted", form.get("terms_accepted") ? "1" : "0");
+  const organization = String(form.get("organization") ?? "").trim();
+  if (organization) body.set("organization", organization);
   const photo = form.get("photo");
   if (photo instanceof File && photo.size > 0) body.set("photo", photo);
 
@@ -44,6 +51,9 @@ export async function createCustomerAction(_: ActionState, form: FormData): Prom
   }
 
   invalidateAdminData();
-  adminNavigate(`/customers/${result.data.data.id}`);
+  const id = encodeURIComponent(result.data.data.id);
+  if (form.get("next") === "membership") adminNavigate(`/memberships/new?customer=${id}`);
+  // `stay`: the dialog closes and the current page (organization, customer list) refreshes.
+  else if (!form.get("stay")) adminNavigate(`/customers/${id}`);
   return { ok: true };
 }

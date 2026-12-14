@@ -22,6 +22,20 @@ final class VerifyLoginOtp
 
     public function __invoke(Request $request, string $phone, string $code, bool $remember = false): User
     {
+        $user = $this->verify($phone, $code);
+
+        Auth::guard('customer')->login($user, $remember);
+        $request->session()->regenerate();
+
+        return $user;
+    }
+
+    /**
+     * Checks the code and consumes it, without starting a session (the mobile app exchanges
+     * the result for a bearer token). Records the outcome either way.
+     */
+    public function verify(string $phone, string $code): User
+    {
         $otp = LoginOtp::query()
             ->where('phone', $phone)
             ->whereNull('consumed_at')
@@ -45,9 +59,6 @@ final class VerifyLoginOtp
         }
 
         $otp->forceFill(['consumed_at' => now()])->save();
-
-        Auth::guard('customer')->login($user, $remember);
-        $request->session()->regenerate();
 
         // Receiving the code proves the number.
         $user->forceFill(['last_login_at' => now(), 'phone_verified_at' => $user->phone_verified_at ?? now()])->save();

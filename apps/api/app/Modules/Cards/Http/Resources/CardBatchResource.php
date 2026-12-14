@@ -17,6 +17,10 @@ class CardBatchResource extends JsonResource
         return [
             'id' => $this->public_id,
             'batch_code' => $this->batch_code,
+            'organization' => $this->whenLoaded('organization', fn (): array => [
+                'id' => $this->organization->public_id, 'slug' => $this->organization->slug,
+                'name' => $this->organization->name, 'is_platform' => (bool) $this->organization->is_platform,
+            ]),
             'quantity' => $this->quantity,
             'generated_count' => $this->generated_count,
             'manufacturer' => $this->manufacturer,

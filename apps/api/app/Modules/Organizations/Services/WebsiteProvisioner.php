@@ -68,4 +68,26 @@ final class WebsiteProvisioner
 
         return $created;
     }
+
+    /**
+     * Replaces the blocks of default pages nobody has touched (never saved by an editor, never published)
+     * with the current default content, so existing websites pick up a new default design. Pages an
+     * administrator has edited or published are left alone. Call inside a transaction.
+     */
+    public function refreshUntouchedPages(Organization $organization): int
+    {
+        if ($organization->is_platform) {
+            return 0;
+        }
+        $refreshed = 0;
+        foreach (DefaultWebsite::pages($organization->name, $organization->slug) as $definition) {
+            $refreshed += $organization->pages()
+                ->where('slug', $definition['slug'])->where('template', $definition['template'])
+                ->where('status', 'draft')->whereNull('published_at')->whereNull('published_blocks')
+                ->whereNull('updated_by_user_id')->where('lock_version', 1)
+                ->update(['blocks' => json_encode($definition['blocks'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => now()]);
+        }
+
+        return $refreshed;
+    }
 }

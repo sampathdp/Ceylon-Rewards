@@ -32,6 +32,7 @@ final class OrganizationController
             'status' => ['nullable', 'in:active,suspended,inactive'],
             'website_status' => ['nullable', 'in:draft,published,suspended,archived'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $query = Organization::query()->accessibleTo($actor)->with(['website', 'branding.logo.file', 'settings'])
             ->withCount(['memberships', 'pages', 'pages as published_pages_count' => static fn ($q) => $q->where('status', 'published')]);
@@ -45,7 +46,7 @@ final class OrganizationController
         if (isset($filters['website_status'])) {
             $query->whereHas('website', static fn ($q) => $q->where('status', $filters['website_status']));
         }
-        $page = $query->orderByDesc('is_platform')->orderBy('name')->paginate(25);
+        $page = $query->orderByDesc('is_platform')->orderBy('name')->paginate((int) ($filters['per_page'] ?? 25));
 
         return response()->json(['data' => $page->getCollection()->map(self::view(...)), 'meta' => [
             'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(),

@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   BadgeCheck,
   CalendarClock,
   CreditCard,
@@ -24,6 +23,7 @@ import { useAdminQuery } from "@/admin/lib/api/use-query";
 import type { Item } from "@/admin/lib/api/types";
 import { can, useAdminSession } from "@/admin/lib/auth/session";
 import type { Permission } from "@/admin/lib/auth/permissions";
+import { AddMemberButton } from "@/admin/features/customers/AddMemberButton";
 
 type Dashboard = {
   customers: { total: number; suspended: number };
@@ -80,14 +80,7 @@ export function DashboardView() {
           New membership
         </Link>
       )}
-      {can(session, "customers.create") && (
-        <Link
-          href="/customers/new"
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[var(--ac)] px-3.5 text-[13.5px] font-semibold text-[var(--on-ac)] shadow-[0_2px_10px_-2px_var(--ac-line)] hover:brightness-110"
-        >
-          Add customer <ArrowRight className="size-4" aria-hidden />
-        </Link>
-      )}
+      {can(session, "customers.create") && <AddMemberButton />}
     </>
   );
 

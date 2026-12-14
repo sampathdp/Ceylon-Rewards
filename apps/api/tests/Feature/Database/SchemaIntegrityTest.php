@@ -137,6 +137,7 @@ class SchemaIntegrityTest extends TestCase
 
         // Adding a cascade is a deliberate decision: update this list and justify it in the migration.
         $this->assertSame([
+            'customer_access_tokens->users', // a mobile sign-in is meaningless without its account
             'discount_rules->partner_discounts',
             'membership_plan_benefits->membership_plans',
             'offer_media->partner_offers',

@@ -9,6 +9,7 @@ use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Cards\Policies\CardPolicy;
 use App\Modules\Communication\Models\Notification;
 use App\Modules\Communication\Policies\NotificationPolicy;
+use App\Modules\Identity\Auth\CustomerTokens;
 use App\Modules\Identity\Auth\TypedUserProvider;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Policies\UserPolicy;
@@ -19,7 +20,10 @@ use App\Modules\Offers\Policies\PartnerOfferPolicy;
 use App\Modules\Partners\Models\Partner;
 use App\Modules\Partners\Policies\PartnerPolicy;
 use App\Shared\Http\RateLimiters;
+use Illuminate\Auth\RequestGuard;
+use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +42,18 @@ class SecurityServiceProvider extends ServiceProvider
             $config['model'],
             $config['type'],
         ));
+
+        // Mobile-app bearer tokens (guard `customer_token`). Resolves through the typed customer provider.
+        Auth::extend('customer-token', static function (Application $app, string $name, array $config): RequestGuard {
+            $guard = new RequestGuard(
+                static fn (Request $request, ?UserProvider $provider = null): ?User => $app->make(CustomerTokens::class)->authenticate($request, $provider),
+                $app['request'],
+                Auth::createUserProvider($config['provider']),
+            );
+            $app->refresh('request', $guard, 'setRequest');
+
+            return $guard;
+        });
 
         // One gate per ability. Only active admins can hold abilities (User::abilities()).
         foreach (Ability::cases() as $ability) {

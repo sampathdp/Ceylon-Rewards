@@ -28,12 +28,16 @@ Default pages:
 
 | Slug | Template | Default blocks |
 | --- | --- | --- |
-| `""` (home) | `home` | hero, rich_text (introduction), partner_grid (featured, 6), offer_grid (featured, 3), membership_plans, cta (how it works), contact |
+| `""` (home) | `home` | hero, stats (at a glance), feature_cards (discover), partner_grid (featured, 6), offer_grid (featured, 6), feature_cards (experiences), membership_plans, feature_cards (how it works), feature_cards (QR verification), cta (become a partner) |
 | `partners` | `partners` | hero (compact), partner_grid (all, searchable) |
 | `offers` | `offers` | hero (compact), offer_grid (all, searchable) |
-| `membership` | `membership` | hero (compact), rich_text, membership_plans, faq, cta (register) |
-| `how-it-works` | `how_it_works` | hero (compact), feature_cards (register → approval → card → benefits → redeem) |
-| `about` | `about` | hero (compact), rich_text (mission/vision), image_text, contact |
+| `membership` | `membership` | hero (compact), membership_plans, feature_cards (how it works), faq, feature_cards (benefits), cta (register) |
+| `how-it-works` | `how_it_works` | hero (compact), feature_cards (how it works), feature_cards (QR verification), faq, cta (membership) |
+| `about` | `about` | hero (compact), rich_text (what it is / why it exists / partners / vision), contact, cta (become a partner) |
+
+The structure and copy follow the Ceylon Rewards website's matching pages, using the organization's name.
+`organizations:provision-websites --refresh-untouched` re-applies the current defaults to default pages
+that no editor has saved or published.
 
 The home page is stored with slug `home` and served at `/{org}`; its slug cannot be changed and it cannot
 be deleted or hidden.
@@ -72,8 +76,12 @@ Links (`href`): `https://…`, `http://…`, `mailto:…`, `tel:…`, `/…` (si
 | --- | --- | --- |
 | Identity | `logo`, `logo_alt`, `logo_dark`, `favicon` (media ids of this organization), display name, tagline | media must belong to the organization |
 | Colours | `primary`, `secondary`, `accent`, `background`, `surface`, `text`, `text_muted`, `button`, `link` | `^#[0-9A-Fa-f]{6}$` |
-| Typography | `heading_font`, `body_font`, `nav_font` (optional), `base_font_size` (14–20 px), `heading_scale` (1.1–1.6), `heading_weight` (500–800, step 100), `body_weight` (300–500) | fonts from the library: `manrope`, `inter`, `poppins`, `montserrat`, `dm-sans`, `work-sans`, `nunito`, `playfair-display`, `lora`, `merriweather`, `cormorant-garamond`, `source-serif`, `system` |
+| Typography | `heading_font`, `body_font`, `nav_font` (optional), `base_font_size` (14–20 px), `heading_scale` (1.1–1.6), `heading_weight` (500–800, step 100), `body_weight` (300–500) | fonts from the library: `manrope`, `inter`, `poppins`, `montserrat`, `dm-sans`, `work-sans`, `nunito`, `cinzel`, `playfair-display`, `lora`, `merriweather`, `cormorant-garamond`, `source-serif`, `system` |
 | Appearance | `header_style` (`solid`,`transparent`,`minimal`), `footer_style` (`simple`,`columns`,`dark`), `button_style` (`solid`,`outline`,`pill`), `border_radius` (0–24), `card_style` (`flat`,`bordered`,`shadow`), `container_width` (`narrow`,`standard`,`wide`), `nav_layout` (`left`,`center`,`split`) | allow-lists |
+
+New websites start with the Ceylon Rewards look: background `#050505`, surface and primary `#0B0C10`,
+gold `#DFB74A` for secondary, accent and buttons, links `#F5DC8E`, text `#F5F5F7` / `#8B8E96`, Cinzel
+headings (weight 600) over Manrope, transparent header, pill buttons, 16 px radius, bordered cards.
 
 ## 5. Navigation
 

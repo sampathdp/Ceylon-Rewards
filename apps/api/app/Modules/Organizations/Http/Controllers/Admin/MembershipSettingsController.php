@@ -148,6 +148,7 @@ final class MembershipSettingsController
     {
         return [
             'registration_enabled' => $s->registration_enabled, 'number_prefix' => $s->number_prefix,
+            'card_prefix' => $s->card_prefix,
             'number_padding' => $s->number_padding, 'number_format_locked' => $s->next_number > 1,
             'validity_months' => $s->validity_months, 'approval_sla_working_hours' => $s->approval_sla_working_hours,
             'eligibility_fields' => $s->eligibility_fields ?? [], 'landing_content' => $s->landing_content,

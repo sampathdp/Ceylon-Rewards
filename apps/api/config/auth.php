@@ -23,6 +23,9 @@ return [
     'guards' => [
         'customer' => ['driver' => 'session', 'provider' => 'customers'],
         'admin' => ['driver' => 'session', 'provider' => 'admins'],
+        // Bearer tokens for the customer mobile app (CustomerTokens). Same typed provider:
+        // only active customers resolve. Never used for admin routes.
+        'customer_token' => ['driver' => 'customer-token', 'provider' => 'customers'],
     ],
 
     'providers' => [

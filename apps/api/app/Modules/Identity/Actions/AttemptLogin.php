@@ -59,6 +59,28 @@ final class AttemptLogin
         return $user;
     }
 
+    /**
+     * Checks a customer's email and password without starting a session (mobile-app sign-in).
+     * Same failure response, timing equalisation and event recording as a session login.
+     */
+    public function customerWithoutSession(string $email, string $password): User
+    {
+        $provider = Auth::createUserProvider('customers');
+        $user = $provider?->retrieveByCredentials(['email' => $email]);
+
+        if (! $user instanceof User || ! $provider->validateCredentials($user, ['password' => $password])) {
+            $this->failed('customer', $email, $password);
+
+            throw ProblemException::invalidCredentials();
+        }
+
+        $provider->rehashPasswordIfRequired($user, ['password' => $password]);
+        $user->forceFill(['last_login_at' => now()])->save();
+        $this->events->record(AuthenticationEventType::LoginSucceeded, $user, $email);
+
+        return $user;
+    }
+
     private function failed(string $guard, string $email, string $password): void
     {
         $provider = Auth::createUserProvider((string) config("auth.guards.{$guard}.provider"));

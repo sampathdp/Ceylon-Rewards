@@ -6,8 +6,10 @@ namespace App\Modules\Identity\Http\Requests;
 
 use App\Modules\Access\Enums\Ability;
 use App\Modules\Identity\Models\User;
+use App\Modules\Organizations\Models\Organization;
 use App\Shared\Http\Requests\ApiFormRequest;
 use App\Shared\Rules\PasswordPolicy;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\Rule;
 
 /**
@@ -41,6 +43,26 @@ class CreateCustomerRequest extends ApiFormRequest
         ];
     }
 
+    /**
+     * The organization the new account joins. Another organization than the platform must be one the
+     * admin works with (assigned, or `organizations.manage`); anything else is a 404.
+     */
+    public function organization(): Organization
+    {
+        $id = $this->validated('organization');
+        if (! is_string($id)) {
+            return Organization::platform();
+        }
+        /** @var User $actor */
+        $actor = $this->user();
+        $organization = Organization::query()->where('public_id', $id)->firstOrFail();
+        if (! $organization->is_platform && ! Organization::query()->accessibleTo($actor)->whereKey($organization->id)->exists()) {
+            throw (new ModelNotFoundException)->setModel(Organization::class);
+        }
+
+        return $organization;
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -52,6 +74,8 @@ class CreateCustomerRequest extends ApiFormRequest
             // The customer sets their own password with "forgot password"; this one is temporary.
             'password' => PasswordPolicy::rules(confirmed: false),
             'district' => ['nullable', 'string', 'max:60', 'exists:districts,slug'],
+            // Public id of the organization the account belongs to; omitted = the platform organization.
+            'organization' => ['nullable', 'string', 'size:26'],
             'marketing_opt_in' => ['sometimes', 'boolean'],
             'terms_accepted' => ['required', 'accepted'],
             'photo' => UploadPhotoRequest::photoRules(false),

@@ -47,6 +47,7 @@ final class CreateOrganization
                     'number_padding' => 4, 'validity_months' => 12, 'approval_sla_working_hours' => 48,
                     'eligibility_fields' => [],
                 ]);
+                $settings->forceFill(['card_prefix' => Slugs::cardPrefix($organization->slug)]);
                 $settings->organization()->associate($organization);
                 $settings->save();
 

@@ -8,6 +8,7 @@ use App\Modules\Identity\Http\Controllers\LoginController;
 use App\Modules\Identity\Http\Controllers\LogoutController;
 use App\Modules\Identity\Http\Controllers\Me\EmailChangeController;
 use App\Modules\Identity\Http\Controllers\Me\ProfilePhotoController;
+use App\Modules\Identity\Http\Controllers\Mobile\TokenController;
 use App\Modules\Identity\Http\Controllers\OtpController;
 use App\Modules\Identity\Http\Controllers\PhoneVerificationController;
 use App\Modules\Identity\Http\Controllers\ProfileController;
@@ -49,6 +50,17 @@ Route::prefix('auth')->group(function (): void {
     Route::get('email/verify/{user}/{hash}', VerifyEmailController::class)
         ->middleware(['throttle:api', 'throttle:auth-verification', 'signed'])
         ->name('customer.verification.verify');
+});
+
+// --- Customer mobile app: bearer-token sign-in (no session, no cookie, no registration) ----
+Route::prefix('auth/tokens')->group(function (): void {
+    Route::middleware(RouteGroups::TOKEN_AUTH)->group(function (): void {
+        Route::post('/', [TokenController::class, 'store'])->middleware('throttle:auth-login')->name('customer.tokens.store');
+        Route::post('otp/request', [OtpController::class, 'request'])->middleware('throttle:auth-otp-request')->name('customer.tokens.otp.request');
+        Route::post('otp', [TokenController::class, 'otp'])->middleware('throttle:auth-otp-verify')->name('customer.tokens.otp');
+        Route::post('forgot-password', ForgotPasswordController::class)->middleware('throttle:auth-password')->name('customer.tokens.password.forgot');
+    });
+    Route::delete('current', [TokenController::class, 'destroy'])->middleware(RouteGroups::CUSTOMER)->name('customer.tokens.destroy');
 });
 
 // --- The signed-in customer's own account (no ids in the URL) --------------------

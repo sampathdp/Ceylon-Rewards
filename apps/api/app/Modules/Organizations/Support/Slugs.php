@@ -55,4 +55,19 @@ final class Slugs
 
         return $prefix;
     }
+
+    /**
+     * A unique card prefix derived from a slug, e.g. `ACME` (cards ACME-0001, batches ACME-BATCH-2026-001).
+     * `CR` belongs to the platform organization and is never given to another one.
+     */
+    public static function cardPrefix(string $slug): string
+    {
+        $code = strtoupper(substr((string) preg_replace('/[^a-z0-9]/', '', $slug), 0, 6)) ?: 'ORG';
+        $prefix = $code;
+        for ($n = 2; $prefix === 'CR' || DB::table('organization_membership_settings')->where('card_prefix', $prefix)->exists(); $n++) {
+            $prefix = substr($code, 0, 4).$n;
+        }
+
+        return $prefix;
+    }
 }

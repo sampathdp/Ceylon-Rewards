@@ -15,6 +15,7 @@ import { adminApi } from "@/admin/lib/api/client";
 import { adminHref } from "@/admin/lib/paths";
 import { can, useAdminSession } from "@/admin/lib/auth/session";
 import { isOrganizationSlug, SLUG_PATTERN } from "@/lib/org-site/reserved";
+import { DEFAULT_COLORS } from "@/lib/org-site/theme";
 import { describe, websiteTone, type OrganizationRow } from "./shared";
 
 type Page = {
@@ -209,8 +210,8 @@ function CreateOrganization({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [description, setDescription] = useState("");
-  const [primary, setPrimary] = useState("#14263D");
-  const [secondary, setSecondary] = useState("#DFB74A");
+  const [primary, setPrimary] = useState(DEFAULT_COLORS.primary);
+  const [secondary, setSecondary] = useState(DEFAULT_COLORS.secondary);
   const [enabled, setEnabled] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

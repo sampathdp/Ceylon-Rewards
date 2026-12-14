@@ -1,6 +1,8 @@
 <?php
 
 use App\Shared\Http\Middleware\AssignRequestId;
+use App\Shared\Http\Middleware\AuthenticateCustomer;
+use App\Shared\Http\Middleware\CustomerSurface;
 use App\Shared\Http\Middleware\EnforceAdminSessionLifetime;
 use App\Shared\Http\Middleware\EnsureEmailIsVerified;
 use App\Shared\Http\Middleware\ForceJsonResponse;
@@ -52,7 +54,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->group('surface.customer', $session);
         $middleware->group('surface.admin', $session);
 
+        // Run the customer surface (session or bearer) before authentication, as the session stack would be.
+        $middleware->prependToPriorityList(before: StartSession::class, prepend: CustomerSurface::class);
+
         $middleware->alias([
+            'customer.surface' => CustomerSurface::class,
+            'auth.customer' => AuthenticateCustomer::class,
             'no-store' => NoStore::class,
             'admin.session' => EnforceAdminSessionLifetime::class,
             'admin.mfa' => RequireAdminMfa::class,

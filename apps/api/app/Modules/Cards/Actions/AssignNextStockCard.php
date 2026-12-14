@@ -7,14 +7,15 @@ namespace App\Modules\Cards\Actions;
 use App\Modules\Cards\Enums\CardKind;
 use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Cards\Models\MembershipCard;
+use App\Modules\Cards\Support\CardStock;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Enums\MembershipStatus;
 use App\Modules\Membership\Models\Membership;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Gives a membership the next UNASSIGNED card from the manufactured stock (lowest id first, which is
- * generation order: CR-0001, CR-0002, ...). This is the only way a sale gets a physical card: nothing is
+ * Gives a membership the next UNASSIGNED card from its own organization's manufactured stock (lowest id
+ * first, which is generation order: CR-0001, CR-0002, ... or ACME-0001, ACME-0002, ...). This is the only way a sale gets a physical card: nothing is
  * minted with a new number, so every card a member holds is one that came out of a batch.
  *
  * Returns the outcome so the caller can tell staff what happened: `assigned`, `already_has_card`,
@@ -47,7 +48,7 @@ final class AssignNextStockCard
             }
 
             // SKIP LOCKED: two sales at the same moment take two different cards instead of waiting on one.
-            $next = MembershipCard::query()
+            $next = CardStock::ofOrganization(MembershipCard::query(), (int) $locked->organization_id)
                 ->where('kind', CardKind::Physical->value)
                 ->where('status', CardStatus::Unassigned->value)
                 ->whereNotNull('card_batch_id')

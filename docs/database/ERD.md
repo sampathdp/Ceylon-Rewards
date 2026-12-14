@@ -264,6 +264,16 @@ erDiagram
         datetime consumed_at
         datetime created_at
     }
+    customer_access_tokens {
+        bigint id PK
+        bigint user_id FK
+        char_64_ token_hash UK
+        varchar_100_ name
+        datetime last_used_at
+        datetime expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
     users ||--o{ admin_profiles : "user_id+user_type"
     users |o--o{ application_documents : "reviewed_by_user_id"
     users |o--o{ application_vehicle_records : "verified_by_user_id"
@@ -274,6 +284,7 @@ erDiagram
     users |o--o{ card_batches : "created_by_user_id"
     users |o--o{ card_batches : "exported_by_user_id"
     users |o--o{ contact_messages : "handled_by_user_id"
+    users ||--o{ customer_access_tokens : "user_id"
     districts |o--o{ customer_profiles : "district_id"
     membership_programmes |o--o{ customer_profiles : "membership_programme_id"
     organizations |o--o{ customer_profiles : "organization_id"
@@ -628,6 +639,7 @@ erDiagram
         bigint organization_id FK,UK
         tinyint_1_ registration_enabled
         varchar_12_ number_prefix UK
+        varchar_6_ card_prefix UK
         tinyint number_padding
         bigint next_number
         smallint validity_months
@@ -726,6 +738,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    organizations ||--o{ card_batches : "organization_id"
     membership_programmes |o--o{ customer_profiles : "membership_programme_id"
     organizations |o--o{ customer_profiles : "organization_id"
     membership_programmes |o--o{ membership_applications : "membership_programme_id"
@@ -762,6 +775,9 @@ erDiagram
     membership_programmes |o--o{ organization_user_assignments : "membership_programme_id"
     organizations ||--o| organization_websites : "organization_id"
     users |o--o{ organizations : "created_by_user_id"
+    card_batches {
+        bigint id PK
+    }
     customer_profiles {
         bigint id PK
     }
@@ -1059,6 +1075,7 @@ erDiagram
     card_batches {
         bigint id PK
         char_26_ public_id UK
+        bigint organization_id FK
         varchar_30_ batch_code UK
         int quantity
         int generated_count
@@ -1091,6 +1108,7 @@ erDiagram
     users |o--o{ card_assignments : "unassigned_by_user_id"
     users |o--o{ card_batches : "created_by_user_id"
     users |o--o{ card_batches : "exported_by_user_id"
+    organizations ||--o{ card_batches : "organization_id"
     users |o--o{ membership_card_events : "actor_user_id"
     membership_cards ||--o{ membership_card_events : "membership_card_id"
     membership_cards |o--o{ membership_card_events : "related_card_id"
@@ -1102,6 +1120,9 @@ erDiagram
         bigint id PK
     }
     memberships {
+        bigint id PK
+    }
+    organizations {
         bigint id PK
     }
     verification_logs {

@@ -41,7 +41,7 @@ final class CustomerController
     {
         Gate::authorize('viewCustomer', $customer);
 
-        return new AdminCustomerResource($customer->load('customerProfile'));
+        return new AdminCustomerResource($customer->load('customerProfile.organization'));
     }
 
     public function store(CreateCustomerRequest $request, CreateCustomer $create): JsonResponse
@@ -49,10 +49,10 @@ final class CustomerController
         /** @var User $actor */
         $actor = $request->user();
         /** @var array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null} $data */
-        $data = $request->safe()->except(['photo', 'terms_accepted']);
+        $data = $request->safe()->except(['photo', 'terms_accepted', 'organization']);
 
-        $customer = $create($actor, $data, $request->file('photo'));
+        $customer = $create($actor, $data, $request->file('photo'), $request->organization());
 
-        return (new AdminCustomerResource($customer->load('customerProfile')))->response()->setStatusCode(201);
+        return (new AdminCustomerResource($customer->load('customerProfile.organization')))->response()->setStatusCode(201);
     }
 }

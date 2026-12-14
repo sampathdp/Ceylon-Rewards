@@ -6,6 +6,8 @@ namespace Tests\Feature\Api;
 
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Identity\Models\User;
+use App\Modules\Organizations\Actions\CreateOrganization;
+use App\Modules\Organizations\Models\Organization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -93,5 +95,42 @@ class AdminCreateCustomerTest extends TestCase
 
         $this->postJson('/api/v1/admin/customers', $this->payload())->assertForbidden();
         $this->assertSame(0, User::query()->where('email', 'nimal.perera@example.test')->count());
+    }
+
+    public function test_without_an_organization_the_account_joins_the_platform(): void
+    {
+        Notification::fake();
+        $this->actingAsAdmin($this->admin('super_admin'));
+
+        $id = (string) $this->postJson('/api/v1/admin/customers', $this->payload())->assertCreated()
+            ->assertJsonPath('data.organization.is_platform', true)->json('data.id');
+
+        $user = User::query()->where('public_id', $id)->firstOrFail();
+        $this->assertSame(Organization::platformId(), (int) $user->customerProfile->organization_id);
+    }
+
+    public function test_a_member_added_from_an_organization_page_belongs_to_that_organization(): void
+    {
+        Notification::fake();
+        $admin = $this->admin('super_admin');
+        $acme = app(CreateOrganization::class)($admin, ['slug' => 'acme', 'name' => 'Acme']);
+        $this->actingAsAdmin($admin);
+
+        $id = (string) $this->postJson('/api/v1/admin/customers', $this->payload(['organization' => $acme->public_id]))->assertCreated()
+            ->assertJsonPath('data.organization.name', 'Acme')->json('data.id');
+
+        $user = User::query()->where('public_id', $id)->firstOrFail();
+        $this->assertSame($acme->id, (int) $user->customerProfile->organization_id);
+        $this->getJson("/api/v1/admin/customers/{$id}")->assertOk()->assertJsonPath('data.organization.id', $acme->public_id);
+    }
+
+    public function test_an_organization_the_admin_does_not_work_with_is_refused(): void
+    {
+        $acme = app(CreateOrganization::class)($this->admin('super_admin'), ['slug' => 'acme', 'name' => 'Acme']);
+        $this->actingAsAdmin($this->admin('admin'));
+
+        $this->postJson('/api/v1/admin/customers', $this->payload(['organization' => $acme->public_id]))->assertNotFound();
+        $this->postJson('/api/v1/admin/customers', $this->payload(['organization' => str_repeat('0', 26)]))->assertNotFound();
+        $this->assertFalse(User::query()->where('email', 'nimal.perera@example.test')->exists());
     }
 }

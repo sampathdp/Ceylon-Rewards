@@ -19,6 +19,7 @@ export async function generateBatchAction(
     const response = await adminApi.post<Item<CardBatch> & { export_ticket: string }>(
       "/admin/card-batches",
       {
+        organization: blank(form.get("organization")),
         quantity: Number(form.get("quantity")),
         manufacturer: blank(form.get("manufacturer")),
         notes: blank(form.get("notes")),

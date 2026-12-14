@@ -3,14 +3,14 @@
 import { useActionState, useState } from "react";
 import { Download, Layers } from "lucide-react";
 import { Button, LinkButton } from "@/admin/components/ui/Button";
-import { Alert, FormCard, FormSection, Full } from "@/admin/components/ui/Form";
+import { Alert, FormCard, FormSection, Full, SelectField } from "@/admin/components/ui/Form";
 import { Card } from "@/admin/components/ui/Card";
 import { Field } from "@/admin/components/ui/Field";
 import type { ActionState } from "@/admin/lib/api/action-state";
 import { adminDownload } from "@/admin/lib/api/client";
 import { ApiError } from "@/admin/lib/api/errors";
 import { generateBatchAction } from "./actions";
-import type { CardBatch } from "./types";
+import type { CardBatch, CardBatchOrganization } from "./types";
 
 type State = ActionState<{ batch: CardBatch; ticket: string }>;
 
@@ -30,7 +30,15 @@ async function saveExport(batchId: string, ticket: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-export function BatchForm({ maxQuantity }: { maxQuantity: number }) {
+type Props = {
+  maxQuantity: number;
+  /** Organizations the admin may make cards for; empty when they cannot list organizations (platform only). */
+  organizations: CardBatchOrganization[];
+  /** Preselected organization public id, e.g. from an organization page link. */
+  defaultOrganization?: string;
+};
+
+export function BatchForm({ maxQuantity, organizations, defaultOrganization }: Props) {
   const [state, action, pending] = useActionState<State, FormData>(generateBatchAction, {});
 
   const [downloading, setDownloading] = useState(false);
@@ -50,6 +58,9 @@ export function BatchForm({ maxQuantity }: { maxQuantity: number }) {
               <span className="num">{batch.batch_code}</span> ·{" "}
               {batch.generated_count.toLocaleString("en-LK")} cards
             </h2>
+            {batch.organization && (
+              <p className="text-[13px] text-[var(--tx-2)]">For members of {batch.organization.name}</p>
+            )}
           </div>
         </div>
         <Alert tone="warn">
@@ -99,6 +110,27 @@ export function BatchForm({ maxQuantity }: { maxQuantity: number }) {
       }
     >
       <FormSection title="Production run">
+      <Full>
+        {organizations.length > 0 ? (
+          <SelectField
+            label="Organization"
+            name="organization"
+            defaultValue={defaultOrganization ?? organizations.find((o) => o.is_platform)?.id ?? organizations[0]?.id}
+            required
+            hint="Cards carry this organization's prefix and are only given to its members."
+            error={state.fieldErrors?.organization?.[0]}
+          >
+            {organizations.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+                {o.is_platform ? " (platform)" : ""}
+              </option>
+            ))}
+          </SelectField>
+        ) : (
+          <p className="text-[13px] text-[var(--tx-2)]">Cards are made for the platform organization.</p>
+        )}
+      </Full>
       <Field
         label="Quantity"
         name="quantity"

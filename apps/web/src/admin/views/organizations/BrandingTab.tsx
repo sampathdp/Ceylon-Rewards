@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { Button } from "@/admin/components/ui/Button";
 import { Card } from "@/admin/components/ui/Card";
 import { Field } from "@/admin/components/ui/Field";
@@ -35,6 +35,7 @@ const FONT_LABELS: Record<string, string> = {
   "dm-sans": "DM Sans",
   "work-sans": "Work Sans",
   nunito: "Nunito",
+  cinzel: "Cinzel",
   "playfair-display": "Playfair Display",
   lora: "Lora",
   merriweather: "Merriweather",
@@ -320,15 +321,17 @@ export function BrandingTab({ id, name, slug }: { id: string; name: string; slug
               )}
             </Section>
             <Section title="Appearance">
-              {Object.entries(options).map(([field, values]) =>
-                select(
-                  field.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()),
-                  branding.appearance[field as keyof Branding["appearance"]] as string | null,
-                  values,
-                  (v) =>
-                    update({ ...branding, appearance: { ...branding.appearance, [field]: v } }),
-                ),
-              )}
+              {Object.entries(options).map(([field, values]) => (
+                <Fragment key={field}>
+                  {select(
+                    field.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()),
+                    branding.appearance[field as keyof Branding["appearance"]] as string | null,
+                    values,
+                    (v) =>
+                      update({ ...branding, appearance: { ...branding.appearance, [field]: v } }),
+                  )}
+                </Fragment>
+              ))}
               {select(
                 "Corner radius (px)",
                 branding.appearance.border_radius,

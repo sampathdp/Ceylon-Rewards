@@ -22,7 +22,7 @@ return [
     /** Font library keys; the web app maps each key to a self-hosted next/font face. */
     'fonts' => [
         'manrope', 'inter', 'poppins', 'montserrat', 'dm-sans', 'work-sans', 'nunito',
-        'playfair-display', 'lora', 'merriweather', 'cormorant-garamond', 'source-serif', 'system',
+        'cinzel', 'playfair-display', 'lora', 'merriweather', 'cormorant-garamond', 'source-serif', 'system',
     ],
 
     /** Seconds a public website payload may stay cached (the content version invalidates it sooner). */

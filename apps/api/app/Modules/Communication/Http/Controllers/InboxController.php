@@ -8,6 +8,8 @@ use App\Modules\Communication\Enums\NotificationChannel;
 use App\Modules\Communication\Http\Resources\InboxNotificationResource;
 use App\Modules\Communication\Models\Notification;
 use App\Modules\Identity\Models\User;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -30,7 +32,23 @@ final class InboxController
                 ->where('channel', NotificationChannel::InApp->value)
                 ->orderByDesc('created_at')->orderByDesc('id')
                 ->paginate(25),
-        );
+        )->additional(['meta' => ['unread_count' => $this->unread($user)->count()]]);
+    }
+
+    /** Marks every unread in-app notification of the caller as read. */
+    public function markAllRead(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $updated = $this->unread($user)->update(['read_at' => now()]);
+
+        return response()->json(['data' => ['marked_read' => $updated]]);
+    }
+
+    /** @return HasMany<Notification, User> */
+    private function unread(User $user): HasMany
+    {
+        return $user->inboxNotifications()->where('channel', NotificationChannel::InApp->value)->whereNull('read_at');
     }
 
     public function markRead(Notification $notification): InboxNotificationResource

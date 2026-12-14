@@ -60,6 +60,7 @@ Unique constraints enforce organization slugs and public IDs, page slugs within 
 | `idx_users_type_status` | `users` | `type, status` | Admin "customers" / "admins" lists, filtered by account status. `type` first because every user list is type-scoped. |
 | `idx_customer_profiles_name` | `customer_profiles` | `last_name, first_name` | Admin customer search by name prefix (`last_name LIKE 'Per%'`), and ordered listings. Customers are the largest user-owned table. |
 | `idx_login_otps_phone` | `login_otps` | `phone` | Finding the live SMS login code for a number (request cooldown, verification). |
+| `idx_customer_access_tokens_user` | `customer_access_tokens` | `user_id`, `last_used_at` | Revoking a customer's mobile sign-ins and keeping the newest N devices. |
 
 ### Media
 

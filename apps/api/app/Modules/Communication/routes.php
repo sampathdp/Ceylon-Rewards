@@ -18,5 +18,6 @@ Route::post('public/newsletter', NewsletterController::class)
 // The signed-in customer's in-app notifications.
 Route::prefix('me/notifications')->middleware(RouteGroups::CUSTOMER)->group(function (): void {
     Route::get('/', [InboxController::class, 'index'])->name('customer.notifications.index');
+    Route::post('read-all', [InboxController::class, 'markAllRead'])->middleware('throttle:sensitive')->name('customer.notifications.read-all');
     Route::post('{notification}/read', [InboxController::class, 'markRead'])->middleware('throttle:sensitive')->name('customer.notifications.read');
 });

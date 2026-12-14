@@ -3,19 +3,20 @@ import type { Branding, ColorKey } from "./types";
 /**
  * Turns an organization's branding into CSS custom properties for its website. Every value is
  * re-checked here (HEX colours, known font keys, bounded numbers) so a bad API answer can never
- * inject CSS: anything unexpected falls back to the Ceylon Rewards defaults.
+ * inject CSS: anything unexpected falls back to the Ceylon Rewards defaults (the main website's
+ * near-black and gold look, Cinzel headings and Manrope text).
  */
 
 export const DEFAULT_COLORS: Record<ColorKey, string> = {
-  primary: "#14263D",
+  primary: "#0B0C10",
   secondary: "#DFB74A",
-  accent: "#C8963E",
-  background: "#FFFFFF",
-  surface: "#F6F4EF",
-  text: "#14181F",
-  text_muted: "#5B6472",
-  button: "#14263D",
-  link: "#1F5FA8",
+  accent: "#DFB74A",
+  background: "#050505",
+  surface: "#0B0C10",
+  text: "#F5F5F7",
+  text_muted: "#8B8E96",
+  button: "#DFB74A",
+  link: "#F5DC8E",
 };
 
 /** Font keys of the API's controlled library mapped to the CSS variables `fonts.ts` declares. */
@@ -25,6 +26,7 @@ export const FONT_VARIABLES: Record<string, string> = {
   poppins: "var(--org-font-poppins)",
   montserrat: "var(--org-font-montserrat)",
   "dm-sans": "var(--org-font-dm-sans)",
+  cinzel: "var(--org-font-cinzel)",
   "work-sans": "var(--org-font-work-sans)",
   nunito: "var(--org-font-nunito)",
   "playfair-display": "var(--org-font-playfair)",
@@ -76,6 +78,10 @@ export function themeVars(branding: Branding | null | undefined): Record<string,
 
   return {
     "--org-primary": colors.primary,
+    // Prices and figures use the primary colour, unless it would disappear on the page background
+    // (a dark primary on a dark site): then the accent stands in.
+    "--org-emphasis":
+      readableOn(colors.primary) !== readableOn(colors.background) ? colors.primary : colors.accent,
     "--org-on-primary": readableOn(colors.primary),
     "--org-secondary": colors.secondary,
     "--org-on-secondary": readableOn(colors.secondary),
@@ -87,14 +93,14 @@ export function themeVars(branding: Branding | null | undefined): Record<string,
     "--org-button": colors.button,
     "--org-on-button": readableOn(colors.button),
     "--org-link": colors.link,
-    "--org-heading-font": fontStack(t?.heading_font, "manrope"),
+    "--org-heading-font": fontStack(t?.heading_font, "cinzel"),
     "--org-body-font": fontStack(t?.body_font, "manrope"),
     "--org-nav-font": fontStack(t?.nav_font ?? t?.body_font, "manrope"),
     "--org-base-size": `${bounded(t?.base_font_size, 14, 20, 16)}px`,
     "--org-heading-scale": String(bounded(t?.heading_scale, 1.1, 1.6, 1.25)),
-    "--org-heading-weight": String(bounded(t?.heading_weight, 500, 800, 700)),
+    "--org-heading-weight": String(bounded(t?.heading_weight, 500, 800, 600)),
     "--org-body-weight": String(bounded(t?.body_weight, 300, 500, 400)),
-    "--org-radius": `${bounded(a?.border_radius, 0, 24, 12)}px`,
+    "--org-radius": `${bounded(a?.border_radius, 0, 24, 16)}px`,
     "--org-container": width ?? CONTAINER_WIDTHS.standard,
   };
 }

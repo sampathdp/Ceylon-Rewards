@@ -11,6 +11,7 @@ use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Cards\Models\MembershipCardEvent;
 use App\Modules\Cards\Support\CardAssignments;
+use App\Modules\Cards\Support\CardStock;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Enums\MembershipStatus;
 use App\Modules\Membership\Models\Membership;
@@ -18,7 +19,7 @@ use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
-/** Gives an UNASSIGNED physical card to an existing membership and makes it work. Never creates a member. */
+/** Gives an UNASSIGNED physical card of the membership's own organization to that membership and makes it work. Never creates a member. */
 final class AssignCard
 {
     public function __construct(private readonly AuditLogger $audit) {}
@@ -44,6 +45,7 @@ final class AssignCard
         if ($target->status === MembershipStatus::Cancelled) {
             throw ProblemException::conflict('membership_cancelled', 'A cancelled membership cannot be given a card.');
         }
+        CardStock::guardOrganization($locked, $target);
 
         $locked->forceFill([
             'membership_id' => $target->id, 'status' => CardStatus::Active, 'activated_at' => $locked->activated_at ?? now(), 'assigned_at' => now(),

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<array{key: string, label: string, type: string, required: bool}>|null $eligibility_fields
  * @property array{heading?: string, body?: string}|null $landing_content
  * @property list<array{title: string, text?: string|null}>|null $benefits
+ * @property string $card_prefix Physical card numbers and batch codes start with it; set once, never edited
  * @property bool $registration_enabled
  * @property int $number_padding
  * @property int $next_number

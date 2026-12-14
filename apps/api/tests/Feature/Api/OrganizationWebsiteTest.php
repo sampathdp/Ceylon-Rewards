@@ -7,6 +7,7 @@ namespace Tests\Feature\Api;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationPage;
+use App\Modules\Organizations\Support\BlockSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,12 @@ class OrganizationWebsiteTest extends TestCase
 
         $this->assertSame('draft', $organization->website->status);
         $this->assertNotNull($organization->branding);
+        // New websites start with the Ceylon Rewards look.
+        $branding = $organization->branding->refresh();
+        $this->assertSame(['#050505', '#F5F5F7', 'cinzel', 'manrope', 'transparent', 'pill'], [
+            $branding->color_background, $branding->color_text, $branding->heading_font,
+            $branding->body_font, $branding->header_style, $branding->button_style,
+        ]);
         $this->assertNotNull($organization->settings);
         $this->assertFalse((bool) $organization->settings->registration_enabled);
         $this->assertEqualsCanonicalizing(['home', 'partners', 'offers', 'membership', 'how-it-works', 'about'],
@@ -94,9 +101,26 @@ class OrganizationWebsiteTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'organization.created']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'organization_website.provisioned']);
 
+        // The default pages follow the Ceylon Rewards website and pass the block schema.
+        $schema = app(BlockSchema::class);
+        foreach ($organization->pages as $page) {
+            $schema->validate($page->blocks, $organization);
+        }
+        $home = $organization->pages()->where('slug', 'home')->firstOrFail();
+        $this->assertSame('hero', $home->blocks[0]['type']);
+        $this->assertContains('stats', array_column($home->blocks, 'type'));
+
         // Provisioning is idempotent.
         $this->artisan('organizations:provision-websites')->assertSuccessful();
         $this->assertSame(6, $organization->pages()->count());
+
+        // Refreshing replaces only default pages nobody has edited.
+        $about = $organization->pages()->where('slug', 'about')->firstOrFail();
+        $about->forceFill(['blocks' => [], 'lock_version' => 2])->save();
+        $organization->pages()->where('slug', 'offers')->update(['blocks' => '[]']);
+        $this->artisan('organizations:provision-websites', ['--refresh-untouched' => true])->assertSuccessful();
+        $this->assertSame([], $about->refresh()->blocks);
+        $this->assertNotSame([], $organization->pages()->where('slug', 'offers')->firstOrFail()->blocks);
         $this->artisan('organizations:verify-migration')->assertSuccessful();
     }
 

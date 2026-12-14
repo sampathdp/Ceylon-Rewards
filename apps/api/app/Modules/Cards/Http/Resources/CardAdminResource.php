@@ -28,7 +28,10 @@ class CardAdminResource extends JsonResource
             'issued_at' => $this->issued_at->toIso8601ZuluString(),
             'activated_at' => $this->activated_at?->toIso8601ZuluString(),
             'assigned_at' => $this->assigned_at?->toIso8601ZuluString(),
-            'batch' => $this->whenLoaded('batch', fn () => $this->batch === null ? null : ['id' => $this->batch->public_id, 'batch_code' => $this->batch->batch_code]),
+            'batch' => $this->whenLoaded('batch', fn () => $this->batch === null ? null : [
+                'id' => $this->batch->public_id, 'batch_code' => $this->batch->batch_code,
+                'organization' => $this->batch->relationLoaded('organization') ? ['id' => $this->batch->organization->public_id, 'name' => $this->batch->organization->name] : null,
+            ]),
             'membership' => $this->whenLoaded('membership', fn () => $this->membership === null ? null : [
                 'id' => $this->membership->public_id,
                 'membership_number' => $this->membership->membership_number,

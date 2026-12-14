@@ -13,3 +13,4 @@ composer.lock
 *.md
 docs
 Logo
+apps/mobile

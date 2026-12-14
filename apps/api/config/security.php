@@ -49,6 +49,17 @@ return [
     /* Verification logs are high volume and low value after a while (ADR-0010): older rows are purged daily. */
     'verification_log_retention_days' => (int) env('VERIFICATION_LOG_RETENTION_DAYS', 180),
 
+    /*
+    | Customer mobile-app bearer tokens (CustomerTokens). A token ends after `idle_days` without
+    | use or `absolute_days` after sign-in, whichever comes first; each account keeps at most
+    | `max_per_user` signed-in devices.
+    */
+    'mobile_tokens' => [
+        'idle_days' => (int) env('MOBILE_TOKEN_IDLE_DAYS', 30),
+        'absolute_days' => (int) env('MOBILE_TOKEN_ABSOLUTE_DAYS', 180),
+        'max_per_user' => (int) env('MOBILE_TOKEN_MAX_PER_USER', 10),
+    ],
+
     /* SMS login codes. */
     'otp' => [
         'length' => 6,

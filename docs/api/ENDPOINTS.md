@@ -7,7 +7,8 @@ catalogue of what exists **today** and the exact request/response contract of th
 missing from the table below, or if the table lists a route that does not exist. Add the row in the same
 change as the route.
 
-All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = signed-in customer session;
+All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = signed-in customer, either by
+website session cookie or by mobile-app bearer token (`Authorization: Bearer crt_...`, see §1a);
 **admin** = signed-in admin session *and* the named ability (permission); **admin session** = any signed-in admin.
 
 ## 1. Endpoints
@@ -25,8 +26,10 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | GET | `/api/v1/me/organization` | customer | Own organization and registration field configuration. |
 | GET | `/api/v1/me/programme` | customer | Deprecated alias of `/api/v1/me/organization`. |
 | GET | `/api/v1/me/memberships` | customer | Own current and historical memberships. |
-| GET | `/api/v1/me/organization/partners` | customer | Organization-scoped partner catalogue. |
-| GET | `/api/v1/me/organization/offers` | customer | Organization-scoped offer catalogue. |
+| GET | `/api/v1/me/organization/partners` | customer | Organization-scoped partner catalogue. Filters `q`, `category`, `district`, `featured`; `per_page` (max 50). |
+| GET | `/api/v1/me/organization/offers` | customer | Organization-scoped offer catalogue. Filters `q`, `category`, `partner`, `featured`, `expiring_within_days`; `per_page` (max 50). |
+| GET | `/api/v1/me/organization/offers/{id}` | customer | One running offer visible to the member's organization (404 otherwise). |
+| GET | `/api/v1/me/organization/partners/{slug}` | customer | One active partner visible to the member's organization (404 otherwise). |
 | GET | `/api/v1/me/programme/partners` | customer | Deprecated alias of `/api/v1/me/organization/partners`. |
 | GET | `/api/v1/me/programme/offers` | customer | Deprecated alias of `/api/v1/me/organization/offers`. |
 | GET | `/api/v1/me/applications` | customer | Own application history. |
@@ -93,7 +96,7 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | GET | `/api/v1/public/partners/{slug}` | public | One active partner with its active outlets. |
 | GET | `/api/v1/public/categories` | public | Active partner categories with their active-partner counts. |
 | GET | `/api/v1/public/districts` | public | Districts that have an active outlet of an active partner. |
-| GET | `/api/v1/public/offers` | public | Offers running now (status active, inside date window, partner active). Filters `partner` (slug), `featured`. |
+| GET | `/api/v1/public/offers` | public | Offers running now (status active, inside date window, partner active). Filters `partner`, `category` (slugs), `featured`, `q`, `expiring_within_days`. |
 | POST | `/api/v1/verify` | public | Verify a card: body `{token, via?: qr\|nfc}`. Always 200 with one of six verdicts (the sixth, `unassigned`, is a manufactured card nobody holds yet); `member` details only for ACTIVE. Strictly rate limited, never cached, no session. |
 | GET | `/api/v1/verify/photo/{media}` | public (signed, 2 min) | The member photo shown with an ACTIVE verdict; only the current profile photo is reachable. |
 | GET | `/api/v1/public/membership-plans` | public | Plans on sale (not paginated: a handful of rows). |
@@ -122,6 +125,12 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | POST | `/api/v1/me/card/qr` | customer | Issue a new QR credential for own card (replaces any earlier QR). Refused 409 unless the membership is active and in term and the card is usable. |
 | GET | `/api/v1/me/notifications` | customer | Own in-app notifications. |
 | POST | `/api/v1/me/notifications/{notification}/read` | customer | Mark an own notification read. |
+| POST | `/api/v1/me/notifications/read-all` | customer | Mark every own unread in-app notification read. |
+| POST | `/api/v1/auth/tokens` | public | Mobile app: exchange email + password + `device_name` for a customer bearer token (201). Existing customers only. |
+| POST | `/api/v1/auth/tokens/otp/request` | public | Mobile app: send a login code by SMS to a registered number (always 202). No session. |
+| POST | `/api/v1/auth/tokens/otp` | public | Mobile app: exchange phone + code + `device_name` for a customer bearer token (201). |
+| POST | `/api/v1/auth/tokens/forgot-password` | public | Mobile app: request a password reset email (always 202). No session. |
+| DELETE | `/api/v1/auth/tokens/current` | customer (bearer) | Mobile app: revoke the token that made the request (sign this device out). |
 | GET | `/api/v1/admin/auth/csrf` | public | Start the admin session and set the XSRF cookie. |
 | POST | `/api/v1/admin/auth/login` | public | Password step; returns 202 with `mfa_state` and a pending admin session. |
 | POST | `/api/v1/admin/auth/logout` | admin session | Admin logout. |
@@ -162,25 +171,49 @@ All paths are under `/api/v1`. Access: **public** = anonymous; **customer** = si
 | POST | `/api/v1/admin/memberships/{membership}/renewals` | `memberships.renew` | Renew (extend by one plan term). |
 | POST | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Suspend a membership. |
 | DELETE | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Lift a suspension. |
-| GET | `/api/v1/admin/card-batches` | `cards.view` | Manufactured card batches, paginated. |
-| POST | `/api/v1/admin/card-batches` | `cards.batch` | Generate a batch of UNASSIGNED physical cards in one transaction. Body `{quantity, manufacturer?, notes?}`. Returns the batch plus a one-time `export_ticket`. |
+| GET | `/api/v1/admin/card-batches` | `cards.view` | Manufactured card batches, paginated, each with its `organization`. Filter `organization` (public id). |
+| POST | `/api/v1/admin/card-batches` | `cards.batch` | Generate a batch of UNASSIGNED physical cards in one transaction. Body `{organization?, quantity, manufacturer?, notes?}`; `organization` is a public id the admin may access (omitted = platform organization, unknown = 404). Card numbers and the batch code carry the organization's card prefix (`CR-0001`, `CR-BATCH-2026-001` for the platform; `ACME-0001`, `ACME-BATCH-2026-001` for `acme`). Returns the batch plus a one-time `export_ticket`. |
 | GET | `/api/v1/admin/card-batches/{batch}` | `cards.view` | One batch. |
 | DELETE | `/api/v1/admin/card-batches/{batch}` | `cards.batch` | Delete a batch and its cards, only while every card is untouched stock (never assigned, replaced or scanned). Otherwise 409. Audited. |
 | POST | `/api/v1/admin/card-batches/{batch}/export` | `cards.export` | Manufacturer CSV (card number, URL for QR and NFC, status). Body `{ticket}`; works once, for the generating admin, 30 minutes. Audited. |
 | GET | `/api/v1/admin/cards/summary` | `cards.view` | Card counts per status. |
 | GET | `/api/v1/admin/cards/{card}/history` | `cards.view` | Holders (assignments) and lifecycle events of a card. |
-| POST | `/api/v1/admin/cards/{card}/assign` | `cards.assign` | Give an UNASSIGNED card to an existing membership. Body `{membership, reason?}`. |
+| POST | `/api/v1/admin/cards/{card}/assign` | `cards.assign` | Give an UNASSIGNED card to an existing membership. Body `{membership, reason?}`. A card from another organization's batch is refused with 409 `card_organization_mismatch`. |
 | POST | `/api/v1/admin/cards/{card}/unassign` | `cards.assign` | Take an ACTIVE card back; it becomes UNASSIGNED, history kept. |
-| GET | `/api/v1/admin/cards` | `cards.view` | List cards. Filters `status`, `kind`, `batch`, `q` (card number, membership number, holder name or phone; prefix match). Holder name for staff only; no credentials, no token search. |
+| GET | `/api/v1/admin/cards` | `cards.view` | List cards. Filters `status`, `kind`, `batch`, `organization` (public id; cards from its batches), `q` (card number, membership number, holder name or phone; prefix match). Holder name for staff only; no credentials, no token search. |
 | GET | `/api/v1/admin/cards/{card}` | `cards.view` | One card. |
 | POST | `/api/v1/admin/memberships/{membership}/cards` | `cards.replace` | Issue the physical card; the QR and NFC addresses are returned once. |
-| POST | `/api/v1/admin/cards/{card}/replacement` | `cards.replace` | Replace a physical card: the old one becomes REPLACED. A new secret is returned once, or pass `replacement_card` (an UNASSIGNED card, needs `cards.assign`) to use a manufactured one. |
+| POST | `/api/v1/admin/cards/{card}/replacement` | `cards.replace` | Replace a physical card: the old one becomes REPLACED. A new secret is returned once, or pass `replacement_card` (an UNASSIGNED card of the member's own organization, needs `cards.assign`) to use a manufactured one. |
 | POST | `/api/v1/admin/cards/{card}/block` | `cards.block` | Block a card (takes effect on the next scan). |
 | DELETE | `/api/v1/admin/cards/{card}/block` | `cards.block` | Unblock a blocked card. |
 | POST | `/api/v1/admin/cards/{card}/lost` | `cards.block` | Mark a card lost. |
 | GET | `/api/v1/admin/dashboard` | `dashboard.view` | Headline counts for the admin home: customers, memberships (incl. expiring in 30 days), cards by status, partners, offers, scans in the last 24 hours and 7 days. Counts only, no personal data. |
 | GET | `/api/v1/admin/audit-logs` | `audit-logs.view` | Audit trail, cursor-paginated. Filters `action`, `subject_type`, `actor`, `from`, `to`. |
 | GET | `/api/v1/admin/verification-logs` | `verification-logs.view` | Card verification attempts with opaque row IDs, cursor-paginated. Filters `result`, `channel`, `partner`, `from`, `to`. |
+
+## 1a. Mobile-app authentication (bearer tokens)
+
+The customer mobile app (`apps/mobile`) cannot use the website's cookie session, so it signs in at
+`POST /auth/tokens` (email + password) or `POST /auth/tokens/otp` (phone + SMS code), always with a
+`device_name`. The response is `201`:
+
+```json
+{"success": true, "data": {"token_type": "Bearer", "access_token": "crt_…", "expires_at": "2027-06-11T10:00:00Z",
+ "idle_timeout_days": 30, "customer": {"id": "01J…", "email": "…", "first_name": "…"}}}
+```
+
+Every **customer** route then accepts `Authorization: Bearer crt_…`. With a bearer header the request starts
+no session, reads and sets no cookie and needs no CSRF token, and only the token guard is consulted (a cookie
+sent alongside is ignored). Rules:
+
+- Only a SHA-256 hash of the token is stored. Lost tokens cannot be shown again; sign in again.
+- A token ends after 30 days without use (`MOBILE_TOKEN_IDLE_DAYS`) or 180 days after sign-in
+  (`MOBILE_TOKEN_ABSOLUTE_DAYS`), on `DELETE /auth/tokens/current`, when the password is changed
+  (other devices only) or reset (all devices), and when the account is suspended. At most 10 devices
+  (`MOBILE_TOKEN_MAX_PER_USER`); signing in on an 11th drops the least recently used.
+- Failures are the same as the website's: `401 invalid_credentials` / `401 invalid_otp`, rate limited
+  by the same `auth-login` / `auth-otp-*` limiters. An expired or revoked token is `401 unauthenticated`.
+- There is no registration, refresh or admin token endpoint.
 
 ## 2. Response shapes
 

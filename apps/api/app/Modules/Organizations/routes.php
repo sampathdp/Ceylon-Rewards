@@ -39,6 +39,9 @@ Route::middleware(RouteGroups::CUSTOMER)->group(function (): void {
         Route::get("me/{$path}/partners", [MyOrganizationController::class, 'partners'])->name("{$name}.partners");
         Route::get("me/{$path}/offers", [MyOrganizationController::class, 'offers'])->name("{$name}.offers");
     }
+    // Detail views (organization path only; the `programme` alias is deprecated and gets no new routes).
+    Route::get('me/organization/partners/{slug}', [MyOrganizationController::class, 'partner'])->where('slug', '[a-z0-9-]+')->name('customer.organization.partner');
+    Route::get('me/organization/offers/{id}', [MyOrganizationController::class, 'offer'])->where('id', '[0-9A-Za-z]{26}')->name('customer.organization.offer');
 });
 
 Route::prefix('admin')->middleware(RouteGroups::ADMIN)->group(function (): void {

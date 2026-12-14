@@ -2,8 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "@/admin/components/ui/Link";
-import { Plus } from "lucide-react";
-import { LinkButton } from "@/admin/components/ui/Button";
 import { DataTable, rowLink, subLine } from "@/admin/components/ui/DataTable";
 import { ListFilters } from "@/admin/components/ui/ListFilters";
 import { PageHeader } from "@/admin/components/ui/PageHeader";
@@ -16,6 +14,7 @@ import type { Page } from "@/admin/lib/api/types";
 import { useAdminQuery } from "@/admin/lib/api/use-query";
 import { can, useAdminSession } from "@/admin/lib/auth/session";
 import { formatDateTime } from "@/admin/lib/format";
+import { AddMemberButton } from "@/admin/features/customers/AddMemberButton";
 
 export function CustomersView() {
   const session = useAdminSession();
@@ -35,10 +34,7 @@ export function CustomersView() {
         description="People who registered on the public site, or were added by staff."
         actions={
           can(session, "customers.create") && (
-            <LinkButton href="/customers/new">
-              <Plus className="size-4" aria-hidden />
-              Add customer
-            </LinkButton>
+            <AddMemberButton />
           )
         }
       />

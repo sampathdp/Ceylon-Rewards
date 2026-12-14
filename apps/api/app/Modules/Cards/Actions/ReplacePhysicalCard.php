@@ -12,6 +12,7 @@ use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Cards\Models\MembershipCardEvent;
 use App\Modules\Cards\Support\CardAssignments;
 use App\Modules\Cards\Support\CardCredentials;
+use App\Modules\Cards\Support\CardStock;
 use App\Modules\Identity\Models\User;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,7 @@ final class ReplacePhysicalCard
                 if ($new->kind !== CardKind::Physical || $new->status !== CardStatus::Unassigned) {
                     throw ProblemException::conflict('card_not_assignable', 'The replacement must be an unassigned physical card.');
                 }
+                CardStock::guardOrganization($new, $locked->membership);
                 $token = null;
             } else {
                 $credential = CardCredentials::generate();

@@ -4,6 +4,7 @@ name: CI & Deploy
 #   api       Laravel: composer validate, Pint, Larastan, migrations, tests, audit
 #   frontend  web (includes the /admin panel): typecheck, lint, tests, build
 #   format    Prettier
+#   mobile    Flutter customer app: format, analyze, tests (no store upload)
 #   deploy-backend   Laravel API -> FTPS backend/ folder (manual stage)
 #   deploy-frontend  web static export -> FTPS public_html (manual stage after migration)
 #
@@ -160,6 +161,28 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run format:check
+
+  mobile:
+    name: Mobile app (format, analyze, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.4"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Format
+        run: dart format --line-length 150 --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze
+      - name: Tests
+        run: flutter test
 
   # Laravel API -> <FTP root>/backend (public_html/backend on the shared host).
   # The site's root .htaccess routes /api/v1/* to backend/public/index.php.
