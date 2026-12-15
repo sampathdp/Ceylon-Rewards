@@ -31,6 +31,10 @@ import { firstFieldError } from "@/lib/account/format";
 type Props = {
   onNameChange?: (name: string) => void;
   organization?: string;
+  /** Secret from a single-use invite link; registers into the invite's organization. */
+  invite?: string;
+  /** The email a personal invite was made for: filled in and fixed. */
+  invitedEmail?: string;
 };
 
 type Errors = Record<string, string[]>;
@@ -106,7 +110,7 @@ const phoneProblem = (country: string) =>
     ? "Enter a valid mobile number, for example 077 123 4567."
     : "Enter a valid mobile number for the selected country.";
 
-export function SignUpForm({ onNameChange, organization }: Props) {
+export function SignUpForm({ onNameChange, organization, invite, invitedEmail }: Props) {
   const termsId = useId();
   const marketingId = useId();
   const tabsId = useId();
@@ -116,7 +120,7 @@ export function SignUpForm({ onNameChange, organization }: Props) {
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(invitedEmail ?? "");
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [phoneNumber, setPhoneNumber] = useState("");
   // Proof from the SMS check; registration is refused without it.
@@ -217,6 +221,7 @@ export function SignUpForm({ onNameChange, organization }: Props) {
           terms_accepted: true,
           marketing_opt_in: marketing,
           ...(organization ? { organization } : {}),
+          ...(invite ? { invite } : {}),
         },
         selfie ? dataUrlToBlob(selfie) : null,
       );
@@ -227,6 +232,10 @@ export function SignUpForm({ onNameChange, organization }: Props) {
         const bad = STEPS.findIndex((s) => s.fields.some((f) => error.errors[f]));
         if (bad !== -1) setStep(bad);
         setFailure("Please review the highlighted details.");
+      } else if (error instanceof ApiError && error.code === "invite_invalid") {
+        setFailure(
+          "This invite link has expired or has already been used. Please ask for a new one.",
+        );
       } else if (error instanceof ApiError && error.status === 429) {
         setFailure("Too many requests. Please wait a few minutes and try again.");
       } else {
@@ -425,8 +434,13 @@ export function SignUpForm({ onNameChange, organization }: Props) {
                     autoComplete="email"
                     placeholder="amara@example.com"
                     icon={<Mail className="size-4.5" />}
-                    hint="We will email an instant confirmation link."
+                    hint={
+                      invitedEmail
+                        ? "Your invitation is for this email address."
+                        : "We will email an instant confirmation link."
+                    }
                     required
+                    readOnly={Boolean(invitedEmail)}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     error={firstFieldError(errors, "email")}

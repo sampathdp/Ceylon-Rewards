@@ -301,6 +301,9 @@ erDiagram
     users ||--o{ organization_employee_imports : "uploaded_by_user_id"
     customer_profiles ||--o{ organization_employee_records : "customer_id"
     users |o--o{ organization_employee_records : "verified_by_user_id"
+    users |o--o{ organization_invites : "accepted_user_id"
+    users |o--o{ organization_invites : "created_by_user_id"
+    users |o--o{ organization_invites : "revoked_by_user_id"
     users |o--o{ organization_media : "uploaded_by_user_id"
     users |o--o{ organization_pages : "updated_by_user_id"
     admin_profiles ||--o{ organization_user_assignments : "admin_user_id"
@@ -370,6 +373,9 @@ erDiagram
         bigint id PK
     }
     organization_employee_records {
+        bigint id PK
+    }
+    organization_invites {
         bigint id PK
     }
     organization_media {
@@ -714,6 +720,23 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    organization_invites {
+        bigint id PK
+        char_26_ public_id UK
+        bigint organization_id FK
+        char_64_ token_hash UK
+        varchar_254_ email
+        varchar_120_ name
+        datetime expires_at
+        datetime emailed_at
+        datetime accepted_at
+        bigint accepted_user_id FK
+        datetime revoked_at
+        bigint revoked_by_user_id FK
+        bigint created_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
     membership_programmes {
         bigint id PK
         bigint organization_id FK,UK
@@ -759,6 +782,10 @@ erDiagram
     customer_profiles ||--o{ organization_employee_records : "customer_id"
     membership_programmes |o--o{ organization_employee_records : "membership_programme_id"
     users |o--o{ organization_employee_records : "verified_by_user_id"
+    users |o--o{ organization_invites : "accepted_user_id"
+    users |o--o{ organization_invites : "created_by_user_id"
+    organizations ||--o{ organization_invites : "organization_id"
+    users |o--o{ organization_invites : "revoked_by_user_id"
     organizations ||--o{ organization_media : "organization_id"
     organizations ||--o| organization_membership_settings : "organization_id"
     organizations ||--o{ organization_navigation_items : "organization_id"

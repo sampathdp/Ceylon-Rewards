@@ -17,6 +17,7 @@ import { can, useAdminSession } from "@/admin/lib/auth/session";
 import type { Permission } from "@/admin/lib/auth/permissions";
 import { DEFAULT_COLORS } from "@/lib/org-site/theme";
 import { BrandingTab } from "./BrandingTab";
+import { InvitesTab } from "./InvitesTab";
 import { MediaLibrary } from "./MediaLibrary";
 import { AccessTab, ActivityTab, ImportsTab, MembersTab, MembershipTab } from "./OperationsTabs";
 import {
@@ -40,6 +41,7 @@ type Tab =
   | "media"
   | "membership"
   | "members"
+  | "invites"
   | "access"
   | "imports"
   | "activity";
@@ -59,6 +61,7 @@ const TABS: { key: Tab; label: string; permission: Permission; website?: boolean
   { key: "media", label: "Media", permission: "organization-media.view", website: true },
   { key: "membership", label: "Membership", permission: "organizations.view" },
   { key: "members", label: "Members & reports", permission: "organization-memberships.view" },
+  { key: "invites", label: "Invites", permission: "organizations.view" },
   { key: "access", label: "Partners & admins", permission: "organizations.view" },
   { key: "imports", label: "Employee imports", permission: "employee-imports.manage" },
   { key: "activity", label: "Activity", permission: "audit-logs.view" },
@@ -128,6 +131,9 @@ export function OrganizationDetailView() {
       {active === "media" && <MediaLibrary id={org.id} />}
       {active === "membership" && <MembershipTab id={org.id} isPlatform={org.is_platform} />}
       {active === "members" && <MembersTab id={org.id} />}
+      {active === "invites" && (
+        <InvitesTab id={org.id} name={org.website?.display_name || org.name} />
+      )}
       {active === "access" && <AccessTab id={org.id} />}
       {active === "imports" && <ImportsTab id={org.id} />}
       {active === "activity" && <ActivityTab id={org.id} />}

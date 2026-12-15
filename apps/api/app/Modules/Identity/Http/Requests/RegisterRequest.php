@@ -54,6 +54,8 @@ class RegisterRequest extends ApiFormRequest
             'organization' => ['sometimes', 'string', 'max:80', 'exists:organizations,slug'],
             // Deprecated: legacy programme slugs still resolve through the migration map.
             'programme' => ['sometimes', 'string', 'max:80', 'exists:membership_programmes,slug'],
+            // Secret from a single-use invite link; joins the invite's organization even when its registration is closed.
+            'invite' => ['sometimes', 'string', 'max:100'],
             'marketing_opt_in' => ['sometimes', 'boolean'],
             'terms_accepted' => ['required', 'accepted'],
         ];

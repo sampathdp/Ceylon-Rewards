@@ -11,11 +11,14 @@ use App\Modules\Identity\Models\CustomerProfile;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\AccountAlreadyExists;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Organizations\Models\OrganizationInvite;
+use App\Modules\Organizations\Services\OrganizationInvites;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -28,15 +31,16 @@ use Throwable;
  */
 final class RegisterCustomer
 {
-    public function __construct(private readonly ManageProfilePhoto $photos) {}
+    public function __construct(private readonly ManageProfilePhoto $photos, private readonly OrganizationInvites $invites) {}
 
     /**
-     * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null, organization?: string, programme?: string}  $data
+     * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null, organization?: string, programme?: string, invite?: string}  $data
      */
     public function __invoke(array $data, ?UploadedFile $photo = null): void
     {
-        $organization = self::organization($data);
-        if (! $organization->acceptsApplications()) {
+        $invite = isset($data['invite']) ? $this->invites->require($data['invite']) : null;
+        $organization = $invite !== null ? self::invited($invite, $data['email']) : self::organization($data);
+        if ($invite === null && ! $organization->acceptsApplications()) {
             throw ProblemException::conflict('programme_registration_closed', 'Registration is closed for this organization.');
         }
         $existing = User::query()->where('email', $data['email'])->first();
@@ -56,7 +60,7 @@ final class RegisterCustomer
             return;
         }
 
-        $user = DB::transaction(function () use ($data, $organization): User {
+        $user = DB::transaction(function () use ($data, $organization, $invite): User {
             $user = (new User)->forceFill([
                 'type' => UserType::Customer,
                 'status' => UserStatus::Active,
@@ -79,6 +83,9 @@ final class RegisterCustomer
             ]);
             $profile->forceFill(['organization_id' => $organization->id]);
             $profile->save();
+            if ($invite !== null) {
+                $this->invites->redeem($invite, $user);
+            }
 
             return $user;
         });
@@ -93,6 +100,23 @@ final class RegisterCustomer
         }
 
         $user->sendEmailVerificationNotification();
+    }
+
+    /**
+     * The organization an invite link joins. An invite made for one email address only works for it;
+     * an invite into a closed organization still works (that is what invites are for).
+     */
+    private static function invited(OrganizationInvite $invite, string $email): Organization
+    {
+        if ($invite->email !== null && $invite->email !== $email) {
+            throw ValidationException::withMessages(['email' => 'This invite is for a different email address.']);
+        }
+        $organization = $invite->organization()->with('settings')->firstOrFail();
+        if (! $organization->isActive()) {
+            throw OrganizationInvites::invalid();
+        }
+
+        return $organization;
     }
 
     /**

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { Container } from "@/components/ui/Container";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Eyebrow, Serif } from "@/components/ui/SectionHeading";
@@ -23,9 +24,33 @@ export function RegisterClientView() {
   } | null>(null);
   const [checkingProgramme, setCheckingProgramme] = useState(true);
   const [programmeError, setProgrammeError] = useState<string | null>(null);
+  // A single-use invite link: its secret, and the email it was made for (if any).
+  const [invite, setInvite] = useState<{ secret: string; email: string | null } | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const secret = params.get("invite");
+    if (secret) {
+      apiFetch<{
+        data: {
+          organization: NonNullable<typeof selected>;
+          email: string | null;
+        };
+      }>("/public/invites/lookup", { method: "POST", body: { invite: secret } })
+        .then(({ data }) => {
+          setSelected(data.organization);
+          setInvite({ secret, email: data.email });
+        })
+        .catch((error: unknown) =>
+          setProgrammeError(
+            error instanceof ApiError && error.code === "invite_invalid"
+              ? "This invite link has expired or has already been used. Please ask for a new one."
+              : "We could not check this invite link. Please try again later.",
+          ),
+        )
+        .finally(() => setCheckingProgramme(false));
+      return;
+    }
     // `programme` is the address older links and QR codes still use.
     const slug = params.get("organization") ?? params.get("programme");
     if (!slug) {
@@ -128,7 +153,12 @@ export function RegisterClientView() {
                   {programmeError}
                 </p>
               ) : (
-                <SignUpForm onNameChange={setCandidateName} organization={selected?.slug} />
+                <SignUpForm
+                  onNameChange={setCandidateName}
+                  organization={invite ? undefined : selected?.slug}
+                  invite={invite?.secret}
+                  invitedEmail={invite?.email ?? undefined}
+                />
               )}
             </div>
           </div>

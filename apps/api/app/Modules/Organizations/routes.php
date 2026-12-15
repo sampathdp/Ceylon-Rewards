@@ -3,6 +3,7 @@
 use App\Modules\Organizations\Http\Controllers\Admin\AssignmentsController;
 use App\Modules\Organizations\Http\Controllers\Admin\BrandingController;
 use App\Modules\Organizations\Http\Controllers\Admin\EmployeeImportController;
+use App\Modules\Organizations\Http\Controllers\Admin\InviteController;
 use App\Modules\Organizations\Http\Controllers\Admin\MediaController;
 use App\Modules\Organizations\Http\Controllers\Admin\MembershipSettingsController;
 use App\Modules\Organizations\Http\Controllers\Admin\NavigationController;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('public')->middleware(RouteGroups::PUBLIC)->group(function (): void {
     Route::get('organizations', [RegistrationController::class, 'index'])->name('public.organizations.index');
     Route::get('programmes', [RegistrationController::class, 'index'])->name('public.programmes.index'); // deprecated alias
+    Route::post('invites/lookup', [RegistrationController::class, 'invite'])->middleware('throttle:auth-register')->name('public.invites.lookup');
     Route::get('sites', [SiteController::class, 'index'])->name('public.sites.index');
     Route::get('sites/{site}', [SiteController::class, 'show'])->name('public.sites.show');
     Route::get('sites/{site}/membership', [SiteController::class, 'membership'])->name('public.sites.membership');
@@ -74,6 +76,10 @@ Route::prefix('admin')->middleware(RouteGroups::ADMIN)->group(function (): void 
         Route::post('imports', [EmployeeImportController::class, 'preview'])->middleware($write('employee-imports.manage'))->name('admin.organizations.imports.preview');
         Route::get('imports/{import}', [EmployeeImportController::class, 'show'])->middleware('can:employee-imports.manage')->name('admin.organizations.imports.show');
         Route::post('imports/{import}/commit', [EmployeeImportController::class, 'commit'])->middleware($write('employee-imports.manage'))->name('admin.organizations.imports.commit');
+
+        Route::get('invites', [InviteController::class, 'index'])->middleware('can:organizations.view')->name('admin.organizations.invites.index');
+        Route::post('invites', [InviteController::class, 'store'])->middleware($write('organizations.manage'))->name('admin.organizations.invites.store');
+        Route::post('invites/{invite}/revoke', [InviteController::class, 'revoke'])->middleware($write('organizations.manage'))->name('admin.organizations.invites.revoke');
 
         Route::get('website', [WebsiteController::class, 'show'])->middleware('can:organization-websites.view')->name('admin.organizations.website.show');
         Route::put('website', [WebsiteController::class, 'update'])->middleware($write('organization-websites.manage'))->name('admin.organizations.website.update');

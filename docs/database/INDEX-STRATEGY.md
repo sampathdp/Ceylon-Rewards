@@ -31,6 +31,7 @@ Every secondary index in the schema is listed here with the query it exists for.
 | `idx_organization_employee_status` | `organization_employee_records` | `organization_id, status` | Employee verification and monthly report counts. |
 | `idx_organization_employee_customer` | `organization_employee_records` | `organization_id, customer_id` | Eligibility check of one applicant. |
 | `idx_organization_employee_imports_history` | `organization_employee_imports` | `organization_id, created_at` | Scoped import history. |
+| `idx_organization_invites_history` | `organization_invites` | `organization_id, created_at` | An organization's registration invites, newest first. |
 | `idx_organization_websites_status` | `organization_websites` | `status` | Organization websites dashboard and published-site listing (sitemap). |
 | `idx_organization_pages_listing` | `organization_pages` | `organization_id, status, sort_order` | Page manager and published page lookup in order. |
 | `idx_organization_navigation_order` | `organization_navigation_items` | `organization_id, placement, sort_order` | Header and footer menus in order. |

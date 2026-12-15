@@ -31,7 +31,7 @@ class GenerateDatabaseDocs extends Command
         'Authorization' => ['roles', 'permissions', 'role_permissions', 'user_roles'],
         'Media' => ['media_files'],
         'Membership' => ['membership_plans', 'membership_plan_benefits', 'memberships', 'membership_status_history', 'membership_renewals'],
-        'Organizations' => ['organizations', 'organization_membership_settings', 'organization_user_assignments', 'organization_partner_assignments', 'organization_offer_assignments', 'organization_employee_records', 'organization_employee_imports', 'organization_employee_import_rows', 'membership_programmes'],
+        'Organizations' => ['organizations', 'organization_membership_settings', 'organization_user_assignments', 'organization_partner_assignments', 'organization_offer_assignments', 'organization_employee_records', 'organization_employee_imports', 'organization_employee_import_rows', 'organization_invites', 'membership_programmes'],
         'Organization websites' => ['organization_websites', 'organization_branding', 'organization_pages', 'organization_navigation_items', 'organization_media'],
         'Applications' => ['membership_applications', 'membership_application_events', 'application_documents', 'application_vehicle_records'],
         'Cards' => ['membership_cards', 'membership_card_events', 'card_batches', 'card_assignments'],

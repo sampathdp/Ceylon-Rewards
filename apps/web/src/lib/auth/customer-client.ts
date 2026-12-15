@@ -58,6 +58,8 @@ export async function signOut(): Promise<void> {
 export type RegistrationInput = {
   /** Slug of the organization the customer registers into (omitted: Ceylon Rewards). */
   organization?: string;
+  /** Secret from a single-use invite link (`/register?invite=…`). */
+  invite?: string;
   first_name: string;
   last_name: string;
   email: string;

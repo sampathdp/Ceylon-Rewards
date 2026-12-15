@@ -17,6 +17,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | --- | --- | --- | --- |
 | GET | `/api/v1/public/organizations` | public | Active organizations accepting registration, with public branding and eligibility fields. |
 | GET | `/api/v1/public/programmes` | public | Deprecated alias of `/api/v1/public/organizations`. |
+| POST | `/api/v1/public/invites/lookup` | public | Check a registration invite link (`invite` secret in the body): the organization it joins and the email it is for. 409 `invite_invalid` when expired, used or revoked. |
 | GET | `/api/v1/public/sites` | public | Published organization websites and their published pages (sitemap source). |
 | GET | `/api/v1/public/sites/{site}` | public | Published website shell: organization, website settings, branding, navigation, page list. 404 unless published. |
 | GET | `/api/v1/public/sites/{site}/pages/{page}` | public | Published content blocks of one page (published snapshot). |
@@ -59,6 +60,9 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | POST | `/api/v1/admin/organizations/{organization}/imports` | admin `employee-imports.manage` | Preview an employee CSV import. |
 | GET | `/api/v1/admin/organizations/{organization}/imports/{import}` | admin `employee-imports.manage` | View import rows and outcomes. |
 | POST | `/api/v1/admin/organizations/{organization}/imports/{import}/commit` | admin `employee-imports.manage` | Commit validated rows as pending evidence. |
+| GET | `/api/v1/admin/organizations/{organization}/invites` | admin `organizations.view` | Registration invites and their state (pending, accepted, revoked, expired). Links are never shown again. |
+| POST | `/api/v1/admin/organizations/{organization}/invites` | admin `organizations.manage` | Create a single-use registration link (optional `email`, `name`, `expires_in_days` 1-90, `send_email`). The response holds the `link`, once. |
+| POST | `/api/v1/admin/organizations/{organization}/invites/{invite}/revoke` | admin `organizations.manage` | Revoke a pending invite. |
 | GET | `/api/v1/admin/organizations/{organization}/website` | admin `organization-websites.view` | Website settings and status. |
 | PUT | `/api/v1/admin/organizations/{organization}/website` | admin `organization-websites.manage` | Update website settings (name, tagline, contact, SEO, social links). |
 | POST | `/api/v1/admin/organizations/{organization}/website/publish` | admin `organization-websites.publish` | Publish the website (the home page must be published). |
@@ -104,7 +108,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | GET | `/api/v1/auth/csrf` | public | Start the customer session and set the XSRF cookie. |
 | POST | `/api/v1/auth/phone/request` | public | Send a code by SMS to a mobile number that is about to register (always 202). |
 | POST | `/api/v1/auth/phone/verify` | public | Exchange mobile number + code for a short-lived `phone_verification_token`. |
-| POST | `/api/v1/auth/register` | public | Register a customer; needs the `phone_verification_token` for the same number. |
+| POST | `/api/v1/auth/register` | public | Register a customer; needs the `phone_verification_token` for the same number. An optional `invite` (link secret) joins the invite's organization even when its registration is closed, and is used up. |
 | POST | `/api/v1/auth/login` | public | Customer login. |
 | POST | `/api/v1/auth/otp/request` | public | Send a login code by SMS to a registered mobile number (always 202). |
 | POST | `/api/v1/auth/otp/verify` | public | Exchange mobile number + code for a customer session. |
