@@ -11,6 +11,7 @@ use App\Modules\Cards\Models\CardBatch;
 use App\Modules\Cards\Support\CardCredentials;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Organizations\Services\OrganizationInvites;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,7 +21,8 @@ use Illuminate\Support\Str;
  * every card exists or none does. Each card gets a random 128-bit secret (stored only as a hash) and a
  * sequential card number carrying the organization's card prefix (CR-0001 for the platform, ACME-0001
  * for "acme"); only that organization's members are given these cards. The secrets are returned once,
- * for the manufacturer export; they cannot be recovered afterwards (ADR-0008).
+ * for the manufacturer export; they cannot be recovered afterwards (ADR-0008). Each card also gets its
+ * own registration link (see OrganizationInvites::forCards), returned once for the same export.
  */
 final class GenerateCardBatch
 {
@@ -28,9 +30,9 @@ final class GenerateCardBatch
 
     public const MAX_QUANTITY = 100_000;
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly OrganizationInvites $invites) {}
 
-    /** @return array{batch: CardBatch, tokens: array<string, string>} card number => secret token */
+    /** @return array{batch: CardBatch, tokens: array<string, string>, links: array<string, string>} card number => secret token / registration link */
     public function __invoke(User $actor, int $quantity, ?string $manufacturer = null, ?string $notes = null, ?Organization $organization = null): array
     {
         $organization ??= Organization::platform();
@@ -44,6 +46,7 @@ final class GenerateCardBatch
             $batch = $this->createBatch($actor, $organization, $prefix, $quantity, $manufacturer, $notes);
 
             $tokens = [];
+            $links = [];
             $now = now();
             $last = $this->lastSequence($prefix);
             for ($left = $quantity; $left > 0; $left -= self::CHUNK) {
@@ -62,6 +65,9 @@ final class GenerateCardBatch
                     ];
                 }
                 DB::table('membership_cards')->insert($rows);
+                /** @var array<int, string> $ids card id => card number */
+                $ids = DB::table('membership_cards')->where('card_batch_id', $batch->id)->whereIn('card_number', $chunkNumbers)->pluck('card_number', 'id')->all();
+                $links += $this->invites->forCards($organization, $actor, $ids);
             }
 
             $batch->forceFill(['generated_count' => $quantity])->save();
@@ -69,7 +75,7 @@ final class GenerateCardBatch
                 'batch_code' => $batch->batch_code, 'organization' => $organization->slug, 'quantity' => $quantity, 'manufacturer' => $manufacturer,
             ], $actor);
 
-            return ['batch' => $batch, 'tokens' => $tokens];
+            return ['batch' => $batch, 'tokens' => $tokens, 'links' => $links];
         });
     }
 

@@ -14,7 +14,8 @@ use Illuminate\Support\Carbon;
 /**
  * A single-use registration link into one organization. The secret in the link is never
  * stored: only its SHA-256 hash (`token_hash`), written by OrganizationInvites. An invite made
- * from a stock card holds that card for whoever registers with it (see AssignNextStockCard).
+ * for a card (one per card, made with its batch) reserves that card for whoever registers with it
+ * (see AssignNextStockCard); card links never expire by time, only by being used or cancelled.
  *
  * @property int $id
  * @property string $public_id
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $email
  * @property string|null $name
  * @property int|null $membership_card_id
- * @property Carbon $expires_at
+ * @property Carbon|null $expires_at null: never expires by time (card links)
  * @property Carbon|null $emailed_at
  * @property Carbon|null $accepted_at
  * @property int|null $accepted_user_id
@@ -65,8 +66,8 @@ class OrganizationInvite extends Model
     }
 
     /**
-     * Invites that still hold their card: pending (not revoked, not expired) or accepted. A held
-     * card is kept out of the stock handed to other members.
+     * Card links someone has registered with: their card waits for that member and is kept out of
+     * the stock handed to anyone else. An unused link holds nothing (the card is still ordinary stock).
      *
      * @param  Builder<OrganizationInvite>  $query
      */
@@ -82,8 +83,7 @@ class OrganizationInvite extends Model
      */
     public static function whereHoldingCard(Builder $query): void
     {
-        $query->whereNotNull('membership_card_id')->whereNull('revoked_at')
-            ->where(static fn (Builder $q) => $q->whereNotNull('accepted_at')->orWhere('expires_at', '>', now()));
+        $query->whereNotNull('membership_card_id')->whereNull('revoked_at')->whereNotNull('accepted_at');
     }
 
     /** pending, accepted, revoked or expired. */
@@ -92,7 +92,7 @@ class OrganizationInvite extends Model
         return match (true) {
             $this->accepted_at !== null => 'accepted',
             $this->revoked_at !== null => 'revoked',
-            $this->expires_at->isPast() => 'expired',
+            $this->expires_at?->isPast() === true => 'expired',
             default => 'pending',
         };
     }

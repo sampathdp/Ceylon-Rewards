@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
  * first, which is generation order: CR-0001, CR-0002, ... or ACME-0001, ACME-0002, ...). This is the only way a sale gets a physical card: nothing is
  * minted with a new number, so every card a member holds is one that came out of a batch.
  *
- * A card reserved for this member by the registration link they signed up with is given first; cards
- * reserved for someone else are skipped.
+ * The card whose registration link this member signed up with is given first; a card someone else
+ * signed up with is skipped. (A card whose link nobody has used yet is ordinary stock.)
  *
  * Returns the outcome so the caller can tell staff what happened: `assigned`, `already_has_card`,
  * or `out_of_stock` (the membership is fine, there is simply no card to give yet).
@@ -59,7 +59,7 @@ final class AssignNextStockCard
             }
 
             // SKIP LOCKED: two sales at the same moment take two different cards instead of waiting on one.
-            // Cards held by a registration link are kept for whoever registers with it.
+            // Cards someone already registered with are kept for that member.
             $next = CardStock::ofOrganization(MembershipCard::query(), (int) $locked->organization_id)
                 ->where('kind', CardKind::Physical->value)
                 ->where('status', CardStatus::Unassigned->value)

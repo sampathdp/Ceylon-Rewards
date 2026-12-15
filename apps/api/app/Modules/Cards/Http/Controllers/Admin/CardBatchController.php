@@ -63,7 +63,7 @@ final class CardBatchController
 
         $result = $generate($actor, (int) $request->validated('quantity'), is_string($manufacturer) ? $manufacturer : null, is_string($notes) ? $notes : null, $request->organization());
 
-        return (new CardBatchResource($result['batch']->load(self::WITH)))->additional(['export_ticket' => BatchExportTicket::store($result['batch'], $actor, $result['tokens'])])
+        return (new CardBatchResource($result['batch']->load(self::WITH)))->additional(['export_ticket' => BatchExportTicket::store($result['batch'], $actor, $result['tokens'], $result['links'])])
             ->response()->setStatusCode(201);
     }
 
@@ -89,13 +89,16 @@ final class CardBatchController
                 || DB::table('membership_cards')->whereIn('replaced_by_card_id', $ids)->exists()
                 || DB::table('card_assignments')->whereIn('membership_card_id', $ids)->exists()
                 || DB::table('membership_card_events')->where(fn ($q) => $q->whereIn('membership_card_id', $ids)->orWhereIn('related_card_id', $ids))->exists()
-                || DB::table('verification_logs')->whereIn('membership_card_id', $ids)->exists();
+                || DB::table('verification_logs')->whereIn('membership_card_id', $ids)->exists()
+                // Someone registered with a card's link and is waiting for that card.
+                || DB::table('organization_invites')->whereIn('membership_card_id', $ids)->whereNotNull('accepted_at')->exists();
 
             if ($inUse) {
                 throw ProblemException::conflict('batch_in_use', 'This batch has cards that were assigned or used, so it cannot be deleted. Only batches of untouched, unassigned cards can be removed.');
             }
 
             $count = $ids->count();
+            DB::table('organization_invites')->whereIn('membership_card_id', $ids)->delete(); // the cards' unused links
             $cards->delete();
             $audit->record('card.batch_deleted', $batch, ['batch_code' => $batch->batch_code, 'cards' => $count], null, $actor);
             $batch->delete();
@@ -104,14 +107,17 @@ final class CardBatchController
         return response()->noContent();
     }
 
-    /** The manufacturer file, once. QR code and NFC tag both take the same URL. */
+    /**
+     * The manufacturer file, once. QR code and NFC tag both take the same URL; the registration link
+     * goes with the card to its customer (e.g. a second QR code on the card or its carrier).
+     */
     public function export(ExportCardBatchRequest $request, CardBatch $batch, AuditLogger $audit): StreamedResponse
     {
         /** @var User $actor */
         $actor = $request->user();
 
-        $tokens = BatchExportTicket::redeem((string) $request->validated('ticket'), $batch, $actor);
-        if ($tokens === null) {
+        $secrets = BatchExportTicket::redeem((string) $request->validated('ticket'), $batch, $actor);
+        if ($secrets === null) {
             throw ProblemException::conflict('export_unavailable', 'This export is no longer available. Secrets are shown once, right after a batch is generated.');
         }
 
@@ -120,13 +126,14 @@ final class CardBatchController
             $batch->forceFill(['status' => CardBatchStatus::Exported]);
         }
         $batch->save();
+        ['tokens' => $tokens, 'links' => $links] = $secrets;
         $audit->record('card.batch_exported', $batch, null, ['batch_code' => $batch->batch_code, 'cards' => count($tokens)], $actor);
 
-        return response()->streamDownload(static function () use ($tokens): void {
+        return response()->streamDownload(static function () use ($tokens, $links): void {
             $out = fopen('php://output', 'wb');
-            fputcsv($out, ['Card Number', 'URL (QR and NFC)', 'Status']);
+            fputcsv($out, ['Card Number', 'URL (QR and NFC)', 'Status', 'Registration link']);
             foreach ($tokens as $number => $token) {
-                fputcsv($out, [(string) $number, VerificationUrls::qr($token), 'UNASSIGNED']);
+                fputcsv($out, [(string) $number, VerificationUrls::qr($token), 'UNASSIGNED', $links[$number] ?? '']);
             }
             fclose($out);
         }, $batch->batch_code.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);

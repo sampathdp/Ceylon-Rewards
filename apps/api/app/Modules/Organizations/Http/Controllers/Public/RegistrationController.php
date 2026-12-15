@@ -38,7 +38,7 @@ final class RegistrationController
             'organization' => self::present($organization),
             'email' => $invite->email,
             'card_number' => $invite->card?->card_number,
-            'expires_at' => $invite->expires_at->toIso8601ZuluString(),
+            'expires_at' => $invite->expires_at?->toIso8601ZuluString(),
         ]])->header('Cache-Control', 'no-store');
     }
 

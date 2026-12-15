@@ -66,9 +66,9 @@ export function BatchForm({ maxQuantity, organizations, defaultOrganization }: P
           </div>
         </div>
         <Alert tone="warn">
-          Download the manufacturer file now. Card secrets are shown once and cannot be exported
-          again. The download link works for 30 minutes and only for you. If you lose the file,
-          generate a new batch.
+          Download the manufacturer file now. Card secrets and each card&apos;s registration link
+          are shown once and cannot be exported again. The download link works for 30 minutes and
+          only for you. If you lose the file, generate a new batch.
         </Alert>
         {downloadError && <Alert>{downloadError}</Alert>}
         <Button

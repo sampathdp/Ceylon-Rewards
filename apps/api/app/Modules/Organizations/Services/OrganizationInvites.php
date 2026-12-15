@@ -6,29 +6,31 @@ namespace App\Modules\Organizations\Services;
 
 use App\Modules\Cards\Enums\CardKind;
 use App\Modules\Cards\Enums\CardStatus;
-use App\Modules\Cards\Models\CardBatch;
 use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationInvite;
 use App\Modules\Organizations\Notifications\OrganizationInvitation;
 use App\Shared\Http\Problems\ProblemException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Issues and redeems single-use registration links. The secret travels only in the link
  * (`/register?invite=<secret>`); the database keeps its SHA-256 hash, so a leaked table
  * cannot be turned back into working links.
+ *
+ * Two kinds: links an admin makes for an organization (time limited, optionally for one email), and
+ * one link per card made with each card batch (no time limit; it ends when someone registers with it
+ * or when the card is given to someone else).
  */
 final class OrganizationInvites
 {
     /** @return array{invite: OrganizationInvite, link: string} */
-    public function create(Organization $organization, User $actor, ?string $email, ?string $name, int $days, bool $send, ?MembershipCard $card = null): array
+    public function create(Organization $organization, User $actor, ?string $email, ?string $name, int $days, bool $send): array
     {
-        if ($card !== null) {
-            $this->guardCard($card, $organization);
-        }
-        $secret = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $secret = self::secret();
 
         $invite = (new OrganizationInvite)->fill([
             'email' => $email !== null ? mb_strtolower(trim($email)) : null,
@@ -39,13 +41,12 @@ final class OrganizationInvites
             'organization_id' => $organization->id,
             'token_hash' => self::hash($secret),
             'created_by_user_id' => $actor->id,
-            'membership_card_id' => $card?->id,
         ])->save();
 
         $link = self::link($secret);
         if ($send && $invite->email !== null) {
             Notification::route('mail', $invite->email)
-                ->notify(new OrganizationInvitation($organization->name, $link, $invite->expires_at, $card?->card_number));
+                ->notify(new OrganizationInvitation($organization->name, $link, $invite->expires_at));
             $invite->forceFill(['emailed_at' => now()])->save();
         }
 
@@ -79,14 +80,6 @@ final class OrganizationInvites
         $locked->forceFill(['accepted_at' => now(), 'accepted_user_id' => $user->id])->save();
     }
 
-    /** The organization whose stock a card belongs to, or null for a card that never came from a batch. */
-    public static function cardOrganization(MembershipCard $card): ?Organization
-    {
-        $id = $card->card_batch_id === null ? null : CardBatch::query()->whereKey($card->card_batch_id)->value('organization_id');
-
-        return $id === null ? null : Organization::query()->find($id);
-    }
-
     /**
      * The card held for this customer by an invite they registered with, if it can still be given to
      * a membership of this organization. Used before falling back to the next card in stock.
@@ -103,19 +96,41 @@ final class OrganizationInvites
             ->where('status', CardStatus::Unassigned->value)->lockForUpdate()->first();
     }
 
-    /** Only an unassigned stock card of the organization, not already held by another invite, can be reserved. */
-    private function guardCard(MembershipCard $card, Organization $organization): void
+    /**
+     * One registration link per card of a new batch. Call inside the batch transaction.
+     *
+     * @param  array<int, string>  $cards  card id => card number
+     * @return array<string, string> card number => link (shown once, in the manufacturer export)
+     */
+    public function forCards(Organization $organization, User $actor, array $cards): array
     {
-        $locked = MembershipCard::query()->whereKey($card->id)->lockForUpdate()->firstOrFail();
-        if ($locked->kind !== CardKind::Physical || $locked->status !== CardStatus::Unassigned || $locked->card_batch_id === null) {
-            throw ProblemException::conflict('card_not_assignable', 'Only an unassigned stock card can get a registration link.');
+        $links = [];
+        $rows = [];
+        $now = now();
+        foreach ($cards as $id => $number) {
+            $secret = self::secret();
+            $links[$number] = self::link($secret);
+            $rows[] = [
+                'public_id' => (string) Str::ulid(), 'organization_id' => $organization->id, 'token_hash' => self::hash($secret),
+                'membership_card_id' => $id, 'expires_at' => null, 'created_by_user_id' => $actor->id,
+                'created_at' => $now, 'updated_at' => $now,
+            ];
         }
-        if ((int) self::cardOrganization($locked)?->id !== $organization->id) {
-            throw ProblemException::conflict('card_organization_mismatch', 'This card is stock of another organization.');
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('organization_invites')->insert($chunk);
         }
-        if (OrganizationInvite::query()->holdingCard()->where('membership_card_id', $locked->id)->exists()) {
-            throw ProblemException::conflict('card_already_invited', 'This card already has a registration link. Revoke it first to make a new one.');
-        }
+
+        return $links;
+    }
+
+    /**
+     * A card is being given to a membership: its unused link stops working, so nobody else can
+     * register for that card. A link someone already registered with is left alone (it is history).
+     */
+    public static function cardTaken(MembershipCard $card, User $actor): void
+    {
+        OrganizationInvite::query()->where('membership_card_id', $card->id)->whereNull('accepted_at')->whereNull('revoked_at')
+            ->update(['revoked_at' => now(), 'revoked_by_user_id' => $actor->id, 'updated_at' => now()]);
     }
 
     public function revoke(OrganizationInvite $invite, User $actor): void
@@ -131,6 +146,11 @@ final class OrganizationInvites
     public static function invalid(): ProblemException
     {
         return ProblemException::conflict('invite_invalid', 'This invite link has expired or has already been used. Ask for a new one.');
+    }
+
+    private static function secret(): string
+    {
+        return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
     }
 
     private static function hash(string $secret): string

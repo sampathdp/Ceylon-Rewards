@@ -27,7 +27,8 @@ final class InviteController
     public function index(Request $request, Organization $organization): JsonResponse
     {
         $this->authorize($request, $organization, Ability::OrganizationsView);
-        $invites = OrganizationInvite::query()->with('card:id,card_number')->where('organization_id', $organization->id)
+        // Card links (one per card of every batch) are managed with their batches, not listed here.
+        $invites = OrganizationInvite::query()->where('organization_id', $organization->id)->whereNull('membership_card_id')
             ->orderByDesc('created_at')->orderByDesc('id')->paginate(50);
         $accepted = User::query()->whereIn('id', $invites->getCollection()->pluck('accepted_user_id')->filter())
             ->get(['id', 'public_id', 'email'])->keyBy('id');
@@ -61,7 +62,7 @@ final class InviteController
             );
             $audit->record('organization.invite_created', $issued['invite'], null, [
                 'organization' => $organization->public_id, 'personal' => $issued['invite']->email !== null,
-                'emailed' => $issued['invite']->emailed_at !== null, 'expires_at' => $issued['invite']->expires_at->toIso8601ZuluString(),
+                'emailed' => $issued['invite']->emailed_at !== null, 'expires_at' => $issued['invite']->expires_at?->toIso8601ZuluString(),
             ], $actor);
 
             return $issued;
@@ -74,7 +75,8 @@ final class InviteController
     public function revoke(Request $request, Organization $organization, string $invite, AuditLogger $audit): JsonResponse
     {
         $actor = $this->authorize($request, $organization, Ability::OrganizationsManage);
-        $model = OrganizationInvite::query()->where('organization_id', $organization->id)->where('public_id', $invite)->firstOrFail();
+        $model = OrganizationInvite::query()->where('organization_id', $organization->id)->whereNull('membership_card_id')
+            ->where('public_id', $invite)->firstOrFail();
         if (! $model->isUsable()) {
             throw ProblemException::conflict('invite_not_pending', 'Only a pending invite can be revoked.');
         }
@@ -97,15 +99,14 @@ final class InviteController
     }
 
     /** @return array<string, mixed> */
-    public static function view(OrganizationInvite $invite, ?User $accepted): array
+    private static function view(OrganizationInvite $invite, ?User $accepted): array
     {
         return [
             'id' => $invite->public_id,
             'state' => $invite->state(),
             'email' => $invite->email,
             'name' => $invite->name,
-            'card_number' => $invite->membership_card_id === null ? null : $invite->card?->card_number,
-            'expires_at' => $invite->expires_at->toIso8601ZuluString(),
+            'expires_at' => $invite->expires_at?->toIso8601ZuluString(),
             'emailed_at' => $invite->emailed_at?->toIso8601ZuluString(),
             'accepted_at' => $invite->accepted_at?->toIso8601ZuluString(),
             'accepted_by' => $accepted ? ['id' => $accepted->public_id, 'email' => $accepted->email] : null,

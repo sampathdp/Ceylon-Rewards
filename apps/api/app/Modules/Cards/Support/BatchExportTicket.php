@@ -20,11 +20,16 @@ final class BatchExportTicket
 {
     private const TTL_MINUTES = 30;
 
-    /** @param  array<string, string>  $tokens card number => secret token */
-    public static function store(CardBatch $batch, User $actor, array $tokens): string
+    /**
+     * @param  array<string, string>  $tokens  card number => secret token
+     * @param  array<string, string>  $links  card number => registration link
+     */
+    public static function store(CardBatch $batch, User $actor, array $tokens, array $links = []): string
     {
         $ticket = Str::random(48);
-        Cache::put(self::key($ticket), Crypt::encryptString((string) json_encode(['batch' => $batch->id, 'actor' => $actor->id, 'tokens' => $tokens])), now()->addMinutes(self::TTL_MINUTES));
+        Cache::put(self::key($ticket), Crypt::encryptString((string) json_encode([
+            'batch' => $batch->id, 'actor' => $actor->id, 'tokens' => $tokens, 'links' => $links,
+        ])), now()->addMinutes(self::TTL_MINUTES));
 
         return $ticket;
     }
@@ -33,7 +38,7 @@ final class BatchExportTicket
      * The batch's secrets, or null if the ticket is unknown, expired, used, or belongs to someone else.
      * A wrong requester does not burn the ticket.
      *
-     * @return array<string, string>|null
+     * @return array{tokens: array<string, string>, links: array<string, string>}|null
      */
     public static function redeem(string $ticket, CardBatch $batch, User $actor): ?array
     {
@@ -42,13 +47,13 @@ final class BatchExportTicket
             return null;
         }
 
-        /** @var array{batch: int, actor: int, tokens: array<string, string>} $data */
+        /** @var array{batch: int, actor: int, tokens: array<string, string>, links?: array<string, string>} $data */
         $data = json_decode(Crypt::decryptString($payload), true);
         if ($data['batch'] !== $batch->id || $data['actor'] !== $actor->id) {
             return null;
         }
 
-        return Cache::pull(self::key($ticket)) === null ? null : $data['tokens'];
+        return Cache::pull(self::key($ticket)) === null ? null : ['tokens' => $data['tokens'], 'links' => $data['links'] ?? []];
     }
 
     private static function key(string $ticket): string

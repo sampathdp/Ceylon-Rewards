@@ -941,7 +941,7 @@ Single-use registration links into one organization. Only the SHA-256 hash of th
 | `email` | `varchar(254)` | yes | NULL |  | When set, only this email address can register with the link |
 | `name` | `varchar(120)` | yes | NULL |  | Who the invite is for; shown to admins only |
 | `membership_card_id` | `bigint unsigned` | yes | NULL | MUL |  |
-| `expires_at` | `datetime` | no |  |  |  |
+| `expires_at` | `datetime` | yes | NULL |  | NULL: no time limit (card links) |
 | `emailed_at` | `datetime` | yes | NULL |  | When the link was emailed to `email`, if it was |
 | `accepted_at` | `datetime` | yes | NULL |  |  |
 | `accepted_user_id` | `bigint unsigned` | yes | NULL | MUL |  |

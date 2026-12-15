@@ -15,6 +15,7 @@ use App\Modules\Organizations\Models\OrganizationInvite;
 use App\Modules\Organizations\Notifications\OrganizationInvitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\InteractsWithSecurity;
 use Tests\TestCase;
@@ -143,14 +144,33 @@ class OrganizationInviteTest extends TestCase
             ->assertStatus(409)->assertJsonPath('code', 'invite_email_required');
     }
 
-    /** Makes a stock batch for Acme and returns its cards, lowest number first. @return list<MembershipCard> */
+    /**
+     * Makes a stock batch for Acme and downloads its export.
+     *
+     * @return array<string, string> card number => registration link secret
+     */
     private function stock(int $quantity): array
     {
-        $this->actingAsAdmin($this->central)->postJson('/api/v1/admin/card-batches', [
+        $created = $this->actingAsAdmin($this->central)->postJson('/api/v1/admin/card-batches', [
             'quantity' => $quantity, 'organization' => $this->organization->public_id,
         ])->assertCreated();
+        $csv = $this->postJson("/api/v1/admin/card-batches/{$created->json('data.id')}/export", ['ticket' => $created->json('export_ticket')])
+            ->assertOk()->streamedContent();
+        $rows = array_map('str_getcsv', array_filter(explode("\n", trim($csv))));
+        $this->assertSame(['Card Number', 'URL (QR and NFC)', 'Status', 'Registration link'], array_shift($rows));
 
-        return MembershipCard::query()->orderBy('id')->get()->all();
+        $secrets = [];
+        foreach ($rows as [$number, , , $link]) {
+            parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+            $secrets[$number] = (string) $query['invite'];
+        }
+
+        return $secrets;
+    }
+
+    private function card(string $number): MembershipCard
+    {
+        return MembershipCard::query()->where('card_number', $number)->firstOrFail();
     }
 
     private function membershipFor(User $customer): Membership
@@ -160,48 +180,74 @@ class OrganizationInviteTest extends TestCase
         return Membership::factory()->create(['customer_id' => $customer->id, 'membership_plan_id' => $plan->id, 'organization_id' => $this->organization->id]);
     }
 
-    public function test_a_card_link_reserves_that_card_for_whoever_registers_with_it(): void
+    private function acmeCustomer(): User
     {
-        Notification::fake();
-        [$first, $second, $third] = $this->stock(3);
-
-        $created = $this->postJson("/api/v1/admin/cards/{$second->public_id}/invite", ['email' => 'ravi@example.test', 'send_email' => true])
-            ->assertCreated()->assertJsonPath('data.card_number', $second->card_number)->assertJsonPath('data.organization.name', 'Acme')->json('data');
-        Notification::assertSentTo(new AnonymousNotifiable, OrganizationInvitation::class);
-        parse_str((string) parse_url($created['link'], PHP_URL_QUERY), $query);
-
-        // One live link per card; the card list shows it is held.
-        $this->postJson("/api/v1/admin/cards/{$second->public_id}/invite")->assertStatus(409)->assertJsonPath('code', 'card_already_invited');
-        $reserved = collect($this->getJson('/api/v1/admin/cards')->assertOk()->json('data'))->pluck('reserved', 'card_number');
-        $this->assertTrue($reserved[$second->card_number]);
-        $this->assertFalse($reserved[$first->card_number]);
-
-        // Someone else's sale skips the held card.
-        $other = $this->customer();
-        $other->customerProfile->forceFill(['organization_id' => $this->organization->id])->save();
-        $this->assertSame($first->id, app(AssignNextStockCard::class)($this->central, $this->membershipFor($other))['card']?->id);
-        $this->assertSame($third->id, app(AssignNextStockCard::class)($this->central, $this->membershipFor($this->customer()))['card']?->id);
-
-        // The invitee registers and gets the reserved card when their membership gets a card.
-        $this->postJson('/api/v1/public/invites/lookup', ['invite' => $query['invite']])->assertJsonPath('data.card_number', $second->card_number);
-        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['invite' => $query['invite'], 'email' => 'ravi@example.test']))->assertStatus(202);
-        $ravi = User::query()->where('email', 'ravi@example.test')->firstOrFail();
-        $result = app(AssignNextStockCard::class)($this->central, $this->membershipFor($ravi));
-        $this->assertSame(AssignNextStockCard::ASSIGNED, $result['outcome']);
-        $this->assertSame($second->id, $result['card']?->id);
-    }
-
-    public function test_only_an_unassigned_stock_card_can_get_a_link_and_revoking_frees_it(): void
-    {
-        [$card] = $this->stock(1);
-        $id = $this->postJson("/api/v1/admin/cards/{$card->public_id}/invite")->assertCreated()->json('data.id');
-        $this->postJson("/api/v1/admin/organizations/{$this->organization->public_id}/invites/{$id}/revoke")->assertOk();
-
         $customer = $this->customer();
         $customer->customerProfile->forceFill(['organization_id' => $this->organization->id])->save();
-        $this->assertSame($card->id, app(AssignNextStockCard::class)($this->central, $this->membershipFor($customer))['card']?->id);
 
-        $this->postJson("/api/v1/admin/cards/{$card->public_id}/invite")->assertStatus(409)->assertJsonPath('code', 'card_not_assignable');
-        $this->actingAsAdmin($this->admin('content_manager'))->postJson("/api/v1/admin/cards/{$card->public_id}/invite")->assertForbidden();
+        return $customer;
+    }
+
+    public function test_every_batch_card_comes_with_a_link_that_gives_the_member_that_card(): void
+    {
+        $links = $this->stock(3);
+        [$first, $second, $third] = array_keys($links);
+        // Card links are managed with their batch, not listed with admin invites, and have no time limit.
+        $this->getJson("/api/v1/admin/organizations/{$this->organization->public_id}/invites")->assertOk()->assertJsonCount(0, 'data');
+        $this->travel(400)->days();
+
+        $this->postJson('/api/v1/public/invites/lookup', ['invite' => $links[$second]])
+            ->assertOk()->assertJsonPath('data.card_number', $second)->assertJsonPath('data.expires_at', null);
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['invite' => $links[$second], 'email' => 'ravi@example.test']))->assertStatus(202);
+        $ravi = User::query()->where('email', 'ravi@example.test')->firstOrFail();
+        $this->assertSame($this->organization->id, (int) $ravi->customerProfile->organization_id);
+
+        // Used up by the account.
+        $this->postJson('/api/v1/public/invites/lookup', ['invite' => $links[$second]])->assertStatus(409)->assertJsonPath('code', 'invite_invalid');
+
+        // Someone else's sale skips the card Ravi registered with; an unused link holds nothing.
+        $this->assertSame($first, app(AssignNextStockCard::class)($this->central, $this->membershipFor($this->acmeCustomer()))['card']?->card_number);
+        $this->assertSame($third, app(AssignNextStockCard::class)($this->central, $this->membershipFor($this->acmeCustomer()))['card']?->card_number);
+        $reserved = collect($this->actingAsAdmin($this->central)->getJson('/api/v1/admin/cards')->assertOk()->json('data'))->pluck('reserved', 'card_number');
+        $this->assertTrue($reserved[$second]);
+
+        // Ravi's membership gets his card.
+        $result = app(AssignNextStockCard::class)($this->central, $this->membershipFor($ravi));
+        $this->assertSame(AssignNextStockCard::ASSIGNED, $result['outcome']);
+        $this->assertSame($second, $result['card']?->card_number);
+    }
+
+    public function test_a_card_given_to_someone_else_ends_its_unused_link(): void
+    {
+        $links = $this->stock(1);
+        $number = array_key_first($links);
+
+        app(AssignNextStockCard::class)($this->central, $this->membershipFor($this->acmeCustomer()));
+        $this->assertSame('active', $this->card($number)->status->value);
+
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['invite' => $links[$number]]))
+            ->assertStatus(409)->assertJsonPath('code', 'invite_invalid');
+    }
+
+    public function test_deleting_an_untouched_batch_removes_its_links(): void
+    {
+        $links = $this->stock(2);
+        $batch = $this->card((string) array_key_first($links))->card_batch_id;
+        $this->assertSame(2, OrganizationInvite::query()->whereNotNull('membership_card_id')->count());
+
+        $public = (string) DB::table('card_batches')->where('id', $batch)->value('public_id');
+        $this->deleteJson("/api/v1/admin/card-batches/{$public}")->assertNoContent();
+        $this->assertSame(0, OrganizationInvite::query()->count());
+        $this->postJson('/api/v1/public/invites/lookup', ['invite' => $links[array_key_first($links)]])->assertStatus(409);
+    }
+
+    public function test_a_batch_whose_link_was_used_cannot_be_deleted(): void
+    {
+        $links = $this->stock(1);
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['invite' => $links[array_key_first($links)]]))->assertStatus(202);
+        $public = (string) DB::table('card_batches')->value('public_id');
+
+        $this->actingAsAdmin($this->central)->deleteJson("/api/v1/admin/card-batches/{$public}")
+            ->assertStatus(409)->assertJsonPath('code', 'batch_in_use');
     }
 }

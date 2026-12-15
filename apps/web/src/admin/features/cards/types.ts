@@ -24,7 +24,7 @@ export type CardRow = {
   } | null;
   membership?: { id: string; membership_number: string; member_name: string | null } | null;
   replaced_by?: string | null;
-  /** Held by a live registration link (kept out of the stock given to other members). */
+  /** A customer registered with this card's link: the card waits for them. */
   reserved?: boolean;
 };
 

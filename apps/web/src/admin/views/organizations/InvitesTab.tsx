@@ -18,8 +18,7 @@ type Invite = {
   state: InviteState;
   email: string | null;
   name: string | null;
-  card_number: string | null;
-  expires_at: string;
+  expires_at: string | null;
   emailed_at: string | null;
   accepted_at: string | null;
   accepted_by: { id: string; email: string } | null;
@@ -60,8 +59,8 @@ export function InvitesTab({ id, name }: { id: string; name: string }) {
               <>
                 Each link registers one customer into {name}, even when public registration is
                 closed. Add an email to make the link work only for that address and to send it by
-                email. To reserve a specific card for the customer, make the link from the card on
-                the Cards page instead.
+                email. (Every card of a new batch already comes with its own link, in the batch
+                export.)
               </>
             }
           />
@@ -86,10 +85,6 @@ export function InvitesTab({ id, name }: { id: string; name: string }) {
               </div>
             ),
           },
-          {
-            header: "Card",
-            cell: (i) => (i.card_number ? <span className="num">{i.card_number}</span> : "—"),
-          },
           { header: "State", cell: (i) => <StatusBadge status={i.state} tone={TONE[i.state]} /> },
           {
             header: "Used by",
@@ -103,7 +98,10 @@ export function InvitesTab({ id, name }: { id: string; name: string }) {
                 "—"
               ),
           },
-          { header: "Expires", cell: (i) => formatDateTime(i.expires_at) },
+          {
+            header: "Expires",
+            cell: (i) => (i.expires_at ? formatDateTime(i.expires_at) : "No limit"),
+          },
           { header: "Created", cell: (i) => formatDateTime(i.created_at) },
           {
             header: "",

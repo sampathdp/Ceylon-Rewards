@@ -10,17 +10,14 @@ import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { Pagination } from "@/admin/components/ui/Pagination";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { StatusBadge } from "@/admin/components/ui/StatusBadge";
-import { CardInviteButton } from "@/admin/features/cards/CardInviteButton";
 import { CARD_STATUSES, type CardRow, type CardSummary } from "@/admin/features/cards/types";
 import { query } from "@/admin/lib/api/client";
 import type { Page } from "@/admin/lib/api/types";
 import { useAdminQuery } from "@/admin/lib/api/use-query";
-import { can, useAdminSession } from "@/admin/lib/auth/session";
 import { formatDateTime } from "@/admin/lib/format";
 
 export function CardsView() {
   const search = useSearchParams();
-  const canInvite = can(useAdminSession(), "cards.assign");
   const params = {
     page: search.get("page") ?? undefined,
     status: search.get("status") ?? undefined,
@@ -106,17 +103,8 @@ export function CardsView() {
               { header: "Issued", cell: (card) => formatDateTime(card.issued_at) },
               {
                 header: "Registration",
-                align: "right",
                 cell: (card) =>
-                  card.status !== "unassigned" || !card.batch ? null : card.reserved ? (
-                    <StatusBadge status="Link issued" tone="info" />
-                  ) : canInvite ? (
-                    <CardInviteButton
-                      cardId={card.id}
-                      cardNumber={card.card_number}
-                      organization={card.batch.organization?.name}
-                    />
-                  ) : null,
+                  card.reserved ? <StatusBadge status="Customer registered" tone="info" /> : null,
               },
             ]}
           />

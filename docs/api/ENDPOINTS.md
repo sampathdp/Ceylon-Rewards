@@ -17,7 +17,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | --- | --- | --- | --- |
 | GET | `/api/v1/public/organizations` | public | Active organizations accepting registration, with public branding and eligibility fields. |
 | GET | `/api/v1/public/programmes` | public | Deprecated alias of `/api/v1/public/organizations`. |
-| POST | `/api/v1/public/invites/lookup` | public | Check a registration invite link (`invite` secret in the body): the organization it joins, the email it is for and the card it reserves. 409 `invite_invalid` when expired, used or revoked. |
+| POST | `/api/v1/public/invites/lookup` | public | Check a registration invite link (`invite` secret in the body): the organization it joins, the email it is for and, for a card link, the card it comes with. 409 `invite_invalid` when expired, used or revoked. |
 | GET | `/api/v1/public/sites` | public | Published organization websites and their published pages (sitemap source). |
 | GET | `/api/v1/public/sites/{site}` | public | Published website shell: organization, website settings, branding, navigation, page list. 404 unless published. |
 | GET | `/api/v1/public/sites/{site}/pages/{page}` | public | Published content blocks of one page (published snapshot). |
@@ -60,7 +60,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | POST | `/api/v1/admin/organizations/{organization}/imports` | admin `employee-imports.manage` | Preview an employee CSV import. |
 | GET | `/api/v1/admin/organizations/{organization}/imports/{import}` | admin `employee-imports.manage` | View import rows and outcomes. |
 | POST | `/api/v1/admin/organizations/{organization}/imports/{import}/commit` | admin `employee-imports.manage` | Commit validated rows as pending evidence. |
-| GET | `/api/v1/admin/organizations/{organization}/invites` | admin `organizations.view` | Registration invites and their state (pending, accepted, revoked, expired). Links are never shown again. |
+| GET | `/api/v1/admin/organizations/{organization}/invites` | admin `organizations.view` | Registration invites made by admins and their state (pending, accepted, revoked, expired). Card links made with batches are not listed. Links are never shown again. |
 | POST | `/api/v1/admin/organizations/{organization}/invites` | admin `organizations.manage` | Create a single-use registration link (optional `email`, `name`, `expires_in_days` 1-90, `send_email`). The response holds the `link`, once. |
 | POST | `/api/v1/admin/organizations/{organization}/invites/{invite}/revoke` | admin `organizations.manage` | Revoke a pending invite. |
 | GET | `/api/v1/admin/organizations/{organization}/website` | admin `organization-websites.view` | Website settings and status. |
@@ -177,14 +177,13 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | POST | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Suspend a membership. |
 | DELETE | `/api/v1/admin/memberships/{membership}/suspension` | `memberships.suspend` | Lift a suspension. |
 | GET | `/api/v1/admin/card-batches` | `cards.view` | Manufactured card batches, paginated, each with its `organization`. Filter `organization` (public id). |
-| POST | `/api/v1/admin/card-batches` | `cards.batch` | Generate a batch of UNASSIGNED physical cards in one transaction. Body `{organization?, quantity, manufacturer?, notes?}`; `organization` is a public id the admin may access (omitted = platform organization, unknown = 404). Card numbers and the batch code carry the organization's card prefix (`CR-0001`, `CR-BATCH-2026-001` for the platform; `ACME-0001`, `ACME-BATCH-2026-001` for `acme`). Returns the batch plus a one-time `export_ticket`. |
+| POST | `/api/v1/admin/card-batches` | `cards.batch` | Generate a batch of UNASSIGNED physical cards in one transaction. Body `{organization?, quantity, manufacturer?, notes?}`; `organization` is a public id the admin may access (omitted = platform organization, unknown = 404). Card numbers and the batch code carry the organization's card prefix (`CR-0001`, `CR-BATCH-2026-001` for the platform; `ACME-0001`, `ACME-BATCH-2026-001` for `acme`). Every card also gets its own single-use registration link (no time limit; it ends when someone registers with it or the card is given to someone else). Returns the batch plus a one-time `export_ticket`. |
 | GET | `/api/v1/admin/card-batches/{batch}` | `cards.view` | One batch. |
 | DELETE | `/api/v1/admin/card-batches/{batch}` | `cards.batch` | Delete a batch and its cards, only while every card is untouched stock (never assigned, replaced or scanned). Otherwise 409. Audited. |
-| POST | `/api/v1/admin/card-batches/{batch}/export` | `cards.export` | Manufacturer CSV (card number, URL for QR and NFC, status). Body `{ticket}`; works once, for the generating admin, 30 minutes. Audited. |
+| POST | `/api/v1/admin/card-batches/{batch}/export` | `cards.export` | Manufacturer CSV (card number, URL for QR and NFC, status, registration link). Body `{ticket}`; works once, for the generating admin, 30 minutes. Audited. |
 | GET | `/api/v1/admin/cards/summary` | `cards.view` | Card counts per status. |
 | GET | `/api/v1/admin/cards/{card}/history` | `cards.view` | Holders (assignments) and lifecycle events of a card. |
 | POST | `/api/v1/admin/cards/{card}/assign` | `cards.assign` | Give an UNASSIGNED card to an existing membership. Body `{membership, reason?}`. A card from another organization's batch is refused with 409 `card_organization_mismatch`. |
-| POST | `/api/v1/admin/cards/{card}/invite` | `cards.assign` | Registration link reserving this unassigned stock card: whoever registers with it gets the card when their membership gets a card. Same body as organization invites; the `link` is returned once. |
 | POST | `/api/v1/admin/cards/{card}/unassign` | `cards.assign` | Take an ACTIVE card back; it becomes UNASSIGNED, history kept. |
 | GET | `/api/v1/admin/cards` | `cards.view` | List cards. Filters `status`, `kind`, `batch`, `organization` (public id; cards from its batches), `q` (card number, membership number, holder name or phone; prefix match). Holder name for staff only; no credentials, no token search. |
 | GET | `/api/v1/admin/cards/{card}` | `cards.view` | One card. |

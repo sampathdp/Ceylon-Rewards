@@ -28,7 +28,7 @@ export function NewCardBatchView() {
       <BackLink href="/card-batches">Card batches</BackLink>
       <PageHeader
         title="Generate card batch"
-        description="Creates unassigned physical cards with their QR and NFC addresses."
+        description="Creates unassigned physical cards with their QR and NFC addresses and a registration link for each card."
       />
       {!waiting && (
         <BatchForm

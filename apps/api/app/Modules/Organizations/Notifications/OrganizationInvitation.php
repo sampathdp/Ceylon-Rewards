@@ -15,7 +15,6 @@ class OrganizationInvitation extends Notification
         private readonly string $organization,
         private readonly string $link,
         private readonly Carbon $expiresAt,
-        private readonly ?string $cardNumber = null,
     ) {}
 
     /** @return list<string> */
@@ -26,14 +25,9 @@ class OrganizationInvitation extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
+        return (new MailMessage)
             ->subject("You are invited to join {$this->organization} on Ceylon Rewards")
-            ->line("You have been invited to become a member of {$this->organization} on Ceylon Rewards.");
-        if ($this->cardNumber !== null) {
-            $mail->line("Card {$this->cardNumber} is reserved for you and is activated once your membership starts.");
-        }
-
-        return $mail
+            ->line("You have been invited to become a member of {$this->organization} on Ceylon Rewards.")
             ->action('Create your membership', $this->link)
             ->line('This link works once and expires on '.$this->expiresAt->format('j F Y').'.')
             ->line('If you were not expecting this invitation, you can ignore this email.');
