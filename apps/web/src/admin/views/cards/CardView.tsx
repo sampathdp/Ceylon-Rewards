@@ -8,6 +8,7 @@ import { PageHeader } from "@/admin/components/ui/PageHeader";
 import { QueryBoundary } from "@/admin/components/ui/QueryBoundary";
 import { StatusBadge } from "@/admin/components/ui/StatusBadge";
 import { CardActions } from "@/admin/features/cards/CardActions";
+import { CardInviteButton } from "@/admin/features/cards/CardInviteButton";
 import type { CardHistory, CardRow } from "@/admin/features/cards/types";
 import type { Item } from "@/admin/lib/api/types";
 import { useAdminQuery } from "@/admin/lib/api/use-query";
@@ -135,6 +136,22 @@ export function CardView() {
                   canAssign={can(session, "cards.assign")}
                   canBlock={can(session, "cards.block")}
                 />
+                {card.status === "unassigned" && card.batch && can(session, "cards.assign") && (
+                  <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-4">
+                    <p className="text-[12.5px] text-[var(--tx-2)]">
+                      {card.reserved
+                        ? "A registration link holds this card. Revoke it in the organization's Invites tab to free the card."
+                        : "Send this card's registration link: whoever registers with it gets this card."}
+                    </p>
+                    {!card.reserved && (
+                      <CardInviteButton
+                        cardId={card.id}
+                        cardNumber={card.card_number}
+                        organization={card.batch.organization?.name}
+                      />
+                    )}
+                  </div>
+                )}
               </Panel>
             </div>
 

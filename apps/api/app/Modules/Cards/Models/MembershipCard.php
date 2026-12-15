@@ -7,6 +7,7 @@ namespace App\Modules\Cards\Models;
 use App\Modules\Cards\Enums\CardKind;
 use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Membership\Models\Membership;
+use App\Modules\Organizations\Models\OrganizationInvite;
 use App\Shared\Models\Concerns\HasPublicId;
 use Database\Factories\MembershipCardFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -79,6 +80,16 @@ class MembershipCard extends Model
     public function replaces(): HasOne
     {
         return $this->hasOne(MembershipCard::class, 'replaced_by_card_id');
+    }
+
+    /**
+     * Registration invites made from this card (see OrganizationInvite::scopeHoldingCard).
+     *
+     * @return HasMany<OrganizationInvite, $this>
+     */
+    public function invites(): HasMany
+    {
+        return $this->hasMany(OrganizationInvite::class, 'membership_card_id');
     }
 
     /** @return HasMany<MembershipCardEvent, $this> */

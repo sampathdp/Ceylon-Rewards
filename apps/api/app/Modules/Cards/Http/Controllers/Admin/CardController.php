@@ -17,6 +17,7 @@ use App\Modules\Cards\Support\VerificationUrls;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Models\Membership;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Organizations\Models\OrganizationInvite;
 use App\Shared\Database\Search;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +34,8 @@ final class CardController
 
     public function index(ListCardsRequest $request): AnonymousResourceCollection
     {
-        $query = MembershipCard::query()->with(self::WITH);
+        $query = MembershipCard::query()->with(self::WITH)
+            ->withExists(['invites as reserved' => static fn (Builder $q) => OrganizationInvite::whereHoldingCard($q)]);
 
         if (($status = $request->status()) !== null) {
             $query->where('status', $status->value);
@@ -89,6 +91,8 @@ final class CardController
     public function show(MembershipCard $card): CardAdminResource
     {
         Gate::authorize('view', $card);
+
+        $card->loadExists(['invites as reserved' => static fn (Builder $q) => OrganizationInvite::whereHoldingCard($q)]);
 
         return new CardAdminResource($card->load(self::WITH));
     }

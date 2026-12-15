@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Modules\Cards\Actions\AssignNextStockCard;
+use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Identity\Models\User;
+use App\Modules\Membership\Models\Membership;
+use App\Modules\Membership\Models\MembershipPlan;
 use App\Modules\Organizations\Actions\CreateOrganization;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationInvite;
@@ -137,5 +141,67 @@ class OrganizationInviteTest extends TestCase
             ->assertUnauthorized();
         $this->actingAsAdmin($this->central)->postJson("/api/v1/admin/organizations/{$this->organization->public_id}/invites", ['send_email' => true])
             ->assertStatus(409)->assertJsonPath('code', 'invite_email_required');
+    }
+
+    /** Makes a stock batch for Acme and returns its cards, lowest number first. @return list<MembershipCard> */
+    private function stock(int $quantity): array
+    {
+        $this->actingAsAdmin($this->central)->postJson('/api/v1/admin/card-batches', [
+            'quantity' => $quantity, 'organization' => $this->organization->public_id,
+        ])->assertCreated();
+
+        return MembershipCard::query()->orderBy('id')->get()->all();
+    }
+
+    private function membershipFor(User $customer): Membership
+    {
+        $plan = MembershipPlan::factory()->create(['organization_id' => $this->organization->id]);
+
+        return Membership::factory()->create(['customer_id' => $customer->id, 'membership_plan_id' => $plan->id, 'organization_id' => $this->organization->id]);
+    }
+
+    public function test_a_card_link_reserves_that_card_for_whoever_registers_with_it(): void
+    {
+        Notification::fake();
+        [$first, $second, $third] = $this->stock(3);
+
+        $created = $this->postJson("/api/v1/admin/cards/{$second->public_id}/invite", ['email' => 'ravi@example.test', 'send_email' => true])
+            ->assertCreated()->assertJsonPath('data.card_number', $second->card_number)->assertJsonPath('data.organization.name', 'Acme')->json('data');
+        Notification::assertSentTo(new AnonymousNotifiable, OrganizationInvitation::class);
+        parse_str((string) parse_url($created['link'], PHP_URL_QUERY), $query);
+
+        // One live link per card; the card list shows it is held.
+        $this->postJson("/api/v1/admin/cards/{$second->public_id}/invite")->assertStatus(409)->assertJsonPath('code', 'card_already_invited');
+        $reserved = collect($this->getJson('/api/v1/admin/cards')->assertOk()->json('data'))->pluck('reserved', 'card_number');
+        $this->assertTrue($reserved[$second->card_number]);
+        $this->assertFalse($reserved[$first->card_number]);
+
+        // Someone else's sale skips the held card.
+        $other = $this->customer();
+        $other->customerProfile->forceFill(['organization_id' => $this->organization->id])->save();
+        $this->assertSame($first->id, app(AssignNextStockCard::class)($this->central, $this->membershipFor($other))['card']?->id);
+        $this->assertSame($third->id, app(AssignNextStockCard::class)($this->central, $this->membershipFor($this->customer()))['card']?->id);
+
+        // The invitee registers and gets the reserved card when their membership gets a card.
+        $this->postJson('/api/v1/public/invites/lookup', ['invite' => $query['invite']])->assertJsonPath('data.card_number', $second->card_number);
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['invite' => $query['invite'], 'email' => 'ravi@example.test']))->assertStatus(202);
+        $ravi = User::query()->where('email', 'ravi@example.test')->firstOrFail();
+        $result = app(AssignNextStockCard::class)($this->central, $this->membershipFor($ravi));
+        $this->assertSame(AssignNextStockCard::ASSIGNED, $result['outcome']);
+        $this->assertSame($second->id, $result['card']?->id);
+    }
+
+    public function test_only_an_unassigned_stock_card_can_get_a_link_and_revoking_frees_it(): void
+    {
+        [$card] = $this->stock(1);
+        $id = $this->postJson("/api/v1/admin/cards/{$card->public_id}/invite")->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/admin/organizations/{$this->organization->public_id}/invites/{$id}/revoke")->assertOk();
+
+        $customer = $this->customer();
+        $customer->customerProfile->forceFill(['organization_id' => $this->organization->id])->save();
+        $this->assertSame($card->id, app(AssignNextStockCard::class)($this->central, $this->membershipFor($customer))['card']?->id);
+
+        $this->postJson("/api/v1/admin/cards/{$card->public_id}/invite")->assertStatus(409)->assertJsonPath('code', 'card_not_assignable');
+        $this->actingAsAdmin($this->admin('content_manager'))->postJson("/api/v1/admin/cards/{$card->public_id}/invite")->assertForbidden();
     }
 }

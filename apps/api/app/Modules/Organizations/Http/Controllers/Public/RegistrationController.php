@@ -37,6 +37,7 @@ final class RegistrationController
         return response()->json(['data' => [
             'organization' => self::present($organization),
             'email' => $invite->email,
+            'card_number' => $invite->card?->card_number,
             'expires_at' => $invite->expires_at->toIso8601ZuluString(),
         ]])->header('Cache-Control', 'no-store');
     }

@@ -27,7 +27,7 @@ final class InviteController
     public function index(Request $request, Organization $organization): JsonResponse
     {
         $this->authorize($request, $organization, Ability::OrganizationsView);
-        $invites = OrganizationInvite::query()->where('organization_id', $organization->id)
+        $invites = OrganizationInvite::query()->with('card:id,card_number')->where('organization_id', $organization->id)
             ->orderByDesc('created_at')->orderByDesc('id')->paginate(50);
         $accepted = User::query()->whereIn('id', $invites->getCollection()->pluck('accepted_user_id')->filter())
             ->get(['id', 'public_id', 'email'])->keyBy('id');
@@ -97,13 +97,14 @@ final class InviteController
     }
 
     /** @return array<string, mixed> */
-    private static function view(OrganizationInvite $invite, ?User $accepted): array
+    public static function view(OrganizationInvite $invite, ?User $accepted): array
     {
         return [
             'id' => $invite->public_id,
             'state' => $invite->state(),
             'email' => $invite->email,
             'name' => $invite->name,
+            'card_number' => $invite->membership_card_id === null ? null : $invite->card?->card_number,
             'expires_at' => $invite->expires_at->toIso8601ZuluString(),
             'emailed_at' => $invite->emailed_at?->toIso8601ZuluString(),
             'accepted_at' => $invite->accepted_at?->toIso8601ZuluString(),

@@ -17,7 +17,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | --- | --- | --- | --- |
 | GET | `/api/v1/public/organizations` | public | Active organizations accepting registration, with public branding and eligibility fields. |
 | GET | `/api/v1/public/programmes` | public | Deprecated alias of `/api/v1/public/organizations`. |
-| POST | `/api/v1/public/invites/lookup` | public | Check a registration invite link (`invite` secret in the body): the organization it joins and the email it is for. 409 `invite_invalid` when expired, used or revoked. |
+| POST | `/api/v1/public/invites/lookup` | public | Check a registration invite link (`invite` secret in the body): the organization it joins, the email it is for and the card it reserves. 409 `invite_invalid` when expired, used or revoked. |
 | GET | `/api/v1/public/sites` | public | Published organization websites and their published pages (sitemap source). |
 | GET | `/api/v1/public/sites/{site}` | public | Published website shell: organization, website settings, branding, navigation, page list. 404 unless published. |
 | GET | `/api/v1/public/sites/{site}/pages/{page}` | public | Published content blocks of one page (published snapshot). |
@@ -184,6 +184,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | GET | `/api/v1/admin/cards/summary` | `cards.view` | Card counts per status. |
 | GET | `/api/v1/admin/cards/{card}/history` | `cards.view` | Holders (assignments) and lifecycle events of a card. |
 | POST | `/api/v1/admin/cards/{card}/assign` | `cards.assign` | Give an UNASSIGNED card to an existing membership. Body `{membership, reason?}`. A card from another organization's batch is refused with 409 `card_organization_mismatch`. |
+| POST | `/api/v1/admin/cards/{card}/invite` | `cards.assign` | Registration link reserving this unassigned stock card: whoever registers with it gets the card when their membership gets a card. Same body as organization invites; the `link` is returned once. |
 | POST | `/api/v1/admin/cards/{card}/unassign` | `cards.assign` | Take an ACTIVE card back; it becomes UNASSIGNED, history kept. |
 | GET | `/api/v1/admin/cards` | `cards.view` | List cards. Filters `status`, `kind`, `batch`, `organization` (public id; cards from its batches), `q` (card number, membership number, holder name or phone; prefix match). Holder name for staff only; no credentials, no token search. |
 | GET | `/api/v1/admin/cards/{card}` | `cards.view` | One card. |

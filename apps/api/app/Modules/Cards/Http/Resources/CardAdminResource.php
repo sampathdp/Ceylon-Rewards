@@ -38,6 +38,8 @@ class CardAdminResource extends JsonResource
                 'member_name' => $this->membership->relationLoaded('customer') ? $this->membership->customer->fullName() : null,
             ]),
             'replaced_by' => $this->whenLoaded('replacedBy', fn () => $this->replacedBy?->public_id),
+            // Held by a live registration link: kept out of the stock given to other members.
+            'reserved' => $this->whenHas('reserved', static fn (mixed $value): bool => (bool) $value),
         ];
     }
 }

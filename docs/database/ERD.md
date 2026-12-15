@@ -727,6 +727,7 @@ erDiagram
         char_64_ token_hash UK
         varchar_254_ email
         varchar_120_ name
+        bigint membership_card_id FK
         datetime expires_at
         datetime emailed_at
         datetime accepted_at
@@ -784,6 +785,7 @@ erDiagram
     users |o--o{ organization_employee_records : "verified_by_user_id"
     users |o--o{ organization_invites : "accepted_user_id"
     users |o--o{ organization_invites : "created_by_user_id"
+    membership_cards |o--o{ organization_invites : "membership_card_id"
     organizations ||--o{ organization_invites : "organization_id"
     users |o--o{ organization_invites : "revoked_by_user_id"
     organizations ||--o{ organization_media : "organization_id"
@@ -824,6 +826,9 @@ erDiagram
         bigint id PK
     }
     users {
+        bigint id PK
+    }
+    membership_cards {
         bigint id PK
     }
     organization_media {
@@ -1146,6 +1151,7 @@ erDiagram
     card_batches |o--o{ membership_cards : "card_batch_id"
     memberships |o--o{ membership_cards : "membership_id"
     membership_cards |o--o{ membership_cards : "replaced_by_card_id"
+    membership_cards |o--o{ organization_invites : "membership_card_id"
     membership_cards |o--o{ verification_logs : "membership_card_id"
     users {
         bigint id PK
@@ -1154,6 +1160,9 @@ erDiagram
         bigint id PK
     }
     organizations {
+        bigint id PK
+    }
+    organization_invites {
         bigint id PK
     }
     verification_logs {

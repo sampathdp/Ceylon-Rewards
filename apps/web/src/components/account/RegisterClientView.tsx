@@ -25,7 +25,11 @@ export function RegisterClientView() {
   const [checkingProgramme, setCheckingProgramme] = useState(true);
   const [programmeError, setProgrammeError] = useState<string | null>(null);
   // A single-use invite link: its secret, and the email it was made for (if any).
-  const [invite, setInvite] = useState<{ secret: string; email: string | null } | null>(null);
+  const [invite, setInvite] = useState<{
+    secret: string;
+    email: string | null;
+    card: string | null;
+  } | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -35,11 +39,12 @@ export function RegisterClientView() {
         data: {
           organization: NonNullable<typeof selected>;
           email: string | null;
+          card_number: string | null;
         };
       }>("/public/invites/lookup", { method: "POST", body: { invite: secret } })
         .then(({ data }) => {
           setSelected(data.organization);
-          setInvite({ secret, email: data.email });
+          setInvite({ secret, email: data.email, card: data.card_number });
         })
         .catch((error: unknown) =>
           setProgrammeError(
@@ -123,6 +128,12 @@ export function RegisterClientView() {
                     `Apply for ${selected.name} membership.`)
                   : "Join Ceylon Rewards and discover membership benefits with participating partners."}
               </p>
+              {invite?.card && (
+                <p className="mt-3 text-sm text-gold">
+                  Card {invite.card} is reserved for you and is activated once your membership
+                  starts.
+                </p>
+              )}
 
               {/* Dynamic Live-Embossed Card Showcase */}
               <div className="mt-8 max-w-[460px]">
@@ -130,7 +141,13 @@ export function RegisterClientView() {
                   holderName={candidateName}
                   candidateMode
                   tierLabel={selected ? "MEMBERSHIP APPLICATION" : "SIGNATURE PASS"}
-                  membershipNo={selected ? "ISSUED AFTER APPROVAL" : "CR · 2026 · VIP · 8842"}
+                  membershipNo={
+                    invite?.card
+                      ? `CARD ${invite.card}`
+                      : selected
+                        ? "ISSUED AFTER APPROVAL"
+                        : "CR · 2026 · VIP · 8842"
+                  }
                 />
               </div>
 

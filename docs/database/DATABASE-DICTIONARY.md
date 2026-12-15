@@ -940,6 +940,7 @@ Single-use registration links into one organization. Only the SHA-256 hash of th
 | `token_hash` | `char(64)` | no |  | UNI |  |
 | `email` | `varchar(254)` | yes | NULL |  | When set, only this email address can register with the link |
 | `name` | `varchar(120)` | yes | NULL |  | Who the invite is for; shown to admins only |
+| `membership_card_id` | `bigint unsigned` | yes | NULL | MUL |  |
 | `expires_at` | `datetime` | no |  |  |  |
 | `emailed_at` | `datetime` | yes | NULL |  | When the link was emailed to `email`, if it was |
 | `accepted_at` | `datetime` | yes | NULL |  |  |
@@ -956,6 +957,7 @@ Single-use registration links into one organization. Only the SHA-256 hash of th
 | --- | --- | --- | --- |
 | `accepted_user_id` | `users(id)` | SET NULL | NO ACTION |
 | `created_by_user_id` | `users(id)` | SET NULL | NO ACTION |
+| `membership_card_id` | `membership_cards(id)` | SET NULL | NO ACTION |
 | `organization_id` | `organizations(id)` | RESTRICT | NO ACTION |
 | `revoked_by_user_id` | `users(id)` | SET NULL | NO ACTION |
 
@@ -966,6 +968,7 @@ Single-use registration links into one organization. Only the SHA-256 hash of th
 | `idx_organization_invites_history` | `organization_id`, `created_at` | INDEX |
 | `organization_invites_accepted_user_id_foreign` | `accepted_user_id` | INDEX |
 | `organization_invites_created_by_user_id_foreign` | `created_by_user_id` | INDEX |
+| `organization_invites_membership_card_id_foreign` | `membership_card_id` | INDEX |
 | `organization_invites_revoked_by_user_id_foreign` | `revoked_by_user_id` | INDEX |
 | `PRIMARY` | `id` | PRIMARY KEY |
 | `uq_organization_invites_public_id` | `public_id` | UNIQUE |

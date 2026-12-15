@@ -11,12 +11,17 @@ use App\Modules\Cards\Support\CardStock;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Enums\MembershipStatus;
 use App\Modules\Membership\Models\Membership;
+use App\Modules\Organizations\Models\OrganizationInvite;
+use App\Modules\Organizations\Services\OrganizationInvites;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Gives a membership the next UNASSIGNED card from its own organization's manufactured stock (lowest id
  * first, which is generation order: CR-0001, CR-0002, ... or ACME-0001, ACME-0002, ...). This is the only way a sale gets a physical card: nothing is
  * minted with a new number, so every card a member holds is one that came out of a batch.
+ *
+ * A card reserved for this member by the registration link they signed up with is given first; cards
+ * reserved for someone else are skipped.
  *
  * Returns the outcome so the caller can tell staff what happened: `assigned`, `already_has_card`,
  * or `out_of_stock` (the membership is fine, there is simply no card to give yet).
@@ -29,7 +34,7 @@ final class AssignNextStockCard
 
     public const OUT_OF_STOCK = 'out_of_stock';
 
-    public function __construct(private readonly AssignCard $assign) {}
+    public function __construct(private readonly AssignCard $assign, private readonly OrganizationInvites $invites) {}
 
     /** @return array{outcome: string, card: MembershipCard|null} */
     public function __invoke(User $actor, Membership $membership, string $reason = 'Assigned from stock when the membership was created'): array
@@ -47,11 +52,19 @@ final class AssignNextStockCard
                 return ['outcome' => self::ALREADY_HAS_CARD, 'card' => $current];
             }
 
+            // A card reserved by the registration link this member signed up with comes first.
+            $reserved = $this->invites->reservedCardFor((int) $locked->customer_id, (int) $locked->organization_id);
+            if ($reserved !== null) {
+                return ['outcome' => self::ASSIGNED, 'card' => ($this->assign)($actor, $reserved, $locked, 'Reserved by the registration link the member signed up with')];
+            }
+
             // SKIP LOCKED: two sales at the same moment take two different cards instead of waiting on one.
+            // Cards held by a registration link are kept for whoever registers with it.
             $next = CardStock::ofOrganization(MembershipCard::query(), (int) $locked->organization_id)
                 ->where('kind', CardKind::Physical->value)
                 ->where('status', CardStatus::Unassigned->value)
                 ->whereNotNull('card_batch_id')
+                ->whereNotIn('id', OrganizationInvite::query()->holdingCard()->select('membership_card_id'))
                 ->orderBy('id')
                 ->lock('for update skip locked')
                 ->first();
