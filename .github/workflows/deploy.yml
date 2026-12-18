@@ -68,12 +68,17 @@ env:
   BACKEND_PATH: backend
 
 jobs:
-  # Which parts this push touched. Only those are checked and deployed: a web-only push skips the
-  # API tests and the backend upload, an API-only push skips the web build. A change to the
-  # workflows, a first or forced push, or a manual run counts as touching everything.
+  # Which parts changed since the last SUCCESSFUL push deploy of this branch. Only those are checked
+  # and deployed: a web-only change skips the API tests and the backend upload, an API-only change
+  # skips the web build. Comparing against the last success (not the previous push) means a push
+  # whose deploy failed is picked up again by the next one instead of being skipped for good.
+  # A change to the workflows, no usable previous success, or a manual run counts as everything.
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to look up the last successful deploy run
     outputs:
       api: ${{ steps.diff.outputs.api }}
       web: ${{ steps.diff.outputs.web }}
@@ -84,8 +89,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Compare the pushed commit range
+      - name: Compare with the last successful deploy
         id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           all() { for k in api web mobile vendor; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; }
           if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
@@ -93,11 +100,15 @@ jobs:
             [ '${{ inputs.build_mobile }}' = 'true' ] || echo "mobile=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          BEFORE='${{ github.event.before }}'
           SHA='${{ github.sha }}'
-          if [ -z "$BEFORE" ] || ! git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null 2>&1; then
-            echo "No usable previous commit (first or forced push): everything"; all; exit 0
+          # Manual runs are not counted: one may skip the Android build, and the next push should still see it.
+          BEFORE=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?branch=${{ github.ref_name }}&event=push&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)
+          if [ -z "$BEFORE" ] || ! git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null 2>&1 \
+            || ! git merge-base --is-ancestor "$BEFORE" "$SHA"; then
+            echo "No usable last successful deploy (${BEFORE:-none}; first run or rewritten history): everything"; all; exit 0
           fi
+          echo "Last successful deploy: $BEFORE"
           files=$(git diff --name-only "$BEFORE" "$SHA")
           echo "Changed in $BEFORE..$SHA:"; echo "${files:-<none>}"
           if grep -q '^\.github/workflows/' <<< "$files"; then echo "Workflows changed: everything"; all; exit 0; fi
