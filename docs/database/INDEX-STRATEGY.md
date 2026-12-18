@@ -90,6 +90,8 @@ Unique constraints that double as lookups: `uq_membership_cards_credential` (**t
 | Index | Table | Columns | Serves |
 | --- | --- | --- | --- |
 | `idx_partners_listing` | `partners` | `status, is_featured, business_name` | Public directory: `status = 'active'` ordered featured-first then alphabetically, paginated. |
+| `idx_partners_source_status` | `partners` | `source, status` | Admin approval queue: self-registered businesses still in `draft`. |
+| `idx_partner_owners_user` | `partner_owners` | `user_id` | "Which business does this user own" (the `/me/business` lookup); covers the user FK. |
 | `ft_partners_search` | `partners` | `business_name, description` (FULLTEXT) | Directory search box. MySQL FULLTEXT is enough for thousands of partners; an external search engine is a later, measured decision. |
 | `idx_partner_category_assignments_category` | `partner_category_assignments` | `partner_category_id, partner_id` | "Partners in this category" pages; also covers the category FK (the composite PK covers the partner side). |
 | `idx_partner_locations_district_status` | `partner_locations` | `district_id, status` | "Partners near me / in this district" filtering of active locations. |

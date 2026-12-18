@@ -63,9 +63,9 @@ final class CreateCustomer
 
         if ($photo !== null) {
             try {
-                $this->photos->replace($user, $photo);
+                $this->photos->replaceVerification($user, $photo);
             } catch (Throwable $e) {
-                // The account exists; a photo can be added later.
+                // The account exists; the face photo can be added later.
                 Log::error('Customer photo could not be stored', ['user_id' => $user->id, 'error' => $e->getMessage()]);
             }
         }

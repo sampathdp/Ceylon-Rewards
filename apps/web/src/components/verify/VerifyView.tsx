@@ -1,12 +1,34 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, CircleSlash, Clock, PauseCircle, ShieldAlert, WifiOff } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  CircleSlash,
+  Clock,
+  PauseCircle,
+  ShieldAlert,
+  UserRound,
+  WifiOff,
+} from "lucide-react";
 import { formatDate } from "@/lib/account/format";
 import { readScan, looksLikeToken, type ScanInput } from "@/lib/verify/token";
-import { INVALID_VERDICT, verifyCard, type VerifyOutcome } from "@/lib/verify/client";
+import {
+  INVALID_VERDICT,
+  fetchMembershipProfile,
+  verifyCard,
+  type ProfileOutcome,
+  type VerifyOutcome,
+} from "@/lib/verify/client";
 
-type State = { phase: "checking" } | { phase: "empty" } | { phase: "done"; outcome: VerifyOutcome };
+type State =
+  | { phase: "checking" }
+  | { phase: "empty" }
+  | { phase: "done"; outcome: VerifyOutcome }
+  | { phase: "profile-loading" }
+  | { phase: "profile"; outcome: ProfileOutcome; back: VerifyOutcome };
 
 /** Turns a scan into the screen to show. Only a well-formed secret ever reaches the network. */
 async function decide(scan: ScanInput): Promise<State> {
@@ -62,6 +84,34 @@ export function VerifyView() {
           Point the camera at a member&apos;s QR code, or tap an NFC card, to check it here.
         </p>
       </Screen>
+    );
+  }
+
+  function openProfile(back: VerifyOutcome) {
+    const current = scan.current;
+    if (!current?.token) return;
+    setState({ phase: "profile-loading" });
+    fetchMembershipProfile(current.token, current.via).then((outcome) =>
+      setState({ phase: "profile", outcome, back }),
+    );
+  }
+
+  if (state.phase === "profile-loading") {
+    return (
+      <Screen tone="neutral">
+        <p role="status" className="text-2xl font-semibold text-white/90">
+          Loading membership profile…
+        </p>
+      </Screen>
+    );
+  }
+
+  if (state.phase === "profile") {
+    return (
+      <ProfileScreen
+        outcome={state.outcome}
+        onBack={() => setState({ phase: "done", outcome: state.back })}
+      />
     );
   }
 
@@ -129,6 +179,24 @@ export function VerifyView() {
             <dd className="mt-1 text-2xl font-bold">{formatDate(v.member.expires_at)}</dd>
           </div>
         </dl>
+
+        <div className="mt-10 flex w-full max-w-sm flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => openProfile(outcome)}
+            className="flex items-center justify-center gap-2 rounded-full bg-white px-6 py-4 text-lg font-bold text-emerald-900"
+          >
+            <UserRound aria-hidden className="size-5" />
+            View membership profile
+          </button>
+          <Link
+            href="/account/business/"
+            className="flex items-center justify-center gap-2 rounded-full border-2 border-white/80 px-6 py-4 text-lg font-bold text-white"
+          >
+            <Building2 aria-hidden className="size-5" />
+            Create business profile
+          </Link>
+        </div>
       </Screen>
     );
   }
@@ -159,6 +227,106 @@ export function VerifyView() {
       <look.Icon aria-hidden className="size-24" strokeWidth={1.5} />
       <h1 className="mt-6 text-5xl font-extrabold leading-tight">{v.headline}</h1>
       <p className="mt-6 max-w-xs text-xl">Do not apply the member privilege.</p>
+    </Screen>
+  );
+}
+
+/** The membership profile (signed-in users only) or the reason it is not shown. */
+function ProfileScreen({ outcome, onBack }: { outcome: ProfileOutcome; onBack: () => void }) {
+  const back = (
+    <button
+      type="button"
+      onClick={onBack}
+      className="mt-8 inline-flex items-center gap-2 text-lg font-semibold underline underline-offset-4"
+    >
+      <ArrowLeft aria-hidden className="size-5" />
+      Back to result
+    </button>
+  );
+
+  if (outcome.kind === "signin") {
+    return (
+      <Screen tone="neutral">
+        <UserRound aria-hidden className="size-20 text-gold" strokeWidth={1.25} />
+        <h1 className="mt-6 text-3xl font-semibold">Sign in to view the profile</h1>
+        <p className="mt-3 max-w-xs text-lg text-white/70">
+          Membership details are only shown to signed-in partners. After signing in, scan the card
+          again.
+        </p>
+        <Link
+          href="/login/"
+          className="mt-8 rounded-full bg-white px-8 py-4 text-lg font-bold text-black"
+        >
+          Sign in
+        </Link>
+        {back}
+      </Screen>
+    );
+  }
+
+  if (outcome.kind === "throttled" || outcome.kind === "unavailable") {
+    return (
+      <Screen tone="warn">
+        {outcome.kind === "throttled" ? (
+          <Clock aria-hidden className="size-20" strokeWidth={1.5} />
+        ) : (
+          <WifiOff aria-hidden className="size-20" strokeWidth={1.5} />
+        )}
+        <h1 className="mt-6 text-3xl font-extrabold">
+          {outcome.kind === "throttled" ? "TOO MANY ATTEMPTS" : "COULD NOT LOAD"}
+        </h1>
+        <p className="mt-4 max-w-xs text-xl">Please wait a moment and try again.</p>
+        {back}
+      </Screen>
+    );
+  }
+
+  const { profile, verdict } = outcome;
+
+  if (!verdict.valid || !profile) {
+    return (
+      <Screen tone="bad">
+        <CircleSlash aria-hidden className="size-24" strokeWidth={1.5} />
+        <h1 className="mt-6 text-4xl font-extrabold leading-tight">{verdict.headline}</h1>
+        <p className="mt-6 max-w-xs text-xl">Do not apply the member privilege.</p>
+        {back}
+      </Screen>
+    );
+  }
+
+  const rows: [string, string | null][] = [
+    ["Membership no.", profile.membership_number],
+    ["Plan", profile.plan],
+    ["Organization", profile.organization],
+    ["Member since", formatDate(profile.member_since)],
+    ["Valid until", formatDate(profile.expires_at)],
+  ];
+
+  return (
+    <Screen tone="good">
+      <h1 className="text-3xl font-extrabold tracking-wide">MEMBERSHIP PROFILE</h1>
+      {profile.photo_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={profile.photo_url}
+          alt={`Photo of ${profile.name ?? "the member"}`}
+          width={160}
+          height={160}
+          className="mt-6 size-40 rounded-full border-4 border-white/80 object-cover"
+        />
+      )}
+      <p className="mt-6 text-4xl font-bold leading-tight">{profile.name}</p>
+      <dl className="mt-8 w-full max-w-sm space-y-4 text-left">
+        {rows
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-4 border-b border-white/25 pb-2">
+              <dt className="text-sm font-semibold uppercase tracking-[0.2em] opacity-80">{label}</dt>
+              <dd className="text-right text-xl font-bold">{value}</dd>
+            </div>
+          ))}
+      </dl>
+      {back}
     </Screen>
   );
 }

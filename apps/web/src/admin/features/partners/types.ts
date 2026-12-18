@@ -20,6 +20,9 @@ export type PartnerRow = {
   website_url: string | null;
   status: PartnerStatusValue;
   is_featured: boolean;
+  source?: "admin" | "self";
+  submitted_at?: string | null;
+  owners?: { name: string | null; email: string }[];
   published_at: string | null;
   created_at: string;
   updated_at: string;

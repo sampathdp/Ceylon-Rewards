@@ -28,6 +28,9 @@ final class PartnerController
         if (($featured = $request->featured()) !== null) {
             $query->where('is_featured', $featured);
         }
+        if (($source = $request->source()) !== null) {
+            $query->where('source', $source);
+        }
         if (($category = $request->category()) !== null) {
             $query->whereHas('categories', static fn ($q) => $q->where('partner_categories.slug', $category));
         }
@@ -49,7 +52,7 @@ final class PartnerController
     {
         Gate::authorize('view', $partner);
 
-        return new PartnerAdminResource($partner->load('categories')->loadCount(['locations', 'offers']));
+        return new PartnerAdminResource($partner->load(['categories', 'owners'])->loadCount(['locations', 'offers']));
     }
 
     public function store(StorePartnerRequest $request, CreatePartner $create): JsonResponse

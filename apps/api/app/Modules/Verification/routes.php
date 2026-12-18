@@ -14,3 +14,8 @@ Route::middleware(RouteGroups::VERIFY)->group(function (): void {
     Route::post('verify', [VerifyController::class, 'store'])->name('verify.store');
     Route::get('verify/photo/{media}', [VerifyController::class, 'photo'])->middleware('signed')->name('verify.photo');
 });
+
+// The fuller membership profile behind a scan: signed-in users only (a partner checking a member).
+Route::middleware([...RouteGroups::CUSTOMER, 'throttle:card-verify'])->group(function (): void {
+    Route::post('verify/profile', [VerifyController::class, 'profile'])->name('verify.profile');
+});

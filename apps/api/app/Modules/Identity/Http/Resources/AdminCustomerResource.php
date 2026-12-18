@@ -8,6 +8,7 @@ use App\Modules\Cards\Enums\CardKind;
 use App\Modules\Cards\Enums\CardStatus;
 use App\Modules\Identity\Models\CustomerProfile;
 use App\Modules\Identity\Models\User;
+use App\Modules\Media\Models\MediaFile;
 use App\Modules\Membership\Models\Membership;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -52,21 +53,29 @@ class AdminCustomerResource extends JsonResource
         ];
     }
 
+    /** A short-lived signed link to one of the customer's private photos; null when there is none. */
+    private static function photoUrl(?MediaFile $photo): ?string
+    {
+        return $photo === null ? null : URL::temporarySignedRoute(
+            'verify.photo',
+            now()->addMinutes(self::PHOTO_LINK_MINUTES),
+            ['media' => $photo->public_id],
+        );
+    }
+
     /** @return array<string, mixed> */
     private function detail(CustomerProfile $profile): array
     {
-        $photo = $profile->photo;
-
         return [
             'email_verified_at' => $this->email_verified_at?->toIso8601ZuluString(),
+            'nationality' => $profile->nationality,
+            'national_id' => $profile->national_id,
+            'passport_number' => $profile->passport_number,
             'date_of_birth' => $profile->date_of_birth?->format('Y-m-d'),
             'address_line' => $profile->address_line,
             'district' => $profile->district === null ? null : ['slug' => $profile->district->slug, 'name' => $profile->district->name],
-            'photo_url' => $photo === null ? null : URL::temporarySignedRoute(
-                'verify.photo',
-                now()->addMinutes(self::PHOTO_LINK_MINUTES),
-                ['media' => $photo->public_id],
-            ),
+            'photo_url' => self::photoUrl($profile->photo),
+            'verification_photo_url' => self::photoUrl($profile->verificationPhoto),
             'consent_version' => $profile->consent_version,
             'consented_at' => $profile->consented_at?->toIso8601ZuluString(),
             'memberships' => $profile->memberships->map(static fn (Membership $m): array => [

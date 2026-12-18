@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { send } from "@/lib/auth/customer-client";
 
 /** The one thing the verification API returns (docs/api/ENDPOINTS.md). Headlines come from the server. */
 export type Verdict = {
@@ -46,6 +47,42 @@ export async function verifyCard(token: string, via: "qr" | "nfc"): Promise<Veri
     if (error instanceof ApiError && error.status === 429) {
       return { kind: "throttled", retryAfter: null };
     }
+    return { kind: "unavailable" };
+  }
+}
+
+/** The fuller membership profile a signed-in user gets for an ACTIVE card (POST /verify/profile). */
+export type MembershipProfile = {
+  name: string | null;
+  membership_number: string;
+  status: "ACTIVE";
+  plan: string | null;
+  organization: string | null;
+  member_since: string;
+  expires_at: string;
+  photo_url: string | null;
+};
+
+export type ProfileOutcome =
+  | { kind: "profile"; verdict: Omit<Verdict, "member">; profile: MembershipProfile | null }
+  | { kind: "signin" }
+  | { kind: "throttled" }
+  | { kind: "unavailable" };
+
+/**
+ * Asks for the membership profile behind a scan. Needs the signed-in session (cookie + XSRF), so a
+ * 401 is reported as "signin", not as a verdict. Same rule as `verifyCard`: an outage is never a verdict.
+ */
+export async function fetchMembershipProfile(token: string, via: "qr" | "nfc"): Promise<ProfileOutcome> {
+  try {
+    const body = await send<{
+      data: Omit<Verdict, "member"> & { profile: MembershipProfile | null };
+    }>("POST", "/verify/profile", { token, via });
+    const { profile, ...verdict } = body.data;
+    return { kind: "profile", verdict, profile };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return { kind: "signin" };
+    if (error instanceof ApiError && error.status === 429) return { kind: "throttled" };
     return { kind: "unavailable" };
   }
 }

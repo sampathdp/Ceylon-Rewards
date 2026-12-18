@@ -137,6 +137,7 @@ class AdminCreateCustomerTest extends TestCase
             ->assertJsonPath('data.date_of_birth', '1990-04-12')
             ->assertJsonPath('data.address_line', '12 Galle Road')
             ->assertJsonPath('data.photo_url', null)
+            ->assertJsonPath('data.verification_photo_url', null)
             ->assertJsonPath('data.memberships', [])
             ->assertJsonMissingPath('data.password');
 

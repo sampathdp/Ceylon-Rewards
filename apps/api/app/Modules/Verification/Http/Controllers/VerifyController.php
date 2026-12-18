@@ -11,8 +11,10 @@ use App\Modules\Verification\Enums\VerificationChannel;
 use App\Modules\Verification\Enums\VerificationDisplay;
 use App\Modules\Verification\Enums\VerificationResult;
 use App\Modules\Verification\Http\Requests\VerifyCardRequest;
+use App\Modules\Verification\Http\Resources\MembershipProfileResource;
 use App\Modules\Verification\Http\Resources\VerificationResource;
 use App\Modules\Verification\Models\VerificationLog;
+use App\Modules\Verification\Support\VerificationOutcome;
 use App\Modules\Verification\Support\VerificationThrottle;
 use App\Shared\Http\Problems\ProblemException;
 use App\Shared\Security\IpHasher;
@@ -29,6 +31,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class VerifyController
 {
     public function store(VerifyCardRequest $request, VerifyCardCredential $verify, VerificationThrottle $throttle): VerificationResource
+    {
+        return new VerificationResource($this->check($request, $verify, $throttle));
+    }
+
+    /**
+     * The fuller membership profile behind a scan, for a signed-in user (a partner). Same checks, limits
+     * and verdicts as `store`; the extra detail is only ever returned for an ACTIVE verdict.
+     */
+    public function profile(VerifyCardRequest $request, VerifyCardCredential $verify, VerificationThrottle $throttle): MembershipProfileResource
+    {
+        return new MembershipProfileResource($this->check($request, $verify, $throttle));
+    }
+
+    private function check(VerifyCardRequest $request, VerifyCardCredential $verify, VerificationThrottle $throttle): VerificationOutcome
     {
         $ip = $request->ip();
         $ipHash = IpHasher::ip($ip);
@@ -51,12 +67,12 @@ final class VerifyController
             $throttle->recordInvalid($ipHash);
         }
 
-        return new VerificationResource($outcome);
+        return $outcome;
     }
 
     /**
      * The photo for an ACTIVE verdict, behind a short-lived signed link. Not a general
-     * photo endpoint: the file must be the CURRENT profile photo of a customer, so a
+     * photo endpoint: the file must be a CURRENT profile or verification photo of a customer, so a
      * replaced or removed photo stops being reachable at once.
      */
     public function photo(Request $request, string $media): StreamedResponse
@@ -66,8 +82,10 @@ final class VerifyController
         $media = MediaFile::query()->where('public_id', $media)->first();
         abort_if($media === null, 404);
 
-        $isCurrentProfilePhoto = CustomerProfile::query()->where('photo_media_file_id', $media->id)->exists();
-        abort_unless($isCurrentProfilePhoto && Storage::disk($media->disk)->exists($media->path), 404);
+        // Card scans link the verification photo; the admin customer screen links both.
+        $isCurrentPhoto = CustomerProfile::query()->where('verification_photo_media_file_id', $media->id)
+            ->orWhere('photo_media_file_id', $media->id)->exists();
+        abort_unless($isCurrentPhoto && Storage::disk($media->disk)->exists($media->path), 404);
 
         return Storage::disk($media->disk)->response($media->path, null, [
             'Content-Type' => 'image/jpeg',

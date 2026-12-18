@@ -41,7 +41,7 @@ class UploadPhotoRequest extends ApiFormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return self::photoMessages();
+        return ['photo.required' => 'Choose a photo to upload.'] + self::photoMessages();
     }
 
     /** @return array<string, string> */

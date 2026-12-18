@@ -286,7 +286,7 @@ export function ProfileView({ home }: { home?: string } = {}) {
             <Section
               id="photo"
               title="Photo"
-              note="Shown on your digital card so partners can recognise you."
+              note="Your profile picture, shown in your account. Optional."
             >
               <PhotoManager hasPhoto={profile.has_photo} />
             </Section>
@@ -417,6 +417,17 @@ export function ProfileView({ home }: { home?: string } = {}) {
                   </span>
                 </Detail>
                 <Detail label="Mobile">{profile.phone ?? missing}</Detail>
+                <Detail label="Nationality">
+                  {profile.nationality === "foreign"
+                    ? "Foreign national"
+                    : profile.nationality === "sri_lankan"
+                      ? "Sri Lankan"
+                      : missing}
+                </Detail>
+                <Detail label={profile.nationality === "foreign" ? "Passport number" : "NIC number"}>
+                  {(profile.nationality === "foreign" ? profile.passport_number : profile.national_id) ??
+                    missing}
+                </Detail>
                 <Detail label="Date of birth">
                   {profile.date_of_birth ? formatDate(profile.date_of_birth) : missing}
                 </Detail>

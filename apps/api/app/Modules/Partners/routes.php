@@ -2,6 +2,7 @@
 
 use App\Modules\Partners\Http\Controllers\Admin\PartnerController as AdminPartnerController;
 use App\Modules\Partners\Http\Controllers\Admin\PartnerStatusController;
+use App\Modules\Partners\Http\Controllers\Me\BusinessProfileController;
 use App\Modules\Partners\Http\Controllers\Public\CategoryController;
 use App\Modules\Partners\Http\Controllers\Public\PartnerController as PublicPartnerController;
 use App\Shared\Http\RouteGroups;
@@ -23,4 +24,11 @@ Route::prefix('admin/partners')->middleware(RouteGroups::ADMIN)->group(function 
     Route::patch('{partner}', [AdminPartnerController::class, 'update'])->middleware('can:partners.update')->name('admin.partners.update');
     Route::put('{partner}/status', [PartnerStatusController::class, 'update'])->middleware('can:partners.update')->name('admin.partners.status');
     Route::delete('{partner}', [AdminPartnerController::class, 'destroy'])->middleware(['can:partners.delete', 'throttle:sensitive'])->name('admin.partners.destroy');
+});
+
+// --- Self-service: the signed-in user's own business profile (no id in the URL) --
+Route::prefix('me/business')->middleware(RouteGroups::CUSTOMER)->group(function (): void {
+    Route::get('/', [BusinessProfileController::class, 'show'])->name('customer.business.show');
+    Route::post('/', [BusinessProfileController::class, 'store'])->middleware('throttle:sensitive')->name('customer.business.store');
+    Route::patch('/', [BusinessProfileController::class, 'update'])->middleware('throttle:sensitive')->name('customer.business.update');
 });

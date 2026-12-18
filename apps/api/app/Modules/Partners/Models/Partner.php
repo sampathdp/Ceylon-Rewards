@@ -6,6 +6,7 @@ namespace App\Modules\Partners\Models;
 
 use App\Modules\Agreements\Models\PartnerAgreement;
 use App\Modules\Discounts\Models\PartnerDiscount;
+use App\Modules\Identity\Models\User;
 use App\Modules\Media\Models\MediaFile;
 use App\Modules\Offers\Models\PartnerOffer;
 use App\Modules\Partners\Enums\PartnerStatus;
@@ -38,7 +39,7 @@ class Partner extends Model
     protected $table = 'partners';
 
     /** @var list<string> */
-    protected $fillable = ['slug', 'business_name', 'legal_name', 'description', 'website_url', 'is_featured', 'logo_media_file_id', 'cover_media_file_id', 'published_at'];
+    protected $fillable = ['slug', 'business_name', 'legal_name', 'description', 'website_url', 'is_featured', 'logo_media_file_id', 'cover_media_file_id', 'published_at', 'source', 'submitted_at'];
 
     protected function casts(): array
     {
@@ -46,6 +47,7 @@ class Partner extends Model
             'status' => PartnerStatus::class,
             'is_featured' => 'boolean',
             'published_at' => 'datetime',
+            'submitted_at' => 'datetime',
         ];
     }
 
@@ -53,6 +55,12 @@ class Partner extends Model
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(PartnerCategory::class, 'partner_category_assignments', 'partner_id', 'partner_category_id')->withPivot('is_primary');
+    }
+
+    /** @return BelongsToMany<User, $this, Pivot, 'pivot'> */
+    public function owners(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'partner_owners', 'partner_id', 'user_id')->withTimestamps();
     }
 
     /** @return HasMany<PartnerLocation, $this> */

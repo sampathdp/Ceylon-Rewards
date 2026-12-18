@@ -9,6 +9,7 @@ const links = [
   { href: "/account/membership", label: "Membership" },
   { href: "/account/card", label: "My card" },
   { href: "/account/organizations", label: "Organizations" },
+  { href: "/account/business", label: "Business" },
 ];
 
 export function AccountNav() {

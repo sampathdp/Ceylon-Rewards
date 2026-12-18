@@ -11,53 +11,65 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Sets or removes the signed-in customer's own profile photo. The target is always
- * the customer's own profile (there is no id to supply); the photo is private and
- * served only back to its owner.
+ * Sets or removes a customer's two private photos:
+ *  - the profile photo, optional and chosen by the member (shown in their own account);
+ *  - the verification photo, the live selfie from registration or the face photo staff add,
+ *    shown when the card is scanned. It is never used as the profile photo.
+ * The target is always the given customer's own profile (there is no id to supply).
  */
 final class ManageProfilePhoto
 {
     public const SIZE = 800;
 
+    private const PROFILE = 'photo_media_file_id';
+
+    private const VERIFICATION = 'verification_photo_media_file_id';
+
     public function __construct(private readonly ImageStore $images) {}
 
     public function replace(User $customer, UploadedFile $upload): MediaFile
     {
-        $new = $this->images->storeSquare($upload, 'profile-photos', self::SIZE, $customer);
+        return $this->store($customer, $upload, self::PROFILE, 'profile-photos');
+    }
+
+    public function remove(User $customer): void
+    {
+        $this->swap($customer, self::PROFILE, null);
+    }
+
+    public function replaceVerification(User $customer, UploadedFile $upload): MediaFile
+    {
+        return $this->store($customer, $upload, self::VERIFICATION, 'verification-photos');
+    }
+
+    private function store(User $customer, UploadedFile $upload, string $column, string $directory): MediaFile
+    {
+        $new = $this->images->storeSquare($upload, $directory, self::SIZE, $customer);
 
         try {
-            $old = DB::transaction(function () use ($customer, $new): ?MediaFile {
-                $profile = $customer->customerProfile()->with('photo')->lockForUpdate()->firstOrFail();
-                $old = $profile->photo;
-                $profile->photo_media_file_id = $new->id;
-                $profile->save();
-
-                return $old;
-            });
+            $this->swap($customer, $column, $new);
         } catch (\Throwable $e) {
             $this->images->delete($new); // the profile still points at the old photo
 
             throw $e;
         }
 
-        if ($old !== null) {
-            $this->images->delete($old);
-        }
-
         return $new;
     }
 
-    public function remove(User $customer): void
+    /** Points `$column` at `$new` (or nothing) and deletes the file it pointed at before. */
+    private function swap(User $customer, string $column, ?MediaFile $new): void
     {
-        $old = DB::transaction(function () use ($customer): ?MediaFile {
-            $profile = $customer->customerProfile()->with('photo')->lockForUpdate()->firstOrFail();
-            $old = $profile->photo;
-            $profile->photo_media_file_id = null;
+        $oldId = DB::transaction(function () use ($customer, $column, $new): ?int {
+            $profile = $customer->customerProfile()->lockForUpdate()->firstOrFail();
+            $oldId = $profile->getAttribute($column);
+            $profile->setAttribute($column, $new?->id);
             $profile->save();
 
-            return $old;
+            return $oldId === null ? null : (int) $oldId;
         });
 
+        $old = $oldId === null ? null : MediaFile::query()->find($oldId);
         if ($old !== null) {
             $this->images->delete($old);
         }

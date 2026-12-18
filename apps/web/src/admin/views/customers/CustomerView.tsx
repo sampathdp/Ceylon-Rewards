@@ -91,7 +91,14 @@ function CustomerDetail({ id, customer }: { id: string; customer: Customer }) {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="space-y-6">
           <div className="flex items-center gap-5">
-            <CustomerPhoto url={customer.photo_url} name={name} />
+            <div className="flex shrink-0 gap-4">
+              <CustomerPhoto
+                url={customer.verification_photo_url}
+                label="Verification"
+                name={name}
+              />
+              <CustomerPhoto url={customer.photo_url} label="Profile" name={name} />
+            </div>
             <div className="min-w-0 flex-1">
               <StatStrip
                 items={[
@@ -141,6 +148,22 @@ function CustomerDetail({ id, customer }: { id: string; customer: Customer }) {
                   items: [
                     ["First name", customer.first_name ?? "—"],
                     ["Last name", customer.last_name ?? "—"],
+                    [
+                      "Nationality",
+                      customer.nationality === "foreign"
+                        ? "Foreign national"
+                        : customer.nationality === "sri_lankan"
+                          ? "Sri Lankan"
+                          : "—",
+                    ],
+                    [
+                      customer.nationality === "foreign" ? "Passport number" : "NIC number",
+                      <span key="id" className="num">
+                        {(customer.nationality === "foreign"
+                          ? customer.passport_number
+                          : customer.national_id) ?? "—"}
+                      </span>,
+                    ],
                     [
                       "Date of birth",
                       <span key="d" className="num">
@@ -224,27 +247,32 @@ function formatDate(ymd: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? ymd : dateOnly.format(date);
 }
 
-function CustomerPhoto({ url, name }: { url?: string | null; name: string }) {
-  if (!url) {
-    return (
-      <div
-        className="grid size-20 shrink-0 place-items-center rounded-full border border-[var(--line)] text-[var(--tx-3)]"
-        aria-label="No photo"
-      >
-        <UserRound className="size-8" aria-hidden />
-      </div>
-    );
-  }
+/** One of the customer's photos: the verification selfie (shown on card scans) or their own profile picture. */
+function CustomerPhoto({ url, label, name }: { url?: string | null; label: string; name: string }) {
   return (
-    // Plain <img>: a short-lived signed address from the API, loaded once, never cached.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={url}
-      alt={`Photo of ${name}`}
-      width={80}
-      height={80}
-      className="size-20 shrink-0 rounded-full border border-[var(--line)] object-cover"
-    />
+    <figure className="flex flex-col items-center gap-1.5">
+      {url ? (
+        // Plain <img>: a short-lived signed address from the API, loaded once, never cached.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt={`${label} photo of ${name}`}
+          width={80}
+          height={80}
+          className="size-20 rounded-full border border-[var(--line)] object-cover"
+        />
+      ) : (
+        <div
+          className="grid size-20 place-items-center rounded-full border border-dashed border-[var(--line)] text-[var(--tx-3)]"
+          aria-label={`No ${label.toLowerCase()} photo`}
+        >
+          <UserRound className="size-8" aria-hidden />
+        </div>
+      )}
+      <figcaption className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--tx-2)]">
+        {label}
+      </figcaption>
+    </figure>
   );
 }
 

@@ -45,6 +45,7 @@ final class CustomerController
             'customerProfile.organization',
             'customerProfile.district:id,name,slug',
             'customerProfile.photo',
+            'customerProfile.verificationPhoto',
             'customerProfile.memberships' => static fn ($q) => $q->orderByDesc('id'),
             'customerProfile.memberships.plan:id,public_id,name',
             'customerProfile.memberships.cards:id,membership_id,card_number,kind,status',

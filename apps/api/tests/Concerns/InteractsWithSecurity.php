@@ -137,6 +137,8 @@ trait InteractsWithSecurity
         $payload = $overrides + [
             'first_name' => 'Nimal',
             'last_name' => 'Perera',
+            'nationality' => 'sri_lankan',
+            'national_id' => '199012345678',
             'email' => 'nimal@example.test',
             'phone' => '+94771234567',
             'password' => self::PASSWORD,

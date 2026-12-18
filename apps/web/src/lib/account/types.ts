@@ -11,6 +11,9 @@ export type MyProfile = {
   phone: string | null;
   first_name: string | null;
   last_name: string | null;
+  nationality?: "sri_lankan" | "foreign" | null;
+  national_id?: string | null;
+  passport_number?: string | null;
   /** YYYY-MM-DD */
   date_of_birth?: string | null;
   address_line?: string | null;

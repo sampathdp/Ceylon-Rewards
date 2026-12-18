@@ -103,6 +103,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | GET | `/api/v1/public/districts` | public | Districts that have an active outlet of an active partner. |
 | GET | `/api/v1/public/offers` | public | Offers running now (status active, inside date window, partner active). Filters `partner`, `category` (slugs), `featured`, `q`, `expiring_within_days`. |
 | POST | `/api/v1/verify` | public | Verify a card: body `{token, via?: qr\|nfc}`. Always 200 with one of six verdicts (the sixth, `unassigned`, is a manufactured card nobody holds yet); `member` details only for ACTIVE. Strictly rate limited, never cached, no session. |
+| POST | `/api/v1/verify/profile` | customer | Fuller membership profile behind a scan: body `{token, via?}`. Same verdicts and limits as `/verify`; `profile` (name, number, plan, organization, term, photo) only for ACTIVE. Signed-in users only. |
 | GET | `/api/v1/verify/photo/{media}` | public (signed, 2 min) | The member photo shown with an ACTIVE verdict; only the current profile photo is reachable. |
 | GET | `/api/v1/public/membership-plans` | public | Plans on sale (not paginated: a handful of rows). |
 | GET | `/api/v1/auth/csrf` | public | Start the customer session and set the XSRF cookie. |
@@ -120,6 +121,9 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | GET | `/api/v1/me` | customer | The signed-in customer's profile. |
 | PATCH | `/api/v1/me` | customer | Update own profile. |
 | PUT | `/api/v1/me/password` | customer | Change own password. |
+| GET | `/api/v1/me/business` | customer | The caller's own business profile (404 if none). Includes `status`: `draft` = waiting for approval. |
+| POST | `/api/v1/me/business` | customer | Submit a business: `business_name`, optional `legal_name`, `description`, `website_url`, `category_ids`, `contact_phone`, `contact_email`. Created as a hidden `draft` (`source=self`) for admin approval; one per user (409 `business_exists`). |
+| PATCH | `/api/v1/me/business` | customer | Edit own business (same fields). Slug, status and featured cannot be set; 403 `business_suspended` when suspended. |
 | GET | `/api/v1/me/photo` | customer | Stream own profile photo (private file; no public URL). |
 | POST | `/api/v1/me/photo` | customer | Upload own profile photo (multipart `photo`; JPEG/PNG/WebP, 2 MB, 256-4096 px; stored re-encoded as an 800 px square). |
 | DELETE | `/api/v1/me/photo` | customer | Remove own profile photo. |
@@ -157,7 +161,7 @@ website session cookie or by mobile-app bearer token (`Authorization: Bearer crt
 | GET | `/api/v1/admin/customers/{customer}` | `customers.view` | One customer. |
 | POST | `/api/v1/admin/customers/{customer}/suspension` | `customers.suspend` | Suspend a customer. |
 | DELETE | `/api/v1/admin/customers/{customer}/suspension` | `customers.suspend` | Reinstate a customer. |
-| GET | `/api/v1/admin/partners` | `partners.view` | List partners. Filters `status`, `category`, `featured`, `q` (full-text, min 3 chars), sort. |
+| GET | `/api/v1/admin/partners` | `partners.view` | List partners. Filters `status`, `category`, `featured`, `source` (`self` = owner-submitted, the approval queue), `q` (full-text, min 3 chars), sort. Activating a self-submitted draft notifies the owner in-app. |
 | POST | `/api/v1/admin/partners` | `partners.create` | Create a partner (always as draft). |
 | GET | `/api/v1/admin/partners/{partner}` | `partners.view` | One partner. |
 | PATCH | `/api/v1/admin/partners/{partner}` | `partners.update` | Partial update (profile, categories). |

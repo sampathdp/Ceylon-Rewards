@@ -26,7 +26,7 @@ async function ensureCsrf(): Promise<void> {
   await apiFetch("/auth/csrf", { credentials: "include" });
 }
 
-async function send<T>(
+export async function send<T>(
   method: "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
@@ -62,6 +62,11 @@ export type RegistrationInput = {
   invite?: string;
   first_name: string;
   last_name: string;
+  nationality: "sri_lankan" | "foreign";
+  /** Sri Lankan NIC (nationality sri_lankan). */
+  national_id?: string;
+  /** Passport number (nationality foreign). */
+  passport_number?: string;
   email: string;
   phone: string;
   password: string;

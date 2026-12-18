@@ -204,7 +204,7 @@ class PhoneOtpLoginTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('phone_verification_token');
     }
 
-    public function test_registration_stores_the_live_selfie_as_the_profile_photo(): void
+    public function test_registration_stores_the_live_selfie_as_the_verification_photo_not_the_profile_photo(): void
     {
         Storage::fake('private_media');
         config(['security.registration.require_photo' => true]);
@@ -216,7 +216,8 @@ class PhoneOtpLoginTest extends TestCase
         )->assertStatus(202);
 
         $user = User::query()->where('email', 'nimal@example.test')->firstOrFail();
-        $this->assertNotNull($user->customerProfile->photo_media_file_id);
+        $this->assertNotNull($user->customerProfile->verification_photo_media_file_id);
+        $this->assertNull($user->customerProfile->photo_media_file_id, 'the selfie is never the profile picture');
     }
 
     public function test_registration_needs_a_selfie_when_required(): void

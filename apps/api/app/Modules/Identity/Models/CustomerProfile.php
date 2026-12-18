@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property bool $marketing_opt_in
  * @property Carbon|null $consented_at
  * @property int|null $organization_id
+ * @property int|null $photo_media_file_id
+ * @property int|null $verification_photo_media_file_id
  */
 #[UseFactory(CustomerProfileFactory::class)]
 class CustomerProfile extends Model
@@ -40,7 +42,7 @@ class CustomerProfile extends Model
     ];
 
     /** @var list<string> */
-    protected $fillable = ['first_name', 'last_name', 'date_of_birth', 'address_line', 'district_id', 'photo_media_file_id', 'marketing_opt_in', 'consent_version', 'consented_at'];
+    protected $fillable = ['first_name', 'last_name', 'nationality', 'national_id', 'passport_number', 'date_of_birth', 'address_line', 'district_id', 'photo_media_file_id', 'verification_photo_media_file_id', 'marketing_opt_in', 'consent_version', 'consented_at'];
 
     protected function casts(): array
     {
@@ -67,6 +69,17 @@ class CustomerProfile extends Model
     public function photo(): BelongsTo
     {
         return $this->belongsTo(MediaFile::class, 'photo_media_file_id');
+    }
+
+    /**
+     * The live selfie from registration (or the face photo staff add): proof of who holds the card,
+     * shown when it is scanned. Separate from `photo`, the optional picture the member chooses.
+     *
+     * @return BelongsTo<MediaFile, $this>
+     */
+    public function verificationPhoto(): BelongsTo
+    {
+        return $this->belongsTo(MediaFile::class, 'verification_photo_media_file_id');
     }
 
     /** @return HasMany<Membership, $this> */

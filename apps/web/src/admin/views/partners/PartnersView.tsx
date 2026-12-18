@@ -23,6 +23,7 @@ export function PartnersView() {
   const filters = {
     status: params.get("status") ?? undefined,
     q: params.get("q") ?? undefined,
+    source: params.get("source") ?? undefined,
   };
   const result = useAdminQuery<Page<PartnerRow>>(
     `/admin/partners${query({ ...filters, page: params.get("page") ?? undefined })}`,
@@ -46,8 +47,18 @@ export function PartnersView() {
         basePath="/partners"
         statuses={PARTNER_STATUSES}
         current={filters}
+        keep={{ source: filters.source }}
         searchPlaceholder="Search by name (3+ letters)"
       />
+      <p className="mb-3 text-[13px]">
+        <Link
+          href={filters.source === "self" ? "/partners" : "/partners?source=self&status=draft"}
+          prefetch={false}
+          className="font-semibold text-[var(--ac-bright)]"
+        >
+          {filters.source === "self" ? "Show all partners" : "Pending self-registered businesses"}
+        </Link>
+      </p>
       <QueryBoundary query={result}>
         {(page) => (
           <DataTable
@@ -61,7 +72,10 @@ export function PartnersView() {
                 cell: (p) => (
                   <Link href={`/partners/${p.id}`} prefetch={false} className={rowLink}>
                     {p.business_name}
-                    <span className={subLine}>/{p.slug}</span>
+                    <span className={subLine}>
+                      /{p.slug}
+                      {p.source === "self" ? " · self-registered" : ""}
+                    </span>
                   </Link>
                 ),
               },

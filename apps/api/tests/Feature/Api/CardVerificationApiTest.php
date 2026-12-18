@@ -69,6 +69,44 @@ class CardVerificationApiTest extends TestCase
         }
     }
 
+    // --- membership profile (signed-in only) -------------------------------------------------------
+
+    public function test_membership_profile_needs_a_signed_in_user(): void
+    {
+        [, , $token] = $this->card();
+
+        $this->postJson('/api/v1/verify/profile', ['token' => $token])->assertUnauthorized();
+    }
+
+    public function test_signed_in_user_gets_the_allowlisted_profile_for_an_active_card(): void
+    {
+        [$m, , $token] = $this->card();
+
+        $response = $this->actingAs(User::factory()->customer()->create(), 'customer')
+            ->postJson('/api/v1/verify/profile', ['token' => $token])->assertOk()
+            ->assertJsonPath('data.result', 'active')
+            ->assertJsonPath('data.profile.name', 'Nimal Perera')
+            ->assertJsonPath('data.profile.membership_number', $m->membership_number)
+            ->assertJsonPath('data.profile.expires_at', $m->expires_at->toIso8601ZuluString());
+
+        $this->assertSame(['name', 'membership_number', 'status', 'plan', 'organization', 'member_since', 'expires_at', 'photo_url'], array_keys($response->json('data.profile')));
+        $body = (string) $response->getContent();
+        foreach (['nimal.secret', '+94771112223', 'Private Lane', '1988', $token] as $private) {
+            $this->assertStringNotContainsString($private, $body, "must not expose {$private}");
+        }
+        $this->assertDatabaseHas('verification_logs', ['result' => 'valid']);
+    }
+
+    public function test_membership_profile_reveals_nothing_for_a_non_active_card(): void
+    {
+        [, , $token] = $this->card(['status' => MembershipStatus::Expired, 'starts_at' => now()->subYear(), 'expires_at' => now()->subDay()]);
+
+        $response = $this->actingAs(User::factory()->customer()->create(), 'customer')
+            ->postJson('/api/v1/verify/profile', ['token' => $token])->assertOk()
+            ->assertJsonPath('data.result', 'expired')->assertJsonPath('data.profile', null);
+        $this->assertStringNotContainsString('Nimal', (string) $response->getContent());
+    }
+
     // --- the five verdicts -----------------------------------------------------------------------
 
     public function test_a_valid_active_card_shows_exactly_the_member_details_a_partner_needs(): void
@@ -392,9 +430,9 @@ class CardVerificationApiTest extends TestCase
 
     private function withPhoto(): MediaFile
     {
-        Storage::disk('private_media')->put('profile-photos/p.jpg', 'JPEGBYTES');
-        $file = MediaFile::factory()->private()->create(['path' => 'profile-photos/p.jpg']);
-        $this->member->customerProfile->forceFill(['photo_media_file_id' => $file->id])->save();
+        Storage::disk('private_media')->put('verification-photos/p.jpg', 'JPEGBYTES');
+        $file = MediaFile::factory()->private()->create(['path' => 'verification-photos/p.jpg']);
+        $this->member->customerProfile->forceFill(['verification_photo_media_file_id' => $file->id])->save();
 
         return $file;
     }
@@ -439,8 +477,18 @@ class CardVerificationApiTest extends TestCase
 
         $this->get($sign($stranger))->assertNotFound(); // a signed link to a file that is nobody's profile photo
 
-        $this->member->customerProfile->forceFill(['photo_media_file_id' => null])->save();
+        $this->member->customerProfile->forceFill(['verification_photo_media_file_id' => null])->save();
         $this->get($sign($file))->assertNotFound(); // removed photo stops working at once
+    }
+
+    public function test_a_scan_never_shows_the_members_chosen_profile_picture(): void
+    {
+        Storage::disk('private_media')->put('profile-photos/p.jpg', 'JPEGBYTES');
+        $file = MediaFile::factory()->private()->create(['path' => 'profile-photos/p.jpg']);
+        $this->member->customerProfile->forceFill(['photo_media_file_id' => $file->id])->save();
+        [, , $token] = $this->card();
+
+        $this->scan($token)->assertOk()->assertJsonPath('data.member.photo_url', null);
     }
 
     public function test_non_active_verdicts_never_include_a_photo(): void

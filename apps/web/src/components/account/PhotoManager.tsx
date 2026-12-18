@@ -113,7 +113,8 @@ export function PhotoManager({ hasPhoto }: { hasPhoto: boolean }) {
           tabIndex={-1}
         />
         <p className="mt-3 text-xs text-muted">
-          JPEG, PNG or WebP, up to 2 MB, at least 256 × 256 pixels. Only you can see it.
+          Optional. JPEG, PNG or WebP, up to 2 MB, at least 256 × 256 pixels. Only you can see it.
+          Your verification selfie is kept separately.
         </p>
         {message && (
           <div className="mt-4">

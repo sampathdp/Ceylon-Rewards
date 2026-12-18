@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, MailWarning } from "lucide-react";
+import { ArrowRight, Camera, MailWarning } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { PageHero } from "@/components/sections/PageHero";
 import { Serif } from "@/components/ui/SectionHeading";
@@ -52,6 +52,19 @@ export function AccountOverview() {
                 Please confirm {customer.email}. We sent you a link when you signed up.
               </p>
               <ResendVerification />
+            </div>
+          )}
+
+          {!customer.has_photo && (
+            <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-3 text-sm text-foreground/85">
+                <Camera aria-hidden className="mt-0.5 size-5 shrink-0 text-gold" />
+                Add a profile photo so your account feels like yours. Optional, and only you can see
+                it.
+              </p>
+              <Button href="/account/profile#photo" size="sm" variant="outline">
+                Add a photo
+              </Button>
             </div>
           )}
 

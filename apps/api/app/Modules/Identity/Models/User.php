@@ -10,12 +10,14 @@ use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Notifications\ResetCustomerPassword;
 use App\Modules\Identity\Notifications\VerifyCustomerEmail;
+use App\Modules\Partners\Models\Partner;
 use App\Shared\Models\Concerns\HasPublicId;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -73,6 +75,12 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /** @return HasOne<AdminProfile, $this> */
+    /** @return BelongsToMany<Partner, $this> Businesses this user submitted and may manage (self-service). */
+    public function ownedPartners(): BelongsToMany
+    {
+        return $this->belongsToMany(Partner::class, 'partner_owners', 'user_id', 'partner_id')->withTimestamps();
+    }
+
     public function adminProfile(): HasOne
     {
         return $this->hasOne(AdminProfile::class, 'user_id');

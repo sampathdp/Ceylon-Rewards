@@ -47,11 +47,12 @@ export function PartnerView() {
         const reason = [{ name: "reason", label: "Reason (optional)" }];
         const actions: PanelAction[] = [];
 
+        const pending = row.source === "self" && row.status === "draft";
         if (canUpdate) {
           for (const next of PARTNER_TRANSITIONS[row.status]) {
             actions.push({
               key: next,
-              label: LABELS[next] ?? next,
+              label: pending && next === "active" ? "Approve and publish" : (LABELS[next] ?? next),
               danger: next === "suspended",
               fields: reason,
               run: partnerStatusAction.bind(null, id, next),
@@ -128,7 +129,14 @@ export function PartnerView() {
                   </Panel>
                 )}
               </div>
-              <Panel title="Status" sub="Publish, pause or suspend this partner.">
+              <Panel
+                title="Status"
+                sub={
+                  pending
+                    ? `Submitted by ${row.owners?.map((o) => `${o.name ?? "owner"} (${o.email})`).join(", ") ?? "the owner"}. Approving publishes it and notifies them.`
+                    : "Publish, pause or suspend this partner."
+                }
+              >
                 <ActionPanel actions={actions} empty="No status changes available." />
               </Panel>
             </div>

@@ -29,6 +29,12 @@ class PartnerAdminResource extends JsonResource
             'website_url' => $this->website_url,
             'status' => $this->status->value,
             'is_featured' => $this->is_featured,
+            'source' => $this->source,
+            'submitted_at' => $this->submitted_at?->toIso8601ZuluString(),
+            // Self-registered businesses: who submitted it, so staff can follow up. Admin-only resource.
+            'owners' => $this->whenLoaded('owners', fn () => $this->owners->map(static fn ($u): array => [
+                'name' => $u->customerProfile?->fullName(), 'email' => $u->email,
+            ])->all()),
             'published_at' => $this->published_at?->toIso8601ZuluString(),
             'created_at' => $this->created_at->toIso8601ZuluString(),
             'updated_at' => $this->updated_at->toIso8601ZuluString(),

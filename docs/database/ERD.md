@@ -225,10 +225,14 @@ erDiagram
         varchar_10_ user_type FK
         varchar_100_ first_name
         varchar_100_ last_name
+        varchar_20_ nationality
+        varchar_12_ national_id
+        varchar_9_ passport_number
         date date_of_birth
         varchar_255_ address_line
         bigint district_id FK
         bigint photo_media_file_id FK
+        bigint verification_photo_media_file_id FK
         tinyint_1_ marketing_opt_in
         varchar_20_ consent_version
         datetime consented_at
@@ -290,6 +294,7 @@ erDiagram
     organizations |o--o{ customer_profiles : "organization_id"
     media_files |o--o{ customer_profiles : "photo_media_file_id"
     users ||--o{ customer_profiles : "user_id+user_type"
+    media_files |o--o{ customer_profiles : "verification_photo_media_file_id"
     users |o--o{ media_files : "uploaded_by_user_id"
     users |o--o{ membership_application_events : "actor_user_id"
     customer_profiles ||--o{ membership_applications : "customer_id"
@@ -311,6 +316,7 @@ erDiagram
     users |o--o{ organization_websites : "published_by_user_id"
     users |o--o{ organizations : "created_by_user_id"
     users |o--o{ partner_agreement_events : "actor_user_id"
+    users ||--o{ partner_owners : "user_id"
     users |o--o{ user_roles : "assigned_by_user_id"
     admin_profiles ||--o{ user_roles : "user_id"
     users |o--o{ website_pages : "updated_by_user_id"
@@ -393,6 +399,9 @@ erDiagram
     partner_agreement_events {
         bigint id PK
     }
+    partner_owners {
+        bigint id PK
+    }
     user_roles {
         bigint id PK
     }
@@ -472,6 +481,7 @@ erDiagram
     }
     media_files ||--o{ application_documents : "media_file_id"
     media_files |o--o{ customer_profiles : "photo_media_file_id"
+    media_files |o--o{ customer_profiles : "verification_photo_media_file_id"
     users |o--o{ media_files : "uploaded_by_user_id"
     media_files |o--o{ membership_programmes : "logo_media_file_id"
     media_files ||--o{ offer_media : "media_file_id"
@@ -1195,6 +1205,8 @@ erDiagram
         text description
         varchar_255_ website_url
         varchar_20_ status
+        varchar_20_ source
+        datetime submitted_at
         tinyint_1_ is_featured
         bigint logo_media_file_id FK
         bigint cover_media_file_id FK
@@ -1245,6 +1257,13 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    partner_owners {
+        bigint id PK
+        bigint partner_id FK
+        bigint user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
     partner_social_links {
         bigint id PK
         bigint partner_id FK
@@ -1271,6 +1290,8 @@ erDiagram
     districts ||--o{ partner_locations : "district_id"
     partners ||--o{ partner_locations : "partner_id"
     partners ||--o{ partner_offers : "partner_id"
+    partners ||--o{ partner_owners : "partner_id"
+    users ||--o{ partner_owners : "user_id"
     partners ||--o{ partner_social_links : "partner_id"
     media_files |o--o{ partners : "cover_media_file_id"
     media_files |o--o{ partners : "logo_media_file_id"
@@ -1296,6 +1317,9 @@ erDiagram
         bigint id PK
     }
     partner_offers {
+        bigint id PK
+    }
+    users {
         bigint id PK
     }
     special_offer_partners {

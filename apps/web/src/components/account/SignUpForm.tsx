@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  IdCard,
   Lock,
   Mail,
   MailCheck,
@@ -27,6 +28,12 @@ import { DEFAULT_COUNTRY, toE164 } from "@/lib/phone";
 import { ApiError } from "@/lib/api/errors";
 import { register } from "@/lib/auth/customer-client";
 import { firstFieldError } from "@/lib/account/format";
+import {
+  isValidNic,
+  isValidPassport,
+  normalizeDocument,
+  type Nationality,
+} from "@/lib/identity-document";
 
 type Props = {
   onNameChange?: (name: string) => void;
@@ -56,7 +63,7 @@ const STEPS: readonly Step[] = [
     title: "Tell us who you are",
     hint: "Your name is embossed onto your digital card.",
     icon: User,
-    fields: ["first_name", "last_name", "email"],
+    fields: ["first_name", "last_name", "nationality", "national_id", "passport_number", "email"],
   },
   {
     id: "mobile",
@@ -70,7 +77,7 @@ const STEPS: readonly Step[] = [
     id: "face",
     label: "Face ID",
     title: "Take a live selfie",
-    hint: "Confirms the card belongs to you. Taken live, never uploaded from a file.",
+    hint: "Confirms the card belongs to you. Taken live, used only to verify your card, never as your profile picture.",
     icon: ScanFace,
     fields: ["photo"],
   },
@@ -120,6 +127,9 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [nationality, setNationality] = useState<Nationality>("sri_lankan");
+  const [nic, setNic] = useState("");
+  const [passport, setPassport] = useState("");
   const [email, setEmail] = useState(invitedEmail ?? "");
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -148,6 +158,13 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
     if (id === "details") {
       if (!firstName.trim()) out.first_name = ["Enter your first name."];
       if (!lastName.trim()) out.last_name = ["Enter your last name."];
+      if (nationality === "sri_lankan") {
+        if (!isValidNic(nic)) {
+          out.national_id = ["Enter a valid NIC: 9 digits and V/X (e.g. 901234567V) or 12 digits."];
+        }
+      } else if (!isValidPassport(passport)) {
+        out.passport_number = ["Enter a valid passport number: 6-9 letters and digits."];
+      }
       if (!EMAIL_OK.test(email.trim())) out.email = ["Enter a valid email address."];
     } else if (id === "mobile") {
       if (!e164) out.phone = [phoneProblem(country)];
@@ -213,6 +230,10 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
         {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
+          nationality,
+          ...(nationality === "sri_lankan"
+            ? { national_id: normalizeDocument(nic) }
+            : { passport_number: normalizeDocument(passport) }),
           email: email.trim(),
           phone: e164 as string,
           phone_verification_token: phoneProof?.token ?? "",
@@ -295,7 +316,13 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
           </Button>
         </div>
 
-        <p className="mt-6 text-xs text-neutral-500">
+        <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed text-neutral-400">
+          Once you sign in, you can add a profile photo from{" "}
+          <span className="text-gold-light">Account → Profile</span>. Your verification selfie is
+          kept separately and is never shown as your profile picture.
+        </p>
+
+        <p className="mt-4 text-xs text-neutral-500">
           Did not receive the dispatch? Check your spam folder or contact
           concierge@ceylonrewards.com
         </p>
@@ -427,6 +454,56 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
                       error={firstFieldError(errors, "last_name")}
                     />
                   </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="nationality"
+                      className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-300"
+                    >
+                      Nationality<span aria-hidden className="ml-1 text-gold">*</span>
+                    </label>
+                    <select
+                      id="nationality"
+                      name="nationality"
+                      value={nationality}
+                      onChange={(e) => {
+                        setNationality(e.target.value as Nationality);
+                        setErrors((prev) => ({ ...prev, national_id: [], passport_number: [] }));
+                      }}
+                      className="h-12 w-full rounded-xl border border-white/10 bg-black/50 px-4 text-sm text-white outline-none focus:border-gold/60"
+                    >
+                      <option value="sri_lankan">Sri Lankan</option>
+                      <option value="foreign">Foreign national</option>
+                    </select>
+                  </div>
+                  {nationality === "sri_lankan" ? (
+                    <AuthField
+                      key="nic"
+                      name="national_id"
+                      label="NIC Number"
+                      placeholder="901234567V or 199012345678"
+                      icon={<IdCard className="size-4.5" />}
+                      autoComplete="off"
+                      maxLength={14}
+                      required
+                      value={nic}
+                      onChange={(e) => setNic(e.target.value.toUpperCase())}
+                      error={firstFieldError(errors, "national_id")}
+                    />
+                  ) : (
+                    <AuthField
+                      key="passport"
+                      name="passport_number"
+                      label="Passport Number"
+                      placeholder="N1234567"
+                      icon={<IdCard className="size-4.5" />}
+                      autoComplete="off"
+                      maxLength={11}
+                      required
+                      value={passport}
+                      onChange={(e) => setPassport(e.target.value.toUpperCase())}
+                      error={firstFieldError(errors, "passport_number")}
+                    />
+                  )}
                   <AuthField
                     name="email"
                     label="Email Address"

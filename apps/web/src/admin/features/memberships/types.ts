@@ -53,11 +53,16 @@ export type CustomerRow = {
 export type CustomerDetail = CustomerRow & {
   updated_at?: string | null;
   email_verified_at?: string | null;
+  nationality?: "sri_lankan" | "foreign" | null;
+  national_id?: string | null;
+  passport_number?: string | null;
   date_of_birth?: string | null;
   address_line?: string | null;
   district?: { slug: string; name: string } | null;
   /** Short-lived signed link to the profile photo; null when there is none. */
   photo_url?: string | null;
+  /** Short-lived signed link to the verification selfie / face photo shown on card scans. */
+  verification_photo_url?: string | null;
   consent_version?: string | null;
   consented_at?: string | null;
   organization?: { id: string; name: string; is_platform: boolean } | null;

@@ -76,6 +76,9 @@ final class RegisterCustomer
             $profile = (new CustomerProfile)->forceFill(['user_id' => $user->id, 'user_type' => 'customer'])->fill([
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
+                'nationality' => $data['nationality'] ?? null,
+                'national_id' => $data['national_id'] ?? null,
+                'passport_number' => $data['passport_number'] ?? null,
                 'marketing_opt_in' => (bool) ($data['marketing_opt_in'] ?? false),
                 'consent_version' => config('security.consent_version'),
                 'consented_at' => now(),
@@ -92,9 +95,9 @@ final class RegisterCustomer
 
         if ($photo !== null) {
             try {
-                $this->photos->replace($user, $photo);
+                $this->photos->replaceVerification($user, $photo);
             } catch (Throwable $e) {
-                // The account exists; the member can add a photo from their profile.
+                // The account exists; staff can add the face photo from the admin panel.
                 Log::error('Registration selfie could not be stored', ['exception_type' => $e::class]);
             }
         }

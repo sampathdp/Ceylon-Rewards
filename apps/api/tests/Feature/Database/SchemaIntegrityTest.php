@@ -149,6 +149,8 @@ class SchemaIntegrityTest extends TestCase
             'partner_discount_locations->partner_locations',
             'partner_gallery_media->partners',
             'partner_location_hours->partner_locations',
+            'partner_owners->partners', // an owner link means nothing without the business
+            'partner_owners->users', // ...or without the account
             'partner_social_links->partners',
             'role_permissions->permissions',
             'role_permissions->roles',

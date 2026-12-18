@@ -35,7 +35,7 @@ class GenerateDatabaseDocs extends Command
         'Organization websites' => ['organization_websites', 'organization_branding', 'organization_pages', 'organization_navigation_items', 'organization_media'],
         'Applications' => ['membership_applications', 'membership_application_events', 'application_documents', 'application_vehicle_records'],
         'Cards' => ['membership_cards', 'membership_card_events', 'card_batches', 'card_assignments'],
-        'Partners' => ['partner_categories', 'partners', 'partner_category_assignments', 'partner_locations', 'partner_location_hours', 'partner_contacts', 'partner_social_links', 'partner_gallery_media'],
+        'Partners' => ['partner_categories', 'partners', 'partner_category_assignments', 'partner_locations', 'partner_location_hours', 'partner_contacts', 'partner_owners', 'partner_social_links', 'partner_gallery_media'],
         'Discounts' => ['partner_discounts', 'partner_discount_locations', 'discount_rules'],
         'Offers' => ['partner_offers', 'special_offers', 'special_offer_partners', 'offer_media'],
         'Agreements' => ['partner_agreements', 'partner_agreement_events'],

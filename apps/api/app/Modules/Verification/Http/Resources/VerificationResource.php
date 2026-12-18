@@ -40,8 +40,9 @@ class VerificationResource extends JsonResource
     private function member(VerificationOutcome $outcome): array
     {
         $membership = $outcome->card->membership;
-        $profile = CustomerProfile::query()->with('photo')->where('user_id', $membership->customer_id)->first();
-        $photo = $profile?->photo;
+        // The verification photo (live selfie or staff face photo), never the member's chosen profile picture.
+        $profile = CustomerProfile::query()->with('verificationPhoto')->where('user_id', $membership->customer_id)->first();
+        $photo = $profile?->verificationPhoto;
 
         return [
             'name' => $profile?->fullName(),
