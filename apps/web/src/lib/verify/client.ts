@@ -73,7 +73,10 @@ export type ProfileOutcome =
  * Asks for the membership profile behind a scan. Needs the signed-in session (cookie + XSRF), so a
  * 401 is reported as "signin", not as a verdict. Same rule as `verifyCard`: an outage is never a verdict.
  */
-export async function fetchMembershipProfile(token: string, via: "qr" | "nfc"): Promise<ProfileOutcome> {
+export async function fetchMembershipProfile(
+  token: string,
+  via: "qr" | "nfc",
+): Promise<ProfileOutcome> {
   try {
     const body = await send<{
       data: Omit<Verdict, "member"> & { profile: MembershipProfile | null };

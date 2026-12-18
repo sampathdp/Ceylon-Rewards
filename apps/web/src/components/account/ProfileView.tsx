@@ -424,9 +424,12 @@ export function ProfileView({ home }: { home?: string } = {}) {
                       ? "Sri Lankan"
                       : missing}
                 </Detail>
-                <Detail label={profile.nationality === "foreign" ? "Passport number" : "NIC number"}>
-                  {(profile.nationality === "foreign" ? profile.passport_number : profile.national_id) ??
-                    missing}
+                <Detail
+                  label={profile.nationality === "foreign" ? "Passport number" : "NIC number"}
+                >
+                  {(profile.nationality === "foreign"
+                    ? profile.passport_number
+                    : profile.national_id) ?? missing}
                 </Detail>
                 <Detail label="Date of birth">
                   {profile.date_of_birth ? formatDate(profile.date_of_birth) : missing}

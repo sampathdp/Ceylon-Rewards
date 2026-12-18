@@ -60,7 +60,10 @@ export function BusinessForm({
         setErrors(error.errors);
         setMessage({ tone: "error", text: "Please check the highlighted fields." });
       } else if (error instanceof ApiError && error.status === 429) {
-        setMessage({ tone: "error", text: "Too many changes. Please wait a minute and try again." });
+        setMessage({
+          tone: "error",
+          text: "Too many changes. Please wait a minute and try again.",
+        });
       } else if (error instanceof ApiError && (error.status === 403 || error.status === 409)) {
         setMessage({ tone: "error", text: error.message });
       } else {

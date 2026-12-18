@@ -320,8 +320,13 @@ function ProfileScreen({ outcome, onBack }: { outcome: ProfileOutcome; onBack: (
         {rows
           .filter(([, value]) => value)
           .map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-4 border-b border-white/25 pb-2">
-              <dt className="text-sm font-semibold uppercase tracking-[0.2em] opacity-80">{label}</dt>
+            <div
+              key={label}
+              className="flex items-baseline justify-between gap-4 border-b border-white/25 pb-2"
+            >
+              <dt className="text-sm font-semibold uppercase tracking-[0.2em] opacity-80">
+                {label}
+              </dt>
               <dd className="text-right text-xl font-bold">{value}</dd>
             </div>
           ))}

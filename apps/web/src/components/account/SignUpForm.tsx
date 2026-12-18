@@ -459,7 +459,10 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
                       htmlFor="nationality"
                       className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-300"
                     >
-                      Nationality<span aria-hidden className="ml-1 text-gold">*</span>
+                      Nationality
+                      <span aria-hidden className="ml-1 text-gold">
+                        *
+                      </span>
                     </label>
                     <select
                       id="nationality"

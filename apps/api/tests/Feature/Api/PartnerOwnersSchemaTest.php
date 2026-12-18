@@ -6,6 +6,7 @@ namespace Tests\Feature\Api;
 
 use App\Modules\Identity\Models\User;
 use App\Modules\Partners\Models\Partner;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -31,7 +32,7 @@ class PartnerOwnersSchemaTest extends TestCase
         $partner->owners()->attach($user->id);
         $this->assertTrue($partner->owners()->whereKey($user->id)->exists());
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         $partner->owners()->attach($user->id);
     }
 

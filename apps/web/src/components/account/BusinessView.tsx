@@ -28,8 +28,9 @@ function StatusNote({ business }: { business: MyBusiness }) {
   if (business.status === "draft") {
     return (
       <FormMessage tone="success">
-        Waiting for approval{business.submitted_at ? ` (submitted ${formatDate(business.submitted_at)})` : ""}.
-        Your business is not public until Ceylon Rewards approves it. You can still edit it.
+        Waiting for approval
+        {business.submitted_at ? ` (submitted ${formatDate(business.submitted_at)})` : ""}. Your
+        business is not public until Ceylon Rewards approves it. You can still edit it.
       </FormMessage>
     );
   }
