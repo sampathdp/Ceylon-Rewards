@@ -48,3 +48,26 @@ export type CustomerRow = {
   last_login_at: string | null;
   created_at: string | null;
 };
+
+/** One customer on the admin detail screen: the list row plus the full profile. */
+export type CustomerDetail = CustomerRow & {
+  updated_at?: string | null;
+  email_verified_at?: string | null;
+  date_of_birth?: string | null;
+  address_line?: string | null;
+  district?: { slug: string; name: string } | null;
+  /** Short-lived signed link to the profile photo; null when there is none. */
+  photo_url?: string | null;
+  consent_version?: string | null;
+  consented_at?: string | null;
+  organization?: { id: string; name: string; is_platform: boolean } | null;
+  memberships?: {
+    id: string;
+    membership_number: string;
+    status: MembershipStatusValue;
+    plan: { id: string; name: string } | null;
+    card_number: string | null;
+    starts_at: string;
+    expires_at: string;
+  }[];
+};

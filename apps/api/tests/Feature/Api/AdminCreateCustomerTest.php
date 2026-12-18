@@ -124,6 +124,27 @@ class AdminCreateCustomerTest extends TestCase
         $this->getJson("/api/v1/admin/customers/{$id}")->assertOk()->assertJsonPath('data.organization.id', $acme->public_id);
     }
 
+    public function test_the_detail_shows_the_full_profile_but_the_list_stays_lean(): void
+    {
+        Notification::fake();
+        $this->actingAsAdmin($this->admin('super_admin'));
+
+        $id = (string) $this->postJson('/api/v1/admin/customers', $this->payload())->assertCreated()->json('data.id');
+        User::query()->where('public_id', $id)->firstOrFail()->customerProfile
+            ->forceFill(['date_of_birth' => '1990-04-12', 'address_line' => '12 Galle Road'])->save();
+
+        $this->getJson("/api/v1/admin/customers/{$id}")->assertOk()
+            ->assertJsonPath('data.date_of_birth', '1990-04-12')
+            ->assertJsonPath('data.address_line', '12 Galle Road')
+            ->assertJsonPath('data.photo_url', null)
+            ->assertJsonPath('data.memberships', [])
+            ->assertJsonMissingPath('data.password');
+
+        $this->getJson('/api/v1/admin/customers')->assertOk()
+            ->assertJsonMissingPath('data.0.date_of_birth')
+            ->assertJsonMissingPath('data.0.memberships');
+    }
+
     public function test_an_organization_the_admin_does_not_work_with_is_refused(): void
     {
         $acme = app(CreateOrganization::class)($this->admin('super_admin'), ['slug' => 'acme', 'name' => 'Acme']);

@@ -41,7 +41,14 @@ final class CustomerController
     {
         Gate::authorize('viewCustomer', $customer);
 
-        return new AdminCustomerResource($customer->load('customerProfile.organization'));
+        return new AdminCustomerResource($customer->load([
+            'customerProfile.organization',
+            'customerProfile.district:id,name,slug',
+            'customerProfile.photo',
+            'customerProfile.memberships' => static fn ($q) => $q->orderByDesc('id'),
+            'customerProfile.memberships.plan:id,public_id,name',
+            'customerProfile.memberships.cards:id,membership_id,card_number,kind,status',
+        ]));
     }
 
     public function store(CreateCustomerRequest $request, CreateCustomer $create): JsonResponse
