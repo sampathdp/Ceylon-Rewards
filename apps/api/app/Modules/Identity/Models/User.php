@@ -74,13 +74,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(CustomerProfile::class, 'user_id');
     }
 
-    /** @return HasOne<AdminProfile, $this> */
     /** @return BelongsToMany<Partner, $this> Businesses this user submitted and may manage (self-service). */
     public function ownedPartners(): BelongsToMany
     {
         return $this->belongsToMany(Partner::class, 'partner_owners', 'user_id', 'partner_id')->withTimestamps();
     }
 
+    /** @return HasOne<AdminProfile, $this> */
     public function adminProfile(): HasOne
     {
         return $this->hasOne(AdminProfile::class, 'user_id');

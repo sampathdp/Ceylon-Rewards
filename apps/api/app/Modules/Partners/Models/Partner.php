@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property PartnerStatus $status
  * @property bool $is_featured
  * @property Carbon|null $published_at
+ * @property Carbon|null $submitted_at
  */
 #[UseFactory(PartnerFactory::class)]
 class Partner extends Model

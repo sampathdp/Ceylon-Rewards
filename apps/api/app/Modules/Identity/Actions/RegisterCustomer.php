@@ -34,7 +34,7 @@ final class RegisterCustomer
     public function __construct(private readonly ManageProfilePhoto $photos, private readonly OrganizationInvites $invites) {}
 
     /**
-     * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null, organization?: string, programme?: string, invite?: string}  $data
+     * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null, nationality?: string|null, national_id?: string|null, passport_number?: string|null, organization?: string, programme?: string, invite?: string}  $data
      */
     public function __invoke(array $data, ?UploadedFile $photo = null): void
     {
