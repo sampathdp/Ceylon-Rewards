@@ -82,7 +82,7 @@ final class MembershipController
 
         // A sale that is live now gets the next card from stock right away; a pending one gets it at activation.
         $card = $membership->status === MembershipStatus::Active ? $assignCard($actor, $membership) : null;
-        $membership->load([...self::WITH, 'cards:id,membership_id,card_number,kind,status']);
+        $membership->refresh()->load([...self::WITH, 'cards:id,membership_id,card_number,kind,status']); // the card may have renumbered it
 
         return (new MembershipAdminResource($membership))->additional(['card_assignment' => self::cardAssignment($card)])
             ->response()->setStatusCode(201)

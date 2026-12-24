@@ -11,6 +11,7 @@ use App\Modules\Cards\Support\CardStock;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Enums\MembershipStatus;
 use App\Modules\Membership\Models\Membership;
+use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationInvite;
 use App\Modules\Organizations\Services\OrganizationInvites;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,7 @@ final class AssignNextStockCard
                 ->where('status', CardStatus::Unassigned->value)
                 ->whereNotNull('card_batch_id')
                 ->whereNotIn('id', OrganizationInvite::query()->holdingCard()->select('membership_card_id'))
+                ->whereNotIn('card_number', self::heldNumbers((int) $locked->organization_id))
                 ->orderBy('id')
                 ->lock('for update skip locked')
                 ->first();
@@ -75,5 +77,16 @@ final class AssignNextStockCard
 
             return ['outcome' => self::ASSIGNED, 'card' => ($this->assign)($actor, $next, $locked, $reason)];
         });
+    }
+
+    /** @return list<string> CR-0001 .. CR-00NN, kept for hand-picking. Organization stock holds nothing back. */
+    private static function heldNumbers(int $organizationId): array
+    {
+        $held = (int) config('security.cards.held_numbers');
+        if ($held < 1 || $organizationId !== Organization::platformId()) {
+            return [];
+        }
+
+        return array_map(static fn (int $n): string => sprintf('CR-%04d', $n), range(1, $held));
     }
 }

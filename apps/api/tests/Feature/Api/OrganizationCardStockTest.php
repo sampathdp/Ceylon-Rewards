@@ -95,6 +95,18 @@ class OrganizationCardStockTest extends TestCase
         $this->assertSame('CR-0001', $platform['card']?->card_number);
     }
 
+    public function test_first_platform_numbers_are_held_and_the_member_number_follows_the_card(): void
+    {
+        config(['security.cards.held_numbers' => 10]);
+        $this->batch(12);
+        $member = $this->membership(Organization::platform());
+
+        $result = app(AssignNextStockCard::class)($this->admin, $member);
+
+        $this->assertSame('CR-0011', $result['card']?->card_number);
+        $this->assertSame('CR-0011', $member->refresh()->membership_number);
+    }
+
     public function test_another_organizations_stock_is_never_used(): void
     {
         $this->batch(3);

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Corporate\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Cards\Actions\AssignCard;
+use App\Modules\Cards\Actions\AssignNextStockCard;
+use App\Modules\Cards\Models\MembershipCard;
 use App\Modules\Corporate\Models\ApplicationEvent;
 use App\Modules\Corporate\Models\MembershipApplication;
 use App\Modules\Identity\Models\CustomerProfile;
@@ -13,6 +16,7 @@ use App\Modules\Membership\Actions\CreateMembership;
 use App\Modules\Membership\Models\Membership;
 use App\Modules\Membership\Models\MembershipPlan;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Organizations\Models\OrganizationInvite;
 use App\Modules\Organizations\Models\OrganizationMembershipSettings;
 use App\Shared\Http\Problems\ProblemException;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +30,8 @@ final class ApplicationWorkflow
         private readonly AuditLogger $audit,
         private readonly CreateMembership $createMembership,
         private readonly ApplicationNotifier $notifier,
+        private readonly AssignNextStockCard $assignNextCard,
+        private readonly AssignCard $assignCard,
     ) {}
 
     /**
@@ -114,9 +120,9 @@ final class ApplicationWorkflow
         });
     }
 
-    public function review(User $actor, MembershipApplication $application, string $decision, ?string $note, ?MembershipPlan $plan): MembershipApplication
+    public function review(User $actor, MembershipApplication $application, string $decision, ?string $note, ?MembershipPlan $plan, ?MembershipCard $card = null): MembershipApplication
     {
-        return DB::transaction(function () use ($actor, $application, $decision, $note, $plan): MembershipApplication {
+        return DB::transaction(function () use ($actor, $application, $decision, $note, $plan, $card): MembershipApplication {
             $application = MembershipApplication::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
             if (! in_array($application->status, ['submitted', 'pending_review'], true)) {
                 throw ProblemException::conflict('application_not_reviewable', 'This application is not ready for review.');
@@ -131,6 +137,14 @@ final class ApplicationWorkflow
                 $customer = $application->customer;
                 $membership = ($this->createMembership)($actor, $customer->public_id, $plan->public_id, null, false);
                 $application->membership_id = $membership->id;
+                // The member gets a card (and with it the membership number) now: the one picked, or the next from stock.
+                if ($card === null) {
+                    ($this->assignNextCard)($actor, $membership, 'Assigned from stock when the application was approved');
+                } elseif (OrganizationInvite::query()->holdingCard()->where('membership_card_id', $card->id)->where('accepted_user_id', '!=', $customer->id)->exists()) {
+                    throw ValidationException::withMessages(['card_id' => 'This card is held for someone who registered with its link.']);
+                } else {
+                    ($this->assignCard)($actor, $card, $membership, 'Picked by the reviewer at approval');
+                }
             }
             $application->status = $decision;
             $application->reason = $note;

@@ -51,6 +51,7 @@ final class AssignCard
             'membership_id' => $target->id, 'status' => CardStatus::Active, 'activated_at' => $locked->activated_at ?? now(), 'assigned_at' => now(),
         ])->save();
         CardAssignments::open($locked, $target->id, $actor, $reason);
+        $this->numberAfterCard($target, $locked);
 
         MembershipCardEvent::create([
             'membership_card_id' => $locked->id, 'event' => CardEventType::Assigned, 'from_status' => CardStatus::Unassigned, 'to_status' => CardStatus::Active,
@@ -59,5 +60,18 @@ final class AssignCard
         $this->audit->record('card.assigned', $locked, ['status' => 'unassigned'], ['status' => 'active', 'membership' => $target->public_id, 'reason' => $reason], $actor);
 
         return $locked;
+    }
+
+    /**
+     * The membership number is the number of the member's first card. It then stays, whatever later
+     * happens to the card; a number another membership already carries is never taken.
+     */
+    private function numberAfterCard(Membership $membership, MembershipCard $card): void
+    {
+        if (MembershipCard::query()->where('card_number', $membership->membership_number)->exists()
+            || Membership::query()->where('membership_number', $card->card_number)->exists()) {
+            return;
+        }
+        $membership->forceFill(['membership_number' => $card->card_number])->save();
     }
 }

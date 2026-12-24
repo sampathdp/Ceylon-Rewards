@@ -77,6 +77,8 @@ return [
         // Members hold the physical cards from the manufactured stock. The self-service DIGITAL card (a QR
         // minted with its own random number when a member opens "My card") is off unless switched on.
         'digital_enabled' => (bool) env('DIGITAL_CARD_ENABLED', false),
+        // Platform cards 1..N are held back (friends): never given automatically, only picked by hand.
+        'held_numbers' => (int) env('CARD_HELD_NUMBERS', 10),
     ],
 
     'password' => [

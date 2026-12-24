@@ -23,6 +23,7 @@ type Application = {
   answers: Record<string, string>;
   documents: Document[];
   history: { event: string; note: string | null; at: string }[];
+  stock_cards?: { id: string; card_number: string }[];
 };
 type Plan = { id: string; name: string; is_active: boolean };
 
@@ -32,6 +33,7 @@ export function ApplicationView() {
   const [application, setApplication] = useState<Application | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [planId, setPlanId] = useState("");
+  const [cardId, setCardId] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -243,11 +245,29 @@ export function ApplicationView() {
                     </option>
                   ))}
                 </SelectField>
+                {can(session, "cards.assign") && (
+                  <SelectField
+                    label="Card / membership number"
+                    value={cardId}
+                    onChange={(e) => setCardId(e.target.value)}
+                  >
+                    <option value="">Auto: next number (1–10 held)</option>
+                    {application.stock_cards?.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.card_number}
+                      </option>
+                    ))}
+                  </SelectField>
+                )}
                 <div className="flex flex-col gap-2">
                   <Button
                     disabled={busy || !planId}
                     onClick={() =>
-                      action(`${base}/review`, { decision: "approved", plan_id: planId })
+                      action(`${base}/review`, {
+                        decision: "approved",
+                        plan_id: planId,
+                        card_id: cardId || null,
+                      })
                     }
                   >
                     Approve

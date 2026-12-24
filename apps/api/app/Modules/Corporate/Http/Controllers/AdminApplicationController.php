@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Corporate\Http\Controllers;
 
 use App\Modules\Access\Enums\Ability;
+use App\Modules\Cards\Enums\CardKind;
+use App\Modules\Cards\Enums\CardStatus;
+use App\Modules\Cards\Models\MembershipCard;
+use App\Modules\Cards\Support\CardStock;
 use App\Modules\Corporate\Http\Requests\ReviewApplicationRequest;
 use App\Modules\Corporate\Models\MembershipApplication;
 use App\Modules\Corporate\Services\ApplicationWorkflow;
 use App\Modules\Identity\Models\User;
 use App\Modules\Membership\Models\MembershipPlan;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Organizations\Models\OrganizationInvite;
 use App\Modules\Organizations\Services\OrganizationAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,6 +64,15 @@ final class AdminApplicationController
             'at' => $e->created_at->toIso8601ZuluString(),
         ])->all();
 
+        // Cards a reviewer may pick for this member: unused stock that no registration link holds.
+        $view['stock_cards'] = $actor->hasAbility(Ability::CardsAssign) && in_array($application->status, ['submitted', 'pending_review'], true)
+            ? CardStock::ofOrganization(MembershipCard::query(), $application->organization_id)
+                ->where('kind', CardKind::Physical->value)->where('status', CardStatus::Unassigned->value)
+                ->whereNotIn('id', OrganizationInvite::query()->holdingCard()->select('membership_card_id'))
+                ->orderBy('id')->limit(500)->get(['public_id', 'card_number'])
+                ->map(static fn (MembershipCard $c): array => ['id' => $c->public_id, 'card_number' => $c->card_number])->all()
+            : [];
+
         return response()->json(['data' => $view]);
     }
 
@@ -69,7 +83,8 @@ final class AdminApplicationController
         $access->require($actor, $application->organization_id, Ability::ApplicationsReview);
         $data = $request->validated();
         $plan = isset($data['plan_id']) ? MembershipPlan::query()->where('public_id', $data['plan_id'])->firstOrFail() : null;
-        $application = $workflow->review($actor, $application, $data['decision'], $data['note'] ?? null, $plan);
+        $card = isset($data['card_id']) ? MembershipCard::query()->where('public_id', $data['card_id'])->firstOrFail() : null;
+        $application = $workflow->review($actor, $application, $data['decision'], $data['note'] ?? null, $plan, $card);
 
         return response()->json(['data' => MyApplicationController::view($application->load(['organization', 'documents', 'membership']))]);
     }

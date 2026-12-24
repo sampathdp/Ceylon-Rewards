@@ -21,7 +21,7 @@ final class MembershipActivationController
         $activated = $activate($actor, $membership);
         $card = $assignCard($actor, $activated, 'Assigned from stock when the membership was activated');
 
-        return (new MembershipAdminResource($activated->load([...MembershipController::WITH, 'cards:id,membership_id,card_number,kind,status'])))
+        return (new MembershipAdminResource($activated->refresh()->load([...MembershipController::WITH, 'cards:id,membership_id,card_number,kind,status'])))
             ->additional(['card_assignment' => MembershipController::cardAssignment($card)]);
     }
 }
