@@ -6,11 +6,8 @@ name: CI
 #   format    Prettier
 #   mobile    Flutter customer app: format, analyze, tests
 #
-# Pushes to main/master run these checks from deploy.yml (workflow_call) as the gate in front of
-# the production deploy, so they are not triggered a second time here.
 on:
   push:
-    branches-ignore: [main, master]
   pull_request:
   workflow_call:
     # deploy.yml passes which parts the push touched; a part left out is skipped.

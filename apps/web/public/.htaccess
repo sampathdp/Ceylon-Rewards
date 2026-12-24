@@ -48,9 +48,9 @@ AddType application/octet-stream .task
   RewriteRule ^api/selfie-session/?$ api/selfie-session.php [L,QSA]
   RewriteRule ^api/selfie-session/([a-f0-9]{32})/?$ api/selfie-session.php?token=$1 [L,QSA]
 
-  # Laravel API: its public/ files are deployed to ./backend, the app itself outside the web root
+  # Laravel API, deployed beside the site in ./backend
   # (see .github/workflows/deploy.yml)
-  RewriteRule ^api/v1/(.*)$ backend/index.php [QSA,L]
+  RewriteRule ^api/v1/(.*)$ backend/public/index.php [QSA,L]
 
   # Detail pages are built only for the slugs that existed at build time. Any other slug gets the
   # "_" placeholder page, which reads the real slug from the address and loads it from the API.
