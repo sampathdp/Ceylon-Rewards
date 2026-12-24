@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, FormMessage } from "@/components/ui/Field";
 import { ApiError } from "@/lib/api/errors";
-import { getDistricts, type ApiDistrict } from "@/lib/api/public";
+import { getAllDistricts, type ApiDistrict } from "@/lib/api/public";
 import { useApi } from "@/lib/api/use-api";
 import { updateProfile } from "@/lib/auth/customer-client";
 import { accountChanged } from "@/lib/auth/use-account";
@@ -30,7 +30,7 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const districts = useApi<ApiDistrict[]>(getDistricts, "/public/districts");
+  const districts = useApi<ApiDistrict[]>(getAllDistricts, "/public/districts?all=1");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

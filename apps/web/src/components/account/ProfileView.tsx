@@ -30,7 +30,7 @@ import { SignOutButton } from "./SignOutButton";
 import { Avatar, displayName } from "./UserMenu";
 import { AccountLoading } from "./AccountLoading";
 import { useApi } from "@/lib/api/use-api";
-import { getDistricts, type ApiDistrict } from "@/lib/api/public";
+import { getAllDistricts, type ApiDistrict } from "@/lib/api/public";
 import { useMyMembership, useRequireCustomer } from "@/lib/auth/use-account";
 import { getMyOrganizations, organizationHref } from "@/lib/auth/org-routing";
 import { STATUS, formatDate } from "@/lib/account/format";
@@ -92,7 +92,7 @@ export function ProfileView({ home }: { home?: string } = {}) {
   const { customer: profile } = useRequireCustomer();
   const { data: membership, loading: membershipLoading } = useMyMembership();
   const organizations = useApi(getMyOrganizations, "/me/organizations");
-  const districts = useApi<ApiDistrict[]>(getDistricts, "/public/districts");
+  const districts = useApi<ApiDistrict[]>(getAllDistricts, "/public/districts?all=1");
   const change = useSearchParams().get("email_change");
 
   if (!profile) return <AccountLoading />;

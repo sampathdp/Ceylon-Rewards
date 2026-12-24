@@ -27,6 +27,8 @@ import { dataUrlToBlob } from "@/lib/data-url";
 import { DEFAULT_COUNTRY, toE164 } from "@/lib/phone";
 import { ApiError } from "@/lib/api/errors";
 import { register } from "@/lib/auth/customer-client";
+import { getAllDistricts, type ApiDistrict } from "@/lib/api/public";
+import { useApi } from "@/lib/api/use-api";
 import { firstFieldError } from "@/lib/account/format";
 import {
   isValidNic,
@@ -63,7 +65,17 @@ const STEPS: readonly Step[] = [
     title: "Tell us who you are",
     hint: "Your name is embossed onto your digital card.",
     icon: User,
-    fields: ["first_name", "last_name", "nationality", "national_id", "passport_number", "email"],
+    fields: [
+      "first_name",
+      "last_name",
+      "nationality",
+      "national_id",
+      "passport_number",
+      "date_of_birth",
+      "address_line",
+      "district",
+      "email",
+    ],
   },
   {
     id: "mobile",
@@ -117,6 +129,14 @@ const phoneProblem = (country: string) =>
     ? "Enter a valid mobile number, for example 077 123 4567."
     : "Enter a valid mobile number for the selected country.";
 
+/** Latest date of birth the API accepts (members must be at least 13). */
+function maxBirthDate(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 13);
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
 export function SignUpForm({ onNameChange, organization, invite, invitedEmail }: Props) {
   const termsId = useId();
   const marketingId = useId();
@@ -130,6 +150,10 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
   const [nationality, setNationality] = useState<Nationality>("sri_lankan");
   const [nic, setNic] = useState("");
   const [passport, setPassport] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [address, setAddress] = useState("");
+  const [district, setDistrict] = useState("");
+  const districts = useApi<ApiDistrict[]>(getAllDistricts, "/public/districts?all=1");
   const [email, setEmail] = useState(invitedEmail ?? "");
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -165,6 +189,12 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
       } else if (!isValidPassport(passport)) {
         out.passport_number = ["Enter a valid passport number: 6-9 letters and digits."];
       }
+      if (!birthDate) out.date_of_birth = ["Enter your date of birth."];
+      else if (birthDate <= "1900-01-01" || birthDate > maxBirthDate()) {
+        out.date_of_birth = ["Enter a valid date of birth. Members must be at least 13."];
+      }
+      if (!address.trim()) out.address_line = ["Enter your address."];
+      if (!district) out.district = ["Select your district."];
       if (!EMAIL_OK.test(email.trim())) out.email = ["Enter a valid email address."];
     } else if (id === "mobile") {
       if (!e164) out.phone = [phoneProblem(country)];
@@ -234,6 +264,9 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
           ...(nationality === "sri_lankan"
             ? { national_id: normalizeDocument(nic) }
             : { passport_number: normalizeDocument(passport) }),
+          date_of_birth: birthDate,
+          address_line: address.trim(),
+          district,
           email: email.trim(),
           phone: e164 as string,
           phone_verification_token: phoneProof?.token ?? "",
@@ -507,6 +540,68 @@ export function SignUpForm({ onNameChange, organization, invite, invitedEmail }:
                       error={firstFieldError(errors, "passport_number")}
                     />
                   )}
+                  <AuthField
+                    name="date_of_birth"
+                    label="Date of Birth"
+                    type="date"
+                    autoComplete="bday"
+                    min="1900-01-02"
+                    max={maxBirthDate()}
+                    inputClassName="[color-scheme:dark]"
+                    required
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    error={firstFieldError(errors, "date_of_birth")}
+                  />
+                  <AuthField
+                    name="address_line"
+                    label="Address"
+                    autoComplete="street-address"
+                    placeholder="No. 12, Galle Road, Colombo 03"
+                    maxLength={255}
+                    required
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    error={firstFieldError(errors, "address_line")}
+                  />
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="district"
+                      className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-300"
+                    >
+                      District
+                      <span aria-hidden className="ml-1 text-gold">
+                        *
+                      </span>
+                    </label>
+                    <select
+                      id="district"
+                      name="district"
+                      required
+                      value={district}
+                      onChange={(e) => setDistrict(e.target.value)}
+                      disabled={districts.loading}
+                      aria-invalid={firstFieldError(errors, "district") ? true : undefined}
+                      aria-describedby={
+                        firstFieldError(errors, "district") ? "district-err" : undefined
+                      }
+                      className="h-12 w-full rounded-xl border border-white/10 bg-black/50 px-4 text-sm text-white outline-none focus:border-gold/60 aria-[invalid=true]:border-red-400/80"
+                    >
+                      <option value="">
+                        {districts.loading ? "Loading districts…" : "Select your district"}
+                      </option>
+                      {(districts.data ?? []).map((d) => (
+                        <option key={d.slug} value={d.slug}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                    {firstFieldError(errors, "district") && (
+                      <p id="district-err" className="text-xs font-medium text-red-300">
+                        {firstFieldError(errors, "district")}
+                      </p>
+                    )}
+                  </div>
                   <AuthField
                     name="email"
                     label="Email Address"

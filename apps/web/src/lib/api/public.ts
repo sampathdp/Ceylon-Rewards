@@ -178,6 +178,10 @@ export const getCategories = async () =>
 export const getDistricts = async () =>
   (await read<{ data: ApiDistrict[] }>("/public/districts", {}, "partners")).data;
 
+/** Every district, for address forms (`getDistricts` only lists those with partners). */
+export const getAllDistricts = async () =>
+  (await read<{ data: ApiDistrict[] }>("/public/districts", { all: 1 }, "partners")).data;
+
 export const getPlans = async () =>
   (await read<{ data: ApiPlan[] }>("/public/membership-plans", {}, "plans")).data;
 

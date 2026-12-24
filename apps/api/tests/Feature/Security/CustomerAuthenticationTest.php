@@ -54,6 +54,10 @@ class CustomerAuthenticationTest extends TestCase
         $this->assertNull($user->email_verified_at);
         $this->assertSame('Nimal', $user->customerProfile->first_name);
         $this->assertSame('colombo', $user->customerProfile->district->slug);
+        $this->assertSame('sri_lankan', $user->customerProfile->nationality);
+        $this->assertSame('199012345678', $user->customerProfile->national_id);
+        $this->assertSame('1990-04-12', $user->customerProfile->date_of_birth->format('Y-m-d'));
+        $this->assertSame('12 Galle Road', $user->customerProfile->address_line);
         $this->assertSame(config('security.consent_version'), $user->customerProfile->consent_version);
         $this->assertNotNull($user->customerProfile->consented_at);
         Notification::assertSentTo($user, VerifyCustomerEmail::class);

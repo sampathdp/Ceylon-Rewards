@@ -67,6 +67,11 @@ export type RegistrationInput = {
   national_id?: string;
   /** Passport number (nationality foreign). */
   passport_number?: string;
+  /** `YYYY-MM-DD`; members must be at least 13. */
+  date_of_birth: string;
+  address_line: string;
+  /** District slug. */
+  district: string;
   email: string;
   phone: string;
   password: string;

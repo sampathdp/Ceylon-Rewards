@@ -34,7 +34,7 @@ final class RegisterCustomer
     public function __construct(private readonly ManageProfilePhoto $photos, private readonly OrganizationInvites $invites) {}
 
     /**
-     * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, marketing_opt_in?: bool, district?: string|null, nationality?: string|null, national_id?: string|null, passport_number?: string|null, organization?: string, programme?: string, invite?: string}  $data
+     * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, date_of_birth: string, address_line: string, district: string, marketing_opt_in?: bool, nationality?: string|null, national_id?: string|null, passport_number?: string|null, organization?: string, programme?: string, invite?: string}  $data
      */
     public function __invoke(array $data, ?UploadedFile $photo = null): void
     {
@@ -79,10 +79,12 @@ final class RegisterCustomer
                 'nationality' => $data['nationality'] ?? null,
                 'national_id' => $data['national_id'] ?? null,
                 'passport_number' => $data['passport_number'] ?? null,
+                'date_of_birth' => $data['date_of_birth'],
+                'address_line' => $data['address_line'],
                 'marketing_opt_in' => (bool) ($data['marketing_opt_in'] ?? false),
                 'consent_version' => config('security.consent_version'),
                 'consented_at' => now(),
-                'district_id' => isset($data['district']) ? District::query()->where('slug', $data['district'])->value('id') : null,
+                'district_id' => District::query()->where('slug', $data['district'])->value('id'),
             ]);
             $profile->forceFill(['organization_id' => $organization->id]);
             $profile->save();

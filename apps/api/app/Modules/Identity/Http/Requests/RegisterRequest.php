@@ -67,7 +67,9 @@ class RegisterRequest extends ApiFormRequest
             // The live selfie taken during registration; becomes the member's profile photo.
             'photo' => UploadPhotoRequest::photoRules((bool) config('security.registration.require_photo')),
             'password' => PasswordPolicy::rules(),
-            'district' => ['nullable', 'string', 'max:60', 'exists:districts,slug'],
+            'date_of_birth' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before:-13 years'],
+            'address_line' => ['required', 'string', 'max:255'],
+            'district' => ['required', 'string', 'max:60', 'exists:districts,slug'],
             'organization' => ['sometimes', 'string', 'max:80', 'exists:organizations,slug'],
             // Deprecated: legacy programme slugs still resolve through the migration map.
             'programme' => ['sometimes', 'string', 'max:80', 'exists:membership_programmes,slug'],
