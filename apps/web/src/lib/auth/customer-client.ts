@@ -40,15 +40,16 @@ export async function send<T>(
   });
 }
 
-export async function signIn(email: string, password: string): Promise<Customer> {
-  return (await send<{ data: Customer }>("POST", "/auth/login", { email, password })).data;
+export async function signIn(email: string, password: string, remember = false): Promise<Customer> {
+  return (await send<{ data: Customer }>("POST", "/auth/login", { email, password, remember })).data;
 }
 
 /** Sends a login code by SMS. The API answers the same whether or not the number has an account. */
 export const requestLoginCode = (phone: string) => send("POST", "/auth/otp/request", { phone });
 
-export async function verifyLoginCode(phone: string, code: string): Promise<Customer> {
-  return (await send<{ data: Customer }>("POST", "/auth/otp/verify", { phone, code })).data;
+export async function verifyLoginCode(phone: string, code: string, remember = false): Promise<Customer> {
+  const body = { phone, code, remember };
+  return (await send<{ data: Customer }>("POST", "/auth/otp/verify", body)).data;
 }
 
 export async function signOut(): Promise<void> {

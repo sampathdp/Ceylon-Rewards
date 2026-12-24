@@ -67,6 +67,20 @@ class PhoneOtpLoginTest extends TestCase
         return $m[1];
     }
 
+    public function test_remember_me_sets_a_30_day_cookie(): void
+    {
+        $this->phoneUser();
+        $this->postJson('/api/v1/auth/otp/request', ['phone' => '0771234567'])->assertStatus(202);
+
+        $response = $this->postJson('/api/v1/auth/otp/verify', ['phone' => '0771234567', 'code' => $this->lastCode(), 'remember' => true])
+            ->assertOk();
+
+        $cookie = collect($response->headers->getCookies())
+            ->first(fn ($c) => str_starts_with($c->getName(), 'remember_customer_'));
+        $this->assertNotNull($cookie);
+        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, $cookie->getExpiresTime(), 60);
+    }
+
     public function test_code_is_sent_and_logs_the_customer_in(): void
     {
         $user = $this->phoneUser();

@@ -32,6 +32,7 @@ export function LoginForm() {
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const e164 = toE164(country, phone);
   const [codeSent, setCodeSent] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -118,7 +119,7 @@ export function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      await verifyLoginCode(e164 ?? "", code);
+      await verifyLoginCode(e164 ?? "", code, remember);
       void done();
     } catch (err) {
       fail(err, "We could not sign you in. Please verify your passcode and try again.");
@@ -131,12 +132,24 @@ export function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(String(data.get("email") ?? ""), String(data.get("password") ?? ""));
+      await signIn(String(data.get("email") ?? ""), String(data.get("password") ?? ""), remember);
       void done();
     } catch (err) {
       fail(err, "We could not sign you in. Please check your credentials.");
     }
   }
+
+  const rememberBox = (
+    <label className="flex cursor-pointer items-center gap-2 text-xs text-neutral-300">
+      <input
+        type="checkbox"
+        checked={remember}
+        onChange={(e) => setRemember(e.target.checked)}
+        className="size-4 accent-gold"
+      />
+      Remember me on this device
+    </label>
+  );
 
   return (
     <div className="relative isolate overflow-hidden rounded-[28px] border border-white/10 bg-[#08080a]/95 p-6 sm:p-9 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.99)] backdrop-blur-2xl">
@@ -279,6 +292,8 @@ export function LoginForm() {
               className="text-center font-mono tracking-[0.5em] text-xl"
             />
 
+            {rememberBox}
+
             {error && <FormMessage tone="error">{error}</FormMessage>}
 
             <Button
@@ -348,7 +363,7 @@ export function LoginForm() {
             {error && <FormMessage tone="error">{error}</FormMessage>}
 
             <div className="flex items-center justify-between text-xs">
-              <span className="text-neutral-500">Encrypted transmission</span>
+              {rememberBox}
               <Link
                 href="/forgot-password"
                 className="text-gold-light underline underline-offset-4 hover:text-white transition-colors"

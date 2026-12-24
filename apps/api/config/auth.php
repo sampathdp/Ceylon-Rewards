@@ -21,7 +21,8 @@ return [
     ],
 
     'guards' => [
-        'customer' => ['driver' => 'session', 'provider' => 'customers'],
+        // `remember` = minutes a "Remember me" sign-in lasts (30 days).
+        'customer' => ['driver' => 'session', 'provider' => 'customers', 'remember' => 43200],
         'admin' => ['driver' => 'session', 'provider' => 'admins'],
         // Bearer tokens for the customer mobile app (CustomerTokens). Same typed provider:
         // only active customers resolve. Never used for admin routes.
