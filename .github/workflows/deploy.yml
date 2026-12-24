@@ -7,7 +7,12 @@ name: Deploy to Production
 # Database migrations are not run here.
 # Secrets: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, optional FTP_DIR. Variable: SITE_URL.
 
+# Runs by itself once CI passes on a push to main/master, or by hand.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main, master]
   workflow_dispatch:
     inputs:
       target:
@@ -31,10 +36,15 @@ env:
 jobs:
   deploy-backend:
     name: Deploy API
-    if: inputs.target != 'frontend'
+    if: >-
+      inputs.target != 'frontend' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -77,10 +87,14 @@ jobs:
     needs: deploy-backend
     if: >-
       !cancelled() && inputs.target != 'backend' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) &&
       (needs.deploy-backend.result == 'success' || needs.deploy-backend.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
