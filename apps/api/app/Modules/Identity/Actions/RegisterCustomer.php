@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Modules\Corporate\Services\ApplicationWorkflow;
 use App\Modules\Geography\Models\District;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Enums\UserType;
@@ -31,7 +32,7 @@ use Throwable;
  */
 final class RegisterCustomer
 {
-    public function __construct(private readonly ManageProfilePhoto $photos, private readonly OrganizationInvites $invites) {}
+    public function __construct(private readonly ManageProfilePhoto $photos, private readonly OrganizationInvites $invites, private readonly ApplicationWorkflow $applications) {}
 
     /**
      * @param  array{first_name: string, last_name: string, email: string, phone: string, password: string, date_of_birth: string, address_line: string, district: string, marketing_opt_in?: bool, nationality?: string|null, national_id?: string|null, passport_number?: string|null, organization?: string, programme?: string, invite?: string}  $data
@@ -91,6 +92,7 @@ final class RegisterCustomer
             if ($invite !== null) {
                 $this->invites->redeem($invite, $user);
             }
+            $this->applications->openOnRegistration($user, $organization);
 
             return $user;
         });

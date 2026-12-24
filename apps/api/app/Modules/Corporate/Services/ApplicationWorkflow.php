@@ -28,6 +28,25 @@ final class ApplicationWorkflow
         private readonly ApplicationNotifier $notifier,
     ) {}
 
+    /**
+     * Every registration (self or invite link) joins the approval queue. When the organization needs
+     * details that sign-up does not ask for, the application waits for the customer to send them.
+     */
+    public function openOnRegistration(User $customer, Organization $organization): void
+    {
+        $needsDetails = collect($organization->settings->eligibility_fields ?? [])->contains(static fn (array $f): bool => (bool) $f['required']);
+        $status = $needsDetails ? 'additional_information_required' : 'submitted';
+
+        $application = new MembershipApplication([
+            'reference' => 'APP-'.Str::ulid(), 'organization_id' => $organization->id,
+            'customer_id' => $customer->id, 'answers' => [], 'submitted_at' => now(),
+        ]);
+        $application->forceFill(['status' => $status])->save();
+        $this->event($application, 'submitted', null, $status, null, $customer);
+        $this->audit->record('membership_application.submitted', $application, null, ['organization' => $organization->slug], $customer);
+        $this->notifier->send($application, $needsDetails ? $status : 'submitted');
+    }
+
     /** @param array<string, mixed> $answers */
     public function submit(User $customer, array $answers): MembershipApplication
     {

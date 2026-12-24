@@ -98,6 +98,27 @@ class OrganizationInviteTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'kamal@example.test']);
     }
 
+    public function test_every_registration_joins_the_approval_queue(): void
+    {
+        Notification::fake();
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['invite' => $this->invite()['secret']]))->assertStatus(202);
+        $this->postJson('/api/v1/auth/register', $this->registrationPayload(['email' => 'self@example.test', 'phone' => '+94771234569']))->assertStatus(202);
+
+        $this->actingAsAdmin($this->central)->getJson('/api/v1/admin/applications?status=submitted')
+            ->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.organization.slug', Organization::platform()->slug)
+            ->assertJsonPath('data.1.organization.slug', 'acme');
+    }
+
+    public function test_backfill_adds_existing_customers_once(): void
+    {
+        $this->customer('old@example.test');
+
+        $this->artisan('applications:backfill', ['--dry-run' => true])->expectsOutput('1 customer(s) would be added.')->assertOk();
+        $this->artisan('applications:backfill')->expectsOutput('1 customer(s) added.')->assertOk();
+        $this->artisan('applications:backfill')->expectsOutput('0 customer(s) added.')->assertOk();
+    }
+
     public function test_an_existing_account_does_not_use_up_the_invite(): void
     {
         Notification::fake();
